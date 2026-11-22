@@ -252,6 +252,7 @@ import {mergeConfig,PLAN_IDS,esGas} from './plans.js';
 import {createAlmacen} from './almacen.js';
 import {abrirInsta} from './insta.js';
 import {abrirHistorias,rubroDe} from './historias.js';
+import {feriaCard,feriaWire} from './feria.js';
 import {abrirQR} from './qrcartel.js';
 import {abrirArmadorCfg} from './sanguche-admin.js';
 import {abrirFotos} from './fotolib.js';
@@ -1779,6 +1780,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 if(b.dataset.sopx){sopSalir();return}
 if(b.dataset.sopm){setDoc(doc(db,'stores',SID,'members',U.uid),{sop:true,name:'Soporte Pekeron'},{merge:true}).catch(fail);return}
 if(confirm('¿Quitarle el acceso al soporte de Pekeron?'))deleteDoc(doc(db,'stores',SID,'members',b.dataset.sopq)).catch(fail)});
+// Feria Pekerón: ver feria.js
+function feriaCtx(){return {db:db,sid:SID,admin:ROLE=='admin'&&!SOP,pub:PUB,biz:biz(),fail:fail,redibujar:function(){if($('s-team'))drawTeam()}}}
 function drawTeam(){
 var h=sopCard()+'<div class="card"><b>Personas de '+esc(SNAME)+'</b>';
 MEM.filter(function(m){return !m.sop}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'')}).forEach(function(m){
@@ -1791,9 +1794,9 @@ limpiarCodigos();var USO={};MEM.forEach(function(m){if(m.code)USO[m.code]=1});va
 if(INVa.length){h+='<div class="card"><b>Códigos activos</b>';
 INVa.forEach(function(v){var c=invCode(v);h+='<div class="it"><div><span class="code">'+esc(c)+'</span><small>'+(v.re?'para que vuelva a entrar '+esc(((MEM.filter(function(m){return m.id==v.re})[0])||{}).name||''):(v.role=='admin'?'administrador':'empleado'))+' · '+esc(SNAME)+(v.exp?' · vence el '+fdate(v.exp):'')+'</small></div><div><button class="x" style="font-size:14px;text-decoration:underline" data-cp="'+esc(c)+'">Copiar</button><button class="x" style="font-size:14px;text-decoration:underline" data-send-code="'+esc(c)+'">Enviar</button><button class="x" style="font-size:14px;text-decoration:underline" data-an="'+esc(v.id)+'">Anular</button></div></div>'});
 h+='<div class="k" style="margin-top:6px">Cada código es para una sola persona. El de <b>empleado</b> no vence: es con lo que entra siempre. El de <b>administrador</b> vence a los '+CODE_DIAS+' días y se borra cuando la persona entra.</div></div>'}
-h+=(ROLE=='admin'?pushCard():'')+planCardCollapsible()+catLinkCard()+estCard()+destCard()+configCard()+PRO.card()+histCard()+swCard()+temaCard()+bizCard()+cajaCfgCard()+RP.card(month)+sucCard()+famCard()+catCard()+pagosCard();
+h+=(ROLE=='admin'?pushCard():'')+planCardCollapsible()+catLinkCard()+estCard()+destCard()+configCard()+PRO.card()+histCard()+swCard()+temaCard()+bizCard()+cajaCfgCard()+RP.card(month)+sucCard()+famCard()+feriaCard(feriaCtx())+catCard()+pagosCard();
 if(biz()!='almacen')h+='<div class="card"><b>Reparar stock</b><div class="k" style="margin:4px 0 0">Si el stock que ven los empleados no coincide con el tuyo, esto lo recalcula con todo el historial.</div><button class="go alt" id="fix">Recalcular stock de empleados</button></div>';
-$('s-team').innerHTML=h;if($('bzc'))tipoWire($('bzc'));var STm=$('s-team');if(!STm._pgt){STm._pgt=1;STm.addEventListener('toggle',function(e){if(e.target.id=='pgc')PGOPEN=e.target.open;if(e.target.id=='estc')ESTOPEN=e.target.open;if(e.target.id=='bzc')BZOPEN=e.target.open},true);STm.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-est]');if(b)estGuardar(b.dataset.est)})}}
+$('s-team').innerHTML=h;feriaWire($('s-team'),feriaCtx);if($('bzc'))tipoWire($('bzc'));var STm=$('s-team');if(!STm._pgt){STm._pgt=1;STm.addEventListener('toggle',function(e){if(e.target.id=='pgc')PGOPEN=e.target.open;if(e.target.id=='estc')ESTOPEN=e.target.open;if(e.target.id=='bzc')BZOPEN=e.target.open},true);STm.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-est]');if(b)estGuardar(b.dataset.est)})}}
 function catBase(){return location.origin+location.pathname.replace(/[^\/]*$/,'')}
 function catLink(){var sl=PUB&&PUB.slug;return catBase()+(sl?sl:'catalogo.html?t='+SID)}
 // Link con el nombre de la tienda (pekeronapp.com/minombre). El nombre se reserva en slugs/{nombre}.
