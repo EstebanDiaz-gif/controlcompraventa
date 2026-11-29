@@ -81,7 +81,7 @@ function cabecera(t, h1, hp) {
 function mensaje(t, d) { $('m').innerHTML = '<div class="card msg"><b>' + esc(t) + '</b>' + (d ? '<div style="color:var(--mut)">' + esc(d) + '</div>' : '') + '</div>'; }
 function menu() { return './catalogo.html?t=' + encodeURIComponent(S); }
 
-// Los números del sorteo semanal que le tocaron.
+// Los números del sorteo que le tocaron.
 function numsHtml(so) {
   if (!so || !so.nums || !so.nums.length) return '';
   return '<div class="so"><small>' + (so.nums.length === 1 ? 'Tu número' : 'Tus números') + ' para el sorteo 🍀</small><div class="nn">' + so.nums.map((x) => '<b>' + esc(x) + '</b>').join('') + '</div>' +
@@ -113,7 +113,7 @@ function formulario(d, error) {
   d = d || {};
   const da = T.sorteo && T.sorteo.on ? +T.sorteo.da || 0 : 0;
   cabecera(null, 'Tu compra' + (T.t ? ' de ' + money(T.t) : '') + ' se puede sumar a tu nombre', 'Dejanos tus datos una sola vez: la próxima solo escaneás el QR.');
-  if (da) $('hp').insertAdjacentHTML('afterend', '<div class="sop" id="sop">🍀 Esta compra te da ' + da + (da === 1 ? ' número' : ' números') + ' para el sorteo de ' + esc(T.sorteo.premio || 'esta semana') + '</div>');
+  if (da) $('hp').insertAdjacentHTML('afterend', '<div class="sop" id="sop">🍀 Esta compra te da ' + da + (da === 1 ? ' número' : ' números') + ' para el sorteo de ' + esc(T.sorteo.premio || 'este sorteo') + '</div>');
   $('m').innerHTML = '<form class="card" id="f" novalidate><div class="row"><div><label for="fn">Nombre</label><input type="text" id="fn" autocomplete="given-name" maxlength="40" value="' + esc(d.n || '') + '"></div>' +
     '<div><label for="fa">Apellido</label><input type="text" id="fa" autocomplete="family-name" maxlength="40" value="' + esc(d.ap || '') + '"></div></div>' +
     '<label for="ft">Teléfono (WhatsApp)</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="Ej: 381 555 1234" value="' + esc(d.tel || '') + '">' +
@@ -139,7 +139,7 @@ function gratisListo(r, d) {
 }
 function gratisForm(so, d, error) {
   d = d || {};
-  cabecera(null, '🍀 Participá del sorteo', 'Se sortea ' + (so.premio || 'un premio') + ' ' + (so.cuando || '') + '. Un número gratis por persona por semana.');
+  cabecera(null, '🍀 Participá del sorteo', 'Se sortea ' + (so.premio || 'un premio') + ' ' + (so.cuando || '') + '. Un número gratis por persona por sorteo.');
   $('m').innerHTML = '<form class="card" id="f" novalidate><div class="row"><div><label for="fn">Nombre</label><input type="text" id="fn" autocomplete="given-name" maxlength="40" value="' + esc(d.n || '') + '"></div>' +
     '<div><label for="fa">Apellido</label><input type="text" id="fa" autocomplete="family-name" maxlength="40" value="' + esc(d.ap || '') + '"></div></div>' +
     '<label for="ft">Teléfono (WhatsApp)</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="Ej: 381 555 1234" value="' + esc(d.tel || '') + '">' +

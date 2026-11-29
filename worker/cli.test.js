@@ -89,7 +89,7 @@ test('reclamar: valida datos, código inexistente y vencido', async () => {
   await assert.rejects(reclamar(env, { s: 's1', c: 'viejoVIEJO23', n: 'Ana', tel: '3815552190' }, 'w'), (e) => e.http === 410);
 });
 
-test('sorteo: la compra con QR da números consecutivos, el gratis es uno por semana', async () => {
+test('sorteo: la compra con QR da números consecutivos, el gratis es uno por sorteo', async () => {
   const docs = base(); docs['stores/s1/public/sorteo'] = { on: true, premio: 'Combo', dia: 6, hora: '20:00', regla: 'cada', monto: 3000, gratis: true };
   const env = await entorno(docs);
   const v = await ver(env, new URL('https://w/cli/rq?s=s1&c=abcDEF234567'), 'w');
@@ -107,6 +107,21 @@ test('sorteo: la compra con QR da números consecutivos, el gratis es uno por se
   docs['stores/s1/public/sorteo'].regla = 'compra';
   const r2 = await reclamar(env, { s: 's1', c: 'otroCODIGO22', n: 'Ana', tel: '3815552190' }, 'w');
   assert.notEqual(r2.sorteo.sem, sem); assert.deepEqual(r2.sorteo.nums, ['0001']);
+});
+test('sorteo de fin de mes y de una sola vez', async () => {
+  const docs = base(); docs['stores/s1/public/sorteo'] = { on: true, premio: 'Bici', frec: 'mes', dm: 0, hora: '20:00', regla: 'compra' };
+  const env = await entorno(docs);
+  const r = await reclamar(env, { s: 's1', c: 'abcDEF234567', n: 'Ana', tel: '3815552190' }, 'w');
+  const [y, m, d] = r.sorteo.sem.split('-').map(Number);
+  assert.equal(d, new Date(Date.UTC(y, m, 0)).getUTCDate()); assert.match(r.sorteo.cuando, / a las 20 h$/);
+  // una sola vez, ya pasó la fecha: no da números
+  docs['stores/s1/public/sorteo'] = { on: true, premio: 'TV', frec: 'una', fecha: '2020-01-01', regla: 'compra', gratis: true };
+  docs['stores/s1/rq/otroCODIGO22'] = { t: 100, it: [], at: Date.now(), ex: Date.now() + 864e5 };
+  const v = await ver(env, new URL('https://w/cli/rq?s=s1&c=otroCODIGO22'), 'w');
+  assert.equal(v.sorteo.on, false); assert.equal(v.sorteo.da, 0);
+  const r2 = await reclamar(env, { s: 's1', c: 'otroCODIGO22', n: 'Ana', tel: '3815552190' }, 'w');
+  assert.equal(r2.sorteo, null);
+  await assert.rejects(gratis(env, { s: 's1', n: 'Beto', tel: '3815550000' }, 'w'), (e) => e.http === 404);
 });
 test('sorteo apagado: la compra no da números', async () => {
   const env = await entorno(base());

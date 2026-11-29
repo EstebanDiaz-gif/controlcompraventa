@@ -679,7 +679,7 @@ export function createAlmacen(X) {
     }, () => {});
     try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) { /* nada */ }
   }
-  // Sorteo semanal: la config (si está activado) y los números que le tocaron al cliente elegido en la caja.
+  // Sorteo: la config (si hoy las compras dan números) y los números que le tocaron al cliente elegido en la caja.
   const soCfg = () => { const c = X.sorteo && X.sorteo.cfg(); return c && c.on ? c : null; };
   function lastSo() {
     const L = S.lastSo; if (!L || L.k !== S.last) return '';

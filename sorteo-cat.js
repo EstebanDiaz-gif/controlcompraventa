@@ -1,6 +1,6 @@
-// Sorteo semanal en el catálogo: premio, cuándo se sortea, cómo se ganan números, "tus números" y los ganadores con sus fotos.
+// Sorteo (semanal, mensual o de una sola vez) en el catálogo: premio, cuándo se sortea, cómo se ganan números, "tus números" y los ganadores con sus fotos.
 import { doc, getDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { cfgSorteo, semBase, cuandoTxt, reglaTxt, basesPorDefecto } from './sorteo.js';
+import { cfgSorteo, semBase, cuandoTxt, reglaTxt, basesPorDefecto, tituloSorteo, periodoTxt } from './sorteo.js';
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let cssOk = false;
@@ -31,11 +31,12 @@ export function sorteoCatalogo(o) {
   getDoc(doc(o.db, 'stores', o.sid, 'public', 'sorteo')).then((sn) => {
     if (!sn.exists()) return;
     const c = cfgSorteo(sn.data()); if (!c.on || !c.premio) return;
-    const sem = semBase(c, Date.now()), gratis = c.gratis ? o.clienteUrl + '?s=' + encodeURIComponent(o.sid) + '&g=1' : '';
+    const sem = semBase(c, Date.now()); if (!sem) return; // el de una sola vez ya pasó
+    const gratis = c.gratis ? o.clienteUrl + '?s=' + encodeURIComponent(o.sid) + '&g=1' : '';
     const gan = c.gan.filter((g) => g && g.num);
     o.el.className = 'sct'; o.el.hidden = false;
     o.el.innerHTML = '<div class="sc"><div class="st">' + (c.foto ? '<img class="sf" alt="" src="' + esc(c.foto) + '">' : '') +
-      '<div><div class="sk">🍀 SORTEO SEMANAL</div><div class="sp">' + esc(c.premio) + '</div><div class="sw">Se sortea ' + esc(cuandoTxt(c, sem)) + '</div></div></div>' +
+      '<div><div class="sk">🍀 ' + esc(tituloSorteo(c).toUpperCase()) + '</div><div class="sp">' + esc(c.premio) + '</div><div class="sw">Se sortea ' + esc(cuandoTxt(c, sem)) + '</div></div></div>' +
       '<div class="sr">' + esc(reglaTxt(c)) + ' Escaneá el QR que te muestran al pagar.</div><div id="scn"></div>' +
       '<div class="sb">' + (gratis ? '<a class="s1" href="' + esc(gratis) + '">Pedí tu número gratis</a>' : '') + '<button type="button" class="s2" id="scbb">Ver las bases</button></div></div>' +
       (gan.length ? '<div class="sg"><h3>🏅 Ganadores</h3><div class="sgr">' + gan.slice(0, 8).map((g) => '<div class="sgc"><div class="im">' + (g.foto ? '<img alt="" src="' + esc(g.foto) + '">' : '🎉') + '</div><div><b>' + esc(g.n || 'Cliente') + '</b>N° ' + esc(String(g.num).padStart(4, '0')) + ' · ' + esc(fechaCorta(g.sem)) + '</div></div>').join('') + '</div></div>' : '');
@@ -46,13 +47,13 @@ export function sorteoCatalogo(o) {
       document.body.appendChild(b);
     };
     if (location.hash === '#sorteo') setTimeout(() => o.el.scrollIntoView({ block: 'start' }), 300);
-    // Tus números de esta semana (si ya sumaste compras desde este celu).
+    // Tus números para el sorteo en juego (si ya sumaste compras desde este celu).
     let yo = null; try { yo = JSON.parse(localStorage.getItem('pk_cli_' + o.sid) || 'null'); } catch (e) { /* */ }
     if (!yo || !yo.tel || !o.pagos) return;
     fetch(o.pagos + '/cli/nums', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: o.sid, t: yo.tel }) }).then((r) => r.json()).then((d) => {
       const box = o.el.querySelector('#scn'); if (!box) return;
       const l = (d && d.nums) || [];
-      box.innerHTML = '<div class="sn"><small>' + (l.length ? esc(yo.n || 'Vos') + ', tus números de esta semana' : esc(yo.n || 'Vos') + ', todavía no tenés números esta semana') + '</small>' +
+      box.innerHTML = '<div class="sn"><small>' + (l.length ? esc(yo.n || 'Vos') + ', tus números para ' + periodoTxt(c) : esc(yo.n || 'Vos') + ', todavía no tenés números para ' + periodoTxt(c)) + '</small>' +
         (l.length ? '<div>' + l.slice(0, 30).map((x) => '<b>' + esc(x) + '</b>').join('') + (l.length > 30 ? '<b>+' + (l.length - 30) + '</b>' : '') + '</div>' : '') + '</div>';
     }).catch(() => {});
   }).catch(() => {});

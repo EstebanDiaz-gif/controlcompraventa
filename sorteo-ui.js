@@ -1,7 +1,7 @@
-// Sorteo semanal: tarjeta en Clientes (configurar, sortear, fotos de ganadores) y números para las compras de la caja.
+// Sorteo (semanal, mensual o de una sola vez): tarjeta en Clientes (configurar, sortear, fotos de ganadores) y números para las compras de la caja.
 // Los datos y las reglas del sorteo están en sorteo.js (los comparte con el servidor y el catálogo).
 import { doc, getDoc, getDocs, setDoc, onSnapshot, collection, query, where, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { cfgSorteo, semBase, semSiguiente, cuandoTxt, reglaTxt, basesPorDefecto, fmtNum, sortear, DIAS, numerosPara } from './sorteo.js';
+import { cfgSorteo, semBase, semSiguiente, semAnterior, cuandoTxt, frecTxt, tituloSorteo, reglaTxt, basesPorDefecto, fmtNum, sortear, DIAS, numerosPara } from './sorteo.js';
 import { qrCanvas } from './qr.js';
 import { telKey } from './clientes.js';
 
@@ -37,10 +37,10 @@ export const nombreCorto = (n) => { const p = String(n || '').trim().split(/\s+/
 export async function numerosCaja(db, sid, cfgRaw, tot, quien) {
   const cfg = cfgSorteo(cfgRaw), n = numerosPara(cfg, tot), k = telKey(quien && quien.tel);
   if (!n || !k) return [];
-  let sem = semBase(cfg, Date.now());
+  let sem = semBase(cfg, Date.now()); if (!sem) return [];
   return runTransaction(db, async (tr) => {
     let R = doc(db, 'stores', sid, 'sorteo', sem), d = await tr.get(R);
-    if (d.exists() && d.data().gan) { sem = semSiguiente(sem); R = doc(db, 'stores', sid, 'sorteo', sem); d = await tr.get(R); }
+    if (d.exists() && d.data().gan) { sem = semSiguiente(cfg, sem); if (!sem) return []; R = doc(db, 'stores', sid, 'sorteo', sem); d = await tr.get(R); }
     const c0 = d.exists() ? (+d.data().c || 0) : 0, at = Date.now(), out = [];
     tr.set(R, { c: c0 + n, sem }, { merge: true });
     for (let i = 1; i <= n; i++) { const num = c0 + i; out.push(num); tr.set(doc(db, 'stores', sid, 'snum', sem + '-' + num), { sem, num, k, n: String(quien.n || '').slice(0, 60), at, src: 'caja' }); }
@@ -51,35 +51,52 @@ export async function numerosCaja(db, sid, cfgRaw, tot, quien) {
 // X: db, $, esc, money, sid(), tienda(), isAdm(), fail(e), wa(tel), user()
 export function createSorteo(X) {
   const { esc } = X;
-  let cfg = null, unC = null, unS = null, sidOn = '', semOn = '', semDoc = null, alCambiar = () => {};
+  let cfg = null, unC = null, unS = null, unP = null, sidOn = '', semOn = '', semDoc = null, pendDoc = null, alCambiar = () => {};
   function start(cb) {
     alCambiar = cb || alCambiar;
     const sid = X.sid(); if (unC && sidOn === sid) return; stop(); sidOn = sid; cfg = null;
     unC = onSnapshot(doc(X.db, 'stores', sid, 'public', 'sorteo'), (sn) => { cfg = cfgSorteo(sn.exists() ? sn.data() : {}); cfg._raw = sn.exists() ? sn.data() : {}; escucharSem(); alCambiar(); }, () => { cfg = cfgSorteo({}); alCambiar(); });
   }
+  // Se escuchan el próximo sorteo y el anterior (por si quedó sin hacer: sus números esperan a que se sortee).
+  const semAhora = () => (cfg && cfg.on ? semBase(cfg, Date.now()) : null);
+  const semPrev = () => (cfg && cfg.on ? semAnterior(cfg, semAhora()) : null);
   function escucharSem() {
     if (!cfg || !cfg.on) return;
-    const sem = semBase(cfg, Date.now()); if (unS && semOn === sem) return;
-    if (unS) unS(); semOn = sem; semDoc = null;
-    unS = onSnapshot(doc(X.db, 'stores', X.sid(), 'sorteo', sem), (sn) => { semDoc = sn.exists() ? sn.data() : {}; alCambiar(); }, () => { semDoc = {}; });
+    const sem = semAhora(), prev = semPrev(), key = sem + '|' + prev; if ((unS || unP) && semOn === key) return;
+    if (unS) { unS(); unS = null; } if (unP) { unP(); unP = null; } semOn = key; semDoc = sem ? null : {}; pendDoc = null;
+    if (sem) unS = onSnapshot(doc(X.db, 'stores', X.sid(), 'sorteo', sem), (sn) => { semDoc = sn.exists() ? sn.data() : {}; alCambiar(); }, () => { semDoc = {}; });
+    if (prev) unP = onSnapshot(doc(X.db, 'stores', X.sid(), 'sorteo', prev), (sn) => { pendDoc = sn.exists() ? sn.data() : null; alCambiar(); }, () => { pendDoc = null; });
   }
-  function stop() { if (unC) { unC(); unC = null; } if (unS) { unS(); unS = null; } }
-  const cfgAhora = () => cfg;
+  function stop() { if (unC) { unC(); unC = null; } if (unS) { unS(); unS = null; } if (unP) { unP(); unP = null; } semOn = ''; }
+  // Sorteo que quedó sin hacer (pasó la hora, tiene números y no tiene ganador).
+  const pendiente = () => !!(pendDoc && (+pendDoc.c || 0) > 0 && !pendDoc.gan);
+  // Para la caja: la config si hoy las compras dan números (activado y con un sorteo por delante).
+  const cfgAhora = () => { if (!cfg || !cfg.on) return cfg; escucharSem(); const fin = !semAhora() || (cfg.frec === 'una' && semDoc && semDoc.gan); return fin ? Object.assign({}, cfg, { on: false }) : cfg; };
   const linkGratis = () => 'https://pekeronapp.com/cliente.html?s=' + encodeURIComponent(X.sid()) + '&g=1';
 
   function card() {
-    if (!cfg) return '<div class="card"><b style="font-size:17px">🍀 Sorteo semanal</b><div class="k" style="margin-top:4px">Cargando…</div></div>';
-    if (!cfg.on) return '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">🍀 Sorteo semanal</b><button type="button" class="x" data-so="cfg" style="font-size:14px;font-weight:800;text-decoration:underline;color:var(--sell)">Armar el sorteo</button></div>' +
-      '<div class="k" style="margin-top:4px">Cada compra le da al cliente un número y una vez por semana sorteás un premio. Los clientes escanean el QR al pagar y reciben su número solos. Hace que vuelvan durante la semana y te arma la lista de clientes.</div></div>';
-    const sem = semBase(cfg, Date.now()), c = semDoc ? (+semDoc.c || 0) : null, ya = semDoc && semDoc.gan;
-    return '<div class="card" style="border:2px solid #16A34A"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">🍀 Sorteo semanal</b><button type="button" class="x" data-so="cfg" style="font-size:14px;font-weight:800;text-decoration:underline;color:var(--sell)">Cambiar</button></div>' +
+    const tit = cfg ? tituloSorteo(cfg) : 'Sorteo', cab = (btn) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">🍀 ' + tit + '</b><button type="button" class="x" data-so="cfg" style="font-size:14px;font-weight:800;text-decoration:underline;color:var(--sell)">' + btn + '</button></div>';
+    if (!cfg) return '<div class="card"><b style="font-size:17px">🍀 Sorteo</b><div class="k" style="margin-top:4px">Cargando…</div></div>';
+    if (!cfg.on) return '<div class="card">' + cab('Armar el sorteo') +
+      '<div class="k" style="margin-top:4px">Cada compra le da al cliente un número y sorteás un premio: todas las semanas, una vez por mes o una sola vez en la fecha que elijas. Los clientes escanean el QR al pagar y reciben su número solos. Hace que vuelvan y te arma la lista de clientes.</div></div>';
+    escucharSem();
+    const sem = semAhora(), c = sem && semDoc ? (+semDoc.c || 0) : null, ya = sem && semDoc && semDoc.gan, pend = pendiente(), prev = semPrev();
+    const fin = !sem || (cfg.frec === 'una' && ya); // el de una sola vez ya pasó
+    let est;
+    if (pend) est = '<div class="bn warn" style="margin:10px 0 0">⏰ Falta hacer el sorteo ' + esc(cuandoTxt(cfg, prev)) + ': tiene <b>' + (+pendDoc.c) + '</b> ' + (+pendDoc.c === 1 ? 'número' : 'números') + ' esperando. Tocá <b>Sortear</b>.</div>';
+    else est = '';
+    const linea = ya ? 'Ya se sorteó: ganó el <b>' + fmtNum(semDoc.gan) + '</b> (' + esc(semDoc.gn || '') + ')'
+      : fin ? (pendDoc && pendDoc.gan ? 'Terminó: ganó el <b>' + fmtNum(pendDoc.gan) + '</b> (' + esc(pendDoc.gn || '') + ')' : 'Este sorteo ya terminó.')
+      : 'Sorteo ' + cuandoTxt(cfg, sem);
+    return '<div class="card" style="border:2px solid #16A34A">' + cab(fin && !pend ? 'Armar otro' : 'Cambiar') +
       '<div style="display:flex;gap:12px;align-items:center;margin-top:10px">' + (cfg.foto ? '<img src="' + cfg.foto + '" alt="" style="width:64px;height:64px;border-radius:14px;object-fit:cover;flex:none">' : '') +
-      '<div style="min-width:0"><b style="font-size:16px">' + esc(cfg.premio || 'Premio') + '</b><div class="k" style="margin-top:2px">' + (ya ? 'Ya se sorteó: ganó el <b>' + fmtNum(semDoc.gan) + '</b> (' + esc(semDoc.gn || '') + ')' : 'Sorteo ' + cuandoTxt(cfg, sem)) + '</div>' +
-      '<div class="k" style="margin-top:2px">' + (c === null ? '' : '<b>' + c + '</b> ' + (c === 1 ? 'número' : 'números') + ' en juego · ') + esc(reglaTxt(cfg)) + '</div></div></div>' +
-      '<button type="button" class="go" data-so="sortear" style="margin-top:12px;background:#16A34A;color:#fff">🎰 ' + (ya ? 'Ver el resultado' : 'Sortear') + '</button>' +
-      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' + (cfg.gratis ? '<button type="button" class="go alt" data-so="qrg" style="margin:0;flex:1">📄 QR del número gratis</button>' : '') +
+      '<div style="min-width:0"><b style="font-size:16px">' + esc(cfg.premio || 'Premio') + '</b><div class="k" style="margin-top:2px">' + linea + '</div>' +
+      '<div class="k" style="margin-top:2px">' + esc(frecTxt(cfg)) + '</div>' +
+      (fin ? '' : '<div class="k" style="margin-top:2px">' + (c === null ? '' : '<b>' + c + '</b> ' + (c === 1 ? 'número' : 'números') + ' en juego · ') + esc(reglaTxt(cfg)) + '</div>') + '</div></div>' + est +
+      ((pend || !fin || ya) ? '<button type="button" class="go" data-so="sortear" style="margin-top:12px;background:#16A34A;color:#fff">🎰 ' + (pend ? 'Sortear el ' + esc(prev.split('-').reverse().slice(0, 2).map(Number).join('/')) : ya ? 'Ver el resultado' : 'Sortear') + '</button>' : '') +
+      '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">' + (cfg.gratis && !fin ? '<button type="button" class="go alt" data-so="qrg" style="margin:0;flex:1">📄 QR del número gratis</button>' : '') +
       '<button type="button" class="go alt" data-so="gan" style="margin:0;flex:1">🏅 Ganadores y fotos</button></div>' +
-      (X.pubCq && !X.pubCq() ? '<div class="bn warn" style="margin:10px 0 0">Para que los clientes reciban sus números solos, activá arriba "Que el cliente sume sus compras con un QR".</div>' : '') + '</div>';
+      (!fin && X.pubCq && !X.pubCq() ? '<div class="bn warn" style="margin:10px 0 0">Para que los clientes reciban sus números solos, activá arriba "Que el cliente sume sus compras con un QR".</div>' : '') + '</div>';
   }
   function dlg(html, ancho) {
     const o = document.createElement('div');
@@ -91,46 +108,67 @@ export function createSorteo(X) {
   }
   function cfgDlg() {
     const c = cfg || cfgSorteo({}), raw = (cfg && cfg._raw) || {};
-    const bases0 = basesPorDefecto(c, X.tienda()); // si no las cambian, se guardan vacías y se arman solas con el premio y el día
+    // Si no tocan las bases, se guardan vacías y se arman solas con el premio y la fecha (también al mostrarlas).
+    let basesMias = !!c.bases;
     let foto = c.foto;
-    const o = dlg('<b style="font-size:19px">🍀 Sorteo semanal</b>' +
+    const hoy = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10);
+    const o = dlg('<b style="font-size:19px">🍀 Sorteo para tus clientes</b>' +
       '<label style="display:flex;align-items:center;gap:10px;margin-top:14px;font-weight:700"><input type="checkbox" id="so_on"' + (c.on || !raw.premio ? ' checked' : '') + ' style="width:22px;height:22px;margin:0"> Sorteo activado</label>' +
       '<label>¿Qué se sortea?</label><input id="so_p" maxlength="120" placeholder="Ej: Un combo de $20.000 en productos" value="' + esc(c.premio) + '">' +
       '<div style="display:flex;gap:10px;align-items:center;margin-top:10px"><div id="so_fv" style="width:64px;height:64px;border-radius:14px;background:var(--bg);flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:24px">' + (foto ? '<img src="' + foto + '" alt="" style="width:100%;height:100%;object-fit:cover">' : '🎁') + '</div>' +
       '<label class="go alt" style="margin:0;flex:1;text-align:center;cursor:pointer">📷 ' + (foto ? 'Cambiar la foto del premio' : 'Agregar foto del premio') + '<input type="file" id="so_f" accept="image/*" hidden></label></div>' +
-      '<div class="row"><div><label>Día del sorteo</label><select id="so_d">' + DIAS.map((d, i) => '<option value="' + i + '"' + (i === c.dia ? ' selected' : '') + '>' + d + '</option>').join('') + '</select></div><div><label>Hora</label><input id="so_h" type="time" value="' + c.hora + '"></div></div>' +
+      '<label>¿Cada cuánto se sortea?</label><div class="clseg" id="so_fq" style="margin-top:0">' + [['sem', 'Cada semana'], ['mes', 'Cada mes'], ['una', 'Una sola vez']].map((x) => '<button type="button" data-fq="' + x[0] + '"' + (c.frec === x[0] ? ' class="on"' : '') + '>' + x[1] + '</button>').join('') + '</div>' +
+      '<div class="row"><div id="so_w1"><label>Día</label><select id="so_d">' + DIAS.map((d, i) => '<option value="' + i + '"' + (i === c.dia ? ' selected' : '') + '>Los ' + d + (i === 0 || i === 6 ? 's' : '') + '</option>').join('') + '</select></div>' +
+      '<div id="so_w2"><label>Día del mes</label><select id="so_dm"><option value="0"' + (c.dm === 0 ? ' selected' : '') + '>El último día del mes</option>' + Array.from({ length: 28 }, (_, i) => '<option value="' + (i + 1) + '"' + (c.dm === i + 1 ? ' selected' : '') + '>El día ' + (i + 1) + '</option>').join('') + '</select></div>' +
+      '<div id="so_w3"><label>Fecha</label><input id="so_fe" type="date" min="' + hoy + '" value="' + (c.fecha && c.fecha >= hoy ? c.fecha : '') + '"></div>' +
+      '<div><label>Hora</label><input id="so_h" type="time" value="' + c.hora + '"></div></div>' +
+      '<div class="k" id="so_fk" style="margin-top:6px"></div>' +
       '<label>¿Cómo se ganan números?</label>' +
       [['compra', 'Uno por compra', 'Da igual si compra $1 o $100.000'], ['min', 'Uno por compra desde un monto', 'Por ejemplo, compras desde $3.000'], ['cada', 'Más números si compra más', 'Por ejemplo, uno cada $3.000']].map((r) =>
         '<label style="display:flex;gap:10px;align-items:flex-start;margin-top:8px;font-weight:700;border:1.5px solid var(--line);border-radius:14px;padding:10px 12px"><input type="radio" name="so_r" value="' + r[0] + '"' + (c.regla === r[0] ? ' checked' : '') + ' style="width:20px;height:20px;margin:2px 0 0"><span>' + r[1] + '<small style="display:block;font-weight:500;color:var(--mut)">' + r[2] + '</small></span></label>').join('') +
       '<div id="so_mw"><label>Monto ($)</label><input id="so_m" type="number" inputmode="numeric" min="1" value="' + (c.monto || '') + '" placeholder="Ej: 3000"></div>' +
-      '<label style="display:flex;align-items:flex-start;gap:10px;margin-top:14px;font-weight:700"><input type="checkbox" id="so_g"' + (c.gratis ? ' checked' : '') + ' style="width:22px;height:22px;margin:0"> <span>Número gratis sin compra<small style="display:block;font-weight:500;color:var(--mut)">Uno por persona por semana, con un QR para el mostrador. Así el sorteo es "sin obligación de compra", como pide la ley.</small></span></label>' +
-      '<label>Bases del sorteo (las ven los clientes)</label><textarea id="so_b" rows="7" maxlength="3000">' + esc(c.bases || bases0) + '</textarea>' +
+      '<label style="display:flex;align-items:flex-start;gap:10px;margin-top:14px;font-weight:700"><input type="checkbox" id="so_g"' + (c.gratis ? ' checked' : '') + ' style="width:22px;height:22px;margin:0"> <span>Número gratis sin compra<small style="display:block;font-weight:500;color:var(--mut)">Uno por persona por sorteo, con un QR para el mostrador. Así el sorteo es "sin obligación de compra", como pide la ley.</small></span></label>' +
+      '<label>Bases del sorteo (las ven los clientes)</label><textarea id="so_b" rows="8" maxlength="3000" style="width:100%;font:inherit;font-size:14px;line-height:1.4;border-radius:14px;padding:10px 12px;box-sizing:border-box">' + esc(c.bases || basesPorDefecto(c, X.tienda())) + '</textarea>' +
       '<div class="k" style="margin-top:6px">Te recomendamos consultar las bases con tu contador o abogado. En algunas provincias hay que avisarle a la lotería.</div>' +
       '<div class="k" id="so_er" style="color:#B42318;margin-top:6px"></div><button class="go" id="so_ok">Guardar</button><button class="x" data-cerrar="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Cancelar</button>');
     const $q = (s) => o.querySelector(s), er = (m) => { $q('#so_er').textContent = m || ''; };
     const regla = () => (o.querySelector('input[name="so_r"]:checked') || {}).value || 'compra';
     const ver = () => { $q('#so_mw').style.display = regla() === 'compra' ? 'none' : ''; };
     o.querySelectorAll('input[name="so_r"]').forEach((r) => { r.onchange = ver; }); ver();
+    let frec = c.frec;
+    const fq = () => {
+      o.querySelectorAll('[data-fq]').forEach((b) => b.classList.toggle('on', b.dataset.fq === frec));
+      $q('#so_w1').style.display = frec === 'sem' ? '' : 'none'; $q('#so_w2').style.display = frec === 'mes' ? '' : 'none'; $q('#so_w3').style.display = frec === 'una' ? '' : 'none';
+      const t = cfgSorteo({ frec, dia: +$q('#so_d').value, dm: +$q('#so_dm').value, fecha: $q('#so_fe').value, hora: $q('#so_h').value || '20:00' }), sb = semBase(t, Date.now());
+      $q('#so_fk').innerHTML = frec === 'una' && !$q('#so_fe').value ? 'Elegí la fecha del sorteo.' : sb ? '📅 El primero: <b>' + esc(cuandoTxt(t, sb)) + '</b>' : 'Esa fecha ya pasó.';
+      if (!basesMias) { t.premio = $q('#so_p').value.trim(); $q('#so_b').value = basesPorDefecto(t, X.tienda()); }
+    };
+    $q('#so_b').oninput = () => { basesMias = true; };
+    $q('#so_p').addEventListener('input', () => fq());
+    $q('#so_fq').onclick = (e) => { const b = e.target.closest('[data-fq]'); if (b) { frec = b.dataset.fq; fq(); } };
+    ['#so_d', '#so_dm', '#so_fe', '#so_h'].forEach((x) => { $q(x).onchange = fq; $q(x).oninput = fq; }); fq();
     $q('#so_f').onchange = (e) => { const f = e.target.files && e.target.files[0]; if (!f) return; er('Achicando la foto…'); fotoChica(f, 700, 140000).then((u) => { foto = u; $q('#so_fv').innerHTML = '<img src="' + u + '" alt="" style="width:100%;height:100%;object-fit:cover">'; er(''); }).catch((x) => er(x.message)); };
     $q('#so_ok').onclick = () => {
       const premio = $q('#so_p').value.trim(), r = regla(), monto = Math.round(+$q('#so_m').value || 0), on = $q('#so_on').checked;
       if (on && premio.length < 3) { er('Escribí qué se sortea.'); return; }
       if (r !== 'compra' && !(monto > 0)) { er('Escribí el monto.'); return; }
-      const d = { on, premio, foto: foto || '', dia: +$q('#so_d').value, hora: $q('#so_h').value || '20:00', regla: r, monto: r === 'compra' ? 0 : monto, gratis: $q('#so_g').checked, bases: $q('#so_b').value.trim() === bases0.trim() ? '' : $q('#so_b').value.trim() };
+      const fe = $q('#so_fe').value;
+      if (on && frec === 'una' && (!fe || !semBase(cfgSorteo({ frec, fecha: fe, hora: $q('#so_h').value || '20:00' }), Date.now()))) { er('Elegí una fecha que todavía no pasó.'); return; }
+      const d = { on, premio, foto: foto || '', frec, dm: +$q('#so_dm').value, fecha: frec === 'una' ? fe : '', dia: +$q('#so_d').value, hora: $q('#so_h').value || '20:00', regla: r, monto: r === 'compra' ? 0 : monto, gratis: $q('#so_g').checked, bases: basesMias ? $q('#so_b').value.trim() : '' };
       $q('#so_ok').disabled = true;
       setDoc(doc(X.db, 'stores', X.sid(), 'public', 'sorteo'), d, { merge: true }).then(() => o.remove()).catch((e) => { $q('#so_ok').disabled = false; X.fail(e); });
     };
   }
   function qrGratisDlg() {
     let img = ''; try { img = qrCanvas(linkGratis(), 600, 2).toDataURL(); } catch (e) { /* */ }
-    const o = dlg('<div style="text-align:center"><b style="font-size:19px">📄 Número gratis para el sorteo</b><div class="k" style="margin:4px 0 12px">Imprimilo y pegalo en el mostrador: quien quiera participar sin comprar lo escanea y recibe un número (uno por semana).</div>' +
+    const o = dlg('<div style="text-align:center"><b style="font-size:19px">📄 Número gratis para el sorteo</b><div class="k" style="margin:4px 0 12px">Imprimilo y pegalo en el mostrador: quien quiera participar sin comprar lo escanea y recibe un número (uno por persona por sorteo).</div>' +
       (img ? '<img src="' + img + '" alt="QR del número gratis" style="width:260px;height:260px;border-radius:14px;background:#fff;padding:8px">' : '') +
       '<div class="k" style="margin-top:8px;word-break:break-all">' + esc(linkGratis()) + '</div><button class="go" id="sq_pr">🖨️ Imprimir el cartel</button><button class="x" data-cerrar="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Cerrar</button></div>');
     o.querySelector('#sq_pr').onclick = () => {
       const w = window.open('', '_blank'); if (!w) return;
       w.document.write('<html><head><meta charset="utf-8"><title>Sorteo</title><style>body{font-family:Arial,sans-serif;text-align:center;padding:30px}h1{font-size:34px;margin:0 0 6px}h2{font-size:22px;font-weight:normal;margin:0 0 20px}img{width:340px;height:340px}p{font-size:16px}</style></head><body>' +
-        '<h1>🍀 Sorteo semanal de ' + esc(X.tienda() || '') + '</h1><h2>Se sortea: <b>' + esc((cfg && cfg.premio) || '') + '</b><br>' + esc(cfg ? 'Todos los ' + DIAS[cfg.dia] + ' a las ' + cfg.hora + ' h' : '') + '</h2>' +
-        '<img src="' + img + '"><p><b>Escaneá con la cámara del celu y pedí tu número gratis.</b><br>Uno por persona por semana. Sin obligación de compra.<br>Con cada compra sumás más números.</p></body></html>');
+        '<h1>🍀 ' + esc(tituloSorteo(cfg)) + ' de ' + esc(X.tienda() || '') + '</h1><h2>Se sortea: <b>' + esc((cfg && cfg.premio) || '') + '</b><br>' + esc(cfg ? frecTxt(cfg) : '') + '</h2>' +
+        '<img src="' + img + '"><p><b>Escaneá con la cámara del celu y pedí tu número gratis.</b><br>Uno por persona por sorteo. Sin obligación de compra.<br>Con cada compra sumás más números.</p></body></html>');
       w.document.close(); setTimeout(() => w.print(), 400);
     };
   }
@@ -154,7 +192,10 @@ export function createSorteo(X) {
   // Pantalla del sorteo: grande, para mostrar en la compu o en la tele (o transmitir en vivo).
   async function sortearPantalla() {
     if (!cfg || !cfg.on) return;
-    const sem = semBase(cfg, Date.now()), R = doc(X.db, 'stores', X.sid(), 'sorteo', sem);
+    // Primero el que quedó sin hacer (si hay); si no, el próximo. Si el de una sola vez ya pasó, el de su fecha.
+    const sem = pendiente() || !semAhora() ? semPrev() : semAhora(), sig = cfg.frec === 'una' ? null : semSiguiente(cfg, sem);
+    if (!sem) return;
+    const R = doc(X.db, 'stores', X.sid(), 'sorteo', sem);
     const o = document.createElement('div');
     o.style.cssText = 'position:fixed;inset:0;z-index:90;background:#0B1A4F;color:#FFF6E9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;overflow:auto';
     document.body.appendChild(o);
@@ -179,7 +220,7 @@ export function createSorteo(X) {
       pinta(caja(fmtNum(g.num), '#FFD6AA', '#FFD6AA', 'NÚMERO GANADOR') + '<div style="font-size:34px;font-weight:900">¡Ganó ' + esc(nombreCorto(g.n)) + '!</div>' +
         '<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">' + (tel ? '<a href="https://wa.me/' + esc(tel) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="background:#25D366;color:#0B3B1E;font-weight:900;font-size:18px;padding:16px 26px;border-radius:16px;text-decoration:none">💬 Avisarle por WhatsApp</a>' : '') +
         '<button type="button" id="sx_otra" style="border:2px solid rgba(255,246,233,.5);background:transparent;color:#FFF6E9;font:inherit;font-weight:800;font-size:16px;padding:14px 22px;border-radius:16px;cursor:pointer">Volver a sortear</button></div>' +
-        '<div style="font-size:14px;color:#C9CFEA">Sorteado entre ' + nums.length + ' números. Los números nuevos ya van al sorteo de la semana que viene.</div>');
+        '<div style="font-size:14px;color:#C9CFEA">Sorteado entre ' + nums.length + ' números.' + (sig ? ' Los números nuevos ya van al próximo sorteo (' + esc(cuandoTxt(cfg, sig)) + ').' : '') + '</div>');
       o.querySelector('#sx_otra').onclick = () => { if (confirm('¿Volver a sortear? Usalo solo si el ganador no puede retirar el premio. Queda registrado.')) girar(true); };
     };
     const girar = (otra) => {
