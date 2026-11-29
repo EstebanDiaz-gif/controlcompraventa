@@ -129,6 +129,11 @@ export function createAlmacen(X) {
       redraw();
     }, () => { S.clErr = true; redraw(); });
     listenHoy(); listenCaja(); syncPuesto();
+    // Envases retornables que se llevaron y todavía no devolvieron.
+    un.env = onSnapshot(query(col('envases'), where('dev', '==', 0)), (sn) => {
+      S.envs = []; S.envErr = false; sn.forEach((d) => { const x = d.data(); x.id = d.id; if ((x.q || 0) > 0) S.envs.push(x); }); S.envs.sort((a, b) => (a.at || 0) - (b.at || 0));
+      if (X.tab() === 'fia' && !S.sel && $('fienv')) renderEnv(); else if (X.tab() === 'caja' && S.cart.length) renderCart();
+    }, (e) => { S.envs = []; S.envErr = deny(e); });
     if (adm()) un.lista = onSnapshot(ref('public', 'lista'), (sn) => { S.lista = sn.exists() ? sn.data() : {}; publishSoon(); }, () => { S.lista = null; });
   }
   // ---------- lista de precios del catálogo web ----------
@@ -709,6 +714,7 @@ export function createAlmacen(X) {
   function renderCart() {
     const e = $('cjcart'); if (!e) return;
     // Empezó otra venta: el QR de la anterior se saca (si no lo escanearon, se avisa).
+    if (!S.cart.length) S.envDec = null;
     if (S.cart.length && S.qrv) { if (S.qrv.st === 'esp') aviso('⚠️ El cliente anterior no escaneó el QR'); S.qrv = null; off('qr'); }
     if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
       '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Escaneá un producto con la lectora o buscalo a la izquierda. El ticket se arma acá.</div>' +
@@ -720,6 +726,11 @@ export function createAlmacen(X) {
     const pbq = (X.pub && X.pub()) || {};
     if (S.cliV) h += '<button type="button" class="x" data-al="cliv" style="display:flex;align-items:center;gap:6px;margin:6px 0 2px;font-size:14.5px;font-weight:800;color:var(--sell)">👤 ' + esc(S.cliV.n) + ' · ' + esc(S.cliV.tel) + ' <span style="font-weight:600;text-decoration:underline;color:var(--mut)">cambiar</span></button>';
     else if (pbq.cq || S.cl.length) h += '<button type="button" class="x" data-al="cliv" style="display:block;margin:6px 0 2px;font-size:14px;font-weight:700;text-decoration:underline;color:var(--mut)">👤 ¿Quién compra? (opcional)</button>';
+    { // ¿El que compra tiene envases sin devolver?
+      const cfq = (S.pay === 'fi' || (S.pay === 'mix' && S.mixO === 'fi')) ? cli(S.cli) : null;
+      const le = cfq ? envDe({ cid: cfq.id }).concat(envDe({ cn: cfq.n })) : S.cliV ? envDe({ cn: S.cliV.n }) : [];
+      if (le.length) h += '<div class="bn warn" style="margin:8px 0 4px">🍾 <b>' + esc(cfq ? cfq.n : S.cliV.n) + '</b> tiene ' + envCant(le) + (envCant(le) === 1 ? ' envase' : ' envases') + ' sin devolver (' + esc(envTxt(le)) + ').</div>';
+    }
     S.cart.forEach((l, i) => {
       h += '<div class="it"><div><b>' + esc(l.n) + '</b>' + (l.items && l.items.length ? '<small>' + l.items.map((x) => (x.q > 1 ? x.q + '× ' : '') + esc(x.n)).join(' + ') + '</small>' : '') + '<small>' + fq(l.q, l.w) + ' × ' + money(l.u) + (l.w ? '/kg' : '') + '</small>' + cambioHtml(prod(l.id)) + '</div>' +
         '<div style="display:flex;align-items:center;gap:6px">' +
@@ -889,6 +900,8 @@ export function createAlmacen(X) {
     if (S.pay === 'ap' && !APP) { alert('Elegí por qué app fue la venta.'); return; }
     if (S.pay === 'ef' && +S.paga > 0 && +S.paga < cartTotals(efectivo().lines).tot + envCob() && !confirm('Paga con ' + money(+S.paga) + ' y la venta es de ' + money(cartTotals(efectivo().lines).tot + envCob()) + '. ¿Cobrar igual?')) return;
     if (S.pay === 'mix') { const ef0 = Math.round(+S.mixEf || 0), t0 = cartTotals(efectivo().lines).tot + envCob(); if (!(ef0 > 0 && ef0 < t0)) { alert(ef0 >= t0 ? 'El efectivo cubre todo: elegí Efectivo.' : 'Escribí cuánto paga en efectivo.'); return; } }
+    // Envases retornables: antes de cobrar se pregunta si trajo los envases (una vez por venta).
+    if (!S.envDec && envUnidades() > 0) { envDlg((dec) => { S.envDec = dec; cobrar(); }); return; }
     const sid = X.sid(), d = X.today(), m = d.slice(0, 7), dd = d.slice(8, 10), u = X.user();
     const EF = efectivo(), it = [];
     EF.lines.forEach((l) => {
@@ -953,13 +966,16 @@ export function createAlmacen(X) {
       tot, pago: payLabel(v), paga: S.pay === 'ef' && pg >= tot && pg > 0 ? pg : 0, vuelto: S.pay === 'ef' && pg >= tot ? pg - tot : 0 };
     if (tkConfig().auto) imprimir(S.lastTk);
     if (S.ped) { updateDoc(doc(db, 'stores', sid, 'pedidos', S.ped), { cob: true, vid: id, cpay: payLabel(v) }).catch(() => {}); S.ped = null; }
+    if (S.envDec && S.envDec.q > 0) envAnotar(S.envDec, id, S.cart);
+    const envMsg = S.envDec && S.envDec.q > 0 ? ' · 🍾 ' + S.envDec.q + (S.envDec.q === 1 ? ' envase anotado' : ' envases anotados') + ' a ' + esc(S.envDec.cn) : '';
+    S.envDec = null;
     // Base de clientes: si se sabe quién compra, se suma a su ficha; si no (y está activado), aparece el QR para que lo escanee.
     const pbc = (X.pub && X.pub()) || {}, cf = S.pay === 'fi' || fiMix ? cli(S.cli) : null, quien = S.cliV || (cf && cf.tel ? { tel: cf.tel, n: cf.n } : null);
     S.qrv = null; off('qr');
     if (!APP && quien) sumarPedido(db, sid, { tel: quien.tel, cl: quien.n, it: it.filter((x) => !x.env) }, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), pbc).catch((e) => console.warn('ficha cliente', e && e.code));
     else if (!APP && pbc.cq) crearQr(sid, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), it);
     S.cliV = null;
-    S.last = (fiMix ? 'Cobrado ✓ y el resto (' + money(v.fa || 0) + ') anotado en el fiado de ' + esc(cli(S.cli).n) + '. Total: ' : S.pay === 'fi' ? 'Anotado en el fiado de ' + esc(cli(S.cli).n) + ': ' : APP ? 'Venta de ' + esc(APP.n) + ' registrada ✓ (a cobrar) ' : 'Cobrado ✓ ') + money(tot) + (S.pay === 'mix' ? ' (' + payLabel(v) + ')' : '') + (S.pay === 'ef' && pg >= tot && pg > 0 ? ' · Vuelto ' + money(pg - tot) : '');
+    S.last = (fiMix ? 'Cobrado ✓ y el resto (' + money(v.fa || 0) + ') anotado en el fiado de ' + esc(cli(S.cli).n) + '. Total: ' : S.pay === 'fi' ? 'Anotado en el fiado de ' + esc(cli(S.cli).n) + ': ' : APP ? 'Venta de ' + esc(APP.n) + ' registrada ✓ (a cobrar) ' : 'Cobrado ✓ ') + money(tot) + (S.pay === 'mix' ? ' (' + payLabel(v) + ')' : '') + (S.pay === 'ef' && pg >= tot && pg > 0 ? ' · Vuelto ' + money(pg - tot) : '') + envMsg;
     S.cart = []; S.paga = ''; S.mixEf = ''; S.cli = ''; S.cliQ = ''; S.pay = 'ef'; S.apTot = ''; S.apo = ''; S.apcl = ''; S.canal = ''; S.cat = ''; S.env = null; renderCats(); renderCanal();
     renderCart(); clearSearch(!!(S.qrv && !(X.pc && X.pc())));
     if (S.qrv && !(X.pc && X.pc())) setTimeout(() => { const q = $('cjcart'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
@@ -1141,12 +1157,90 @@ export function createAlmacen(X) {
     if (!$('fiq')) {
       box.innerHTML = '<div class="card hero"><div class="k">Total que te deben</div><div class="big" id="fitot"></div><div class="k" id="ficnt"></div></div>' +
         '<input id="fiq" type="search" placeholder="Buscar cliente" autocomplete="off" value="' + esc(S.fq) + '" style="margin-bottom:12px">' +
-        '<div class="row" style="gap:8px;margin:0 0 14px"><button class="go alt" data-al="newcli" style="margin:0">+ Cliente nuevo</button>' + (adm() && X.canWrite() ? '<button class="go alt" data-al="impcli" style="margin:0">📥 Importar de Excel</button>' : '') + '</div><div id="filist"></div>';
+        '<div class="row" style="gap:8px;margin:0 0 14px"><button class="go alt" data-al="newcli" style="margin:0">+ Cliente nuevo</button>' + (adm() && X.canWrite() ? '<button class="go alt" data-al="impcli" style="margin:0">📥 Importar de Excel</button>' : '') + '</div><div id="fienv"></div><div id="filist"></div>';
       $('fiq').oninput = function () { S.fq = this.value; renderFiList(); };
     }
     renderFiList();
   }
+  // ---------- Envases retornables prestados ----------
+  // stores/{sid}/envases/{id} = { pid, pn, q (los que faltan devolver), q0, cn (quién), cid (cliente de fiado), tel, at, by, bn, vid, dev (0 = afuera; ms al devolver) }
+  const envKey = (x) => x.cid ? 'c:' + x.cid : 'n:' + String(x.cn || '').trim().toLowerCase();
+  function envDe(q) { const k = envKey(q); return (S.envs || []).filter((x) => envKey(x) === k); }
+  function envTxt(l) { const m = {}; l.forEach((x) => { m[x.pn] = (m[x.pn] || 0) + (x.q || 0); }); return Object.keys(m).map((k) => m[k] + ' ' + k).join(', '); }
+  const envCant = (l) => l.reduce((a, x) => a + (x.q || 0), 0);
+  function haceD(ms) { const d = Math.floor((Date.now() - ms) / 864e5); return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días'; }
+  function renderEnv() {
+    const e = $('fienv'); if (!e) return;
+    const L = S.envs || [];
+    if (S.envErr) { e.innerHTML = '<div class="bn warn" style="margin:0 0 12px">Para anotar los envases prestados falta publicar las reglas nuevas de Firebase (avisale a Pekeron App).</div>'; return; }
+    if (!L.length) { e.innerHTML = ''; return; }
+    const g = {}; L.forEach((x) => { (g[envKey(x)] = g[envKey(x)] || []).push(x); });
+    const per = Object.keys(g).map((k) => g[k]).sort((a, b) => a[0].at - b[0].at);
+    const tienda = X.sname ? X.sname() : 'el local';
+    e.innerHTML = '<div class="card" style="border:2px solid #0E7490"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:17px">🍾 Envases afuera</b><b style="color:#0E7490">' + envCant(L) + '</b></div>' +
+      '<div class="k" style="margin-top:2px">Se los llevaron con la bebida y todavía no los devolvieron.</div>' +
+      per.map((l) => {
+        const x0 = l[0], c = x0.cid ? cli(x0.cid) : null, tel = (c && c.tel) || x0.tel || '', nom = (c && c.n) || x0.cn || 'Sin nombre';
+        const msg = '¡Hola ' + String(nom).split(' ')[0] + '! Te escribimos de ' + tienda + ': no te olvides de traer ' + (envCant(l) === 1 ? 'el envase' : 'los ' + envCant(l) + ' envases') + ' (' + envTxt(l) + ') 🙂 ¡Gracias!';
+        return '<div class="it" style="align-items:flex-start"><div><b>' + esc(nom) + '</b><small>' + esc(envTxt(l)) + ' · ' + haceD(x0.at) + '</small>' +
+          (tel ? '<a href="https://wa.me/' + esc(waNum(tel)) + '?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;font-size:14px;font-weight:800;color:var(--sell)">💬 Recordarle por WhatsApp</a>' : '') + '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">' + l.map((x) => '<button class="go alt" data-al="envdev" data-id="' + esc(x.id) + '" style="margin:0;width:auto;padding:8px 12px;font-size:14px">Devolvió ' + (x.q > 1 ? '1' : '') + (l.length > 1 || x.q > 1 ? ' ' + esc(x.pn) : '') + '</button>').join('') +
+          (envCant(l) > 1 ? '<button class="x" data-al="envtodo" data-k="' + esc(envKey(x0)) + '" style="font-size:13.5px;font-weight:800;text-decoration:underline">Devolvió todos</button>' : '') + '</div></div>';
+      }).join('') + '</div>';
+  }
+  // Número para wa.me: con 549 adelante si es un número argentino sin código de país.
+  function waNum(t) { let d = String(t || '').replace(/\D/g, ''); if (d.length === 10) d = '549' + d; return d; }
+  function envDevolver(id) {
+    const x = (S.envs || []).find((y) => y.id === id); if (!x) return;
+    const o = x.q > 1 ? { q: increment(-1) } : { q: 0, dev: Date.now(), dbn: X.nm() };
+    updateDoc(ref('envases', id), o).catch(failW);
+  }
+  function envTodo(k) {
+    const l = (S.envs || []).filter((x) => envKey(x) === k); if (!l.length) return;
+    if (!confirm('¿Devolvió los ' + envCant(l) + ' envases (' + envTxt(l) + ')?')) return;
+    const b = writeBatch(db); l.forEach((x) => b.update(ref('envases', x.id), { q: 0, dev: Date.now(), dbn: X.nm() })); b.commit().catch(failW);
+  }
+  // Al cobrar: si hay productos con envase retornable, se pregunta si trajo los envases.
+  function envUnidades() { let n = 0; S.cart.forEach((l) => { const p = prod(l.id); if (p && p.rt && !l.w) n += Math.round(l.q); }); return n; }
+  function envDlg(listo) {
+    const n = envUnidades(), cf = S.pay === 'fi' || (S.pay === 'mix' && S.mixO === 'fi') ? cli(S.cli) : null;
+    const pre = S.cliV ? { n: S.cliV.n, tel: S.cliV.tel } : cf ? { n: cf.n, cid: cf.id, tel: cf.tel } : {};
+    const det = S.cart.filter((l) => { const p = prod(l.id); return p && p.rt && !l.w; }).map((l) => Math.round(l.q) + ' ' + l.n).join(', ');
+    const o = modal('<b style="font-size:19px">🍾 ¿Trajo los envases?</b><div class="k" style="margin-top:4px">' + esc(det) + '</div>' +
+      '<button class="go" id="ev_si">Sí, los trajo</button><button class="go alt" id="ev_no" style="margin-top:8px">No, se los lleva</button>' +
+      '<div id="ev_f" hidden><label>¿Cuántos envases se lleva sin devolver?</label><input id="ev_q" type="number" inputmode="numeric" min="1" max="' + n + '" value="' + n + '">' +
+      '<label>¿Quién?</label><input id="ev_n" autocomplete="off" maxlength="60" placeholder="Ej: Carlos (taller)" value="' + esc(pre.n || '') + '"><div id="ev_s"></div>' +
+      '<label>WhatsApp (opcional, para recordarle)</label><input id="ev_t" inputmode="tel" autocomplete="off" maxlength="20" value="' + esc(pre.tel || '') + '">' +
+      '<button class="go" id="ev_ok">Anotar y cobrar</button></div>' +
+      '<button class="x" data-close="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Cancelar</button>');
+    let cid = pre.cid || '';
+    o.querySelector('#ev_si').onclick = () => { o.remove(); listo({ q: 0 }); };
+    o.querySelector('#ev_no').onclick = () => { o.querySelector('#ev_f').hidden = false; o.querySelector('#ev_si').hidden = true; o.querySelector('#ev_no').hidden = true; setTimeout(() => o.querySelector(pre.n ? '#ev_q' : '#ev_n').focus(), 30); };
+    const nn = o.querySelector('#ev_n'), sg = o.querySelector('#ev_s');
+    nn.oninput = () => {
+      cid = ''; const q = nn.value.trim().toLowerCase();
+      sg.innerHTML = q.length < 2 ? '' : S.cl.filter((c) => c.n.toLowerCase().indexOf(q) >= 0).slice(0, 4).map((c) => '<button type="button" class="pl" data-evc="' + esc(c.id) + '" style="margin-top:6px"><span><b>' + esc(c.n) + '</b><small>' + (c.tel ? esc(c.tel) + ' · ' : '') + 'de fiado' + (envDe({ cid: c.id }).length ? ' · ya tiene ' + envCant(envDe({ cid: c.id })) + ' envases afuera' : '') + '</small></span></button>').join('');
+    };
+    sg.onclick = (ev) => { const b = ev.target.closest('[data-evc]'); if (!b) return; const c = cli(b.dataset.evc); if (!c) return; cid = c.id; nn.value = c.n; if (c.tel) o.querySelector('#ev_t').value = c.tel; sg.innerHTML = ''; };
+    o.querySelector('#ev_ok').onclick = () => {
+      const q = Math.round(+o.querySelector('#ev_q').value || 0), cn = nn.value.trim();
+      if (!(q >= 1 && q <= n)) { alert('Escribí cuántos envases se lleva (entre 1 y ' + n + ').'); return; }
+      if (cn.length < 2) { alert('Escribí el nombre de quién se los lleva, así sabés a quién pedírselos.'); return; }
+      o.remove(); listo({ q, cn, cid, tel: o.querySelector('#ev_t').value.replace(/[^\d]/g, '') });
+    };
+  }
+  function envAnotar(dec, vid, lines) {
+    if (!dec || !(dec.q > 0)) return;
+    let falta = dec.q; const b = writeBatch(db), at = Date.now(), u = X.user() || {};
+    lines.forEach((l) => {
+      const p = prod(l.id); if (!falta || !p || !p.rt || l.w) return;
+      const q = Math.min(falta, Math.round(l.q)); falta -= q; if (!q) return;
+      b.set(ref('envases', uid()), { pid: p.id, pn: p.n, q, q0: q, cn: dec.cn, cid: dec.cid || '', tel: dec.tel || '', at, by: u.uid || '', bn: X.nm(), vid, dev: 0 });
+    });
+    b.commit().catch((e) => { if (deny(e)) alert('No se pudieron anotar los envases: falta publicar las reglas nuevas de Firebase (avisale a Pekeron App). La venta sí se guardó.'); else failW(e); });
+  }
   function renderFiList() {
+    renderEnv();
     let t = 0, n = 0; S.cl.forEach((c) => { if (c.s > 0) { t += c.s; n++; } });
     $('fitot').textContent = money(t); $('ficnt').textContent = n + ' cliente' + (n === 1 ? '' : 's') + ' con deuda';
     // Alerta solo cuando pasó un mes (30 días) sin pagar: desde el último pago o, si nunca pagó, desde que empezó a deber.
@@ -1385,6 +1479,7 @@ export function createAlmacen(X) {
       '<label>Precio anterior (opcional)</label><input id="fpa" type="number" inputmode="decimal" min="0" placeholder="Ej: 2200" value="' + (c.pa || '') + '"><div class="k" style="margin-top:6px">Se muestra tachado en el catálogo, con el % de descuento. Tiene que ser mayor que el precio de venta.</div>' +
       '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="fdt" type="checkbox" style="width:auto"' + (c.dt ? ' checked' : '') + '> ⭐ Destacar en el catálogo (sale arriba, en el carrusel)</label>' +
       '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="foh" type="checkbox" style="width:auto"' + (c.oh ? ' checked' : '') + '> No mostrar en el catálogo</label>' +
+      '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="frt" type="checkbox" style="width:auto"' + (c.rt ? ' checked' : '') + '> 🍾 Lleva envase retornable (al venderlo se pregunta si trajo el envase)</label>' +
       '<button class="go" data-al="savep">Guardar</button>' + (p && load() ? '<button class="go alt" data-al="unir" style="margin-top:8px">🔗 Unir con otro producto (está repetido)</button>' : '') + (p && adm() ? '<button class="x" data-al="delp" style="display:block;margin:18px auto 0;font-size:14px;text-decoration:underline;color:#b3261e">Eliminar este producto</button>' : '') + '</div>';
     $('s-stk').innerHTML = h; s2Draw();
     S.edit.w = !!c.w; S.edit.op = limpiarOps(c.op); opsDraw();
@@ -1531,7 +1626,7 @@ export function createAlmacen(X) {
     opsRead(); const op = E.w ? [] : limpiarOps(E.op);
     const malo = (E.op || []).find((g) => g.o.some((x) => !x.n) || !g.t);
     if (!E.w && malo) { alert('Completá el nombre de cada grupo y de cada opción (o quitá las que estén vacías).'); return; }
-    const o = { n, s, s2: s2.length ? s2 : deleteField(), cat, w: E.w, pn, c: co, min, oh: $('foh').checked, alm: 1, d, pa, dt, ns, op: op.length ? op : deleteField() };
+    const o = { n, s, s2: s2.length ? s2 : deleteField(), cat, w: E.w, pn, c: co, min, oh: $('foh').checked, alm: 1, d, pa, dt, ns, op: op.length ? op : deleteField(), rt: $('frt') && $('frt').checked ? true : deleteField() };
     const corrige = p && p.ce && co !== p.c;
     if (corrige) o.ce = deleteField();   // escribió el costo real: deja de ser estimado
     Object.assign(o, cambioPrecio(p, pn));
@@ -1897,7 +1992,7 @@ export function createAlmacen(X) {
     let vh = 0, uh = 0; S.hoy.forEach((v) => { vh += v.tot || 0; (v.it || []).forEach((x) => { if (!x.env) uh += x.w ? 1 : (+x.q || 0); }); });
     let deuda = 0, deudores = 0; S.cl.forEach((c) => { if (c.s > 0) { deuda += c.s; deudores++; } });
     const isLow = (p) => !p.ns && p.q <= (p.min || 0) && (p.min || p.q <= 0);
-    return Object.assign({ pxN: P().filter(cambioReciente).length, ganMes: (t.v || 0) - (t.c || 0) - X.gTotal(m) - (t.apcom || 0), ventasMes: t.v || 0, ventasPrev, ventasHoy: vh, nHoy: S.hoy.length, unidHoy: uh,
+    return Object.assign({ envN: envCant(S.envs || []), pxN: P().filter(cambioReciente).length, ganMes: (t.v || 0) - (t.c || 0) - X.gTotal(m) - (t.apcom || 0), ventasMes: t.v || 0, ventasPrev, ventasHoy: vh, nHoy: S.hoy.length, unidHoy: uh,
       deudores, deuda, cajaEf: S.caja ? esperado(S.caja) : null, stockBajo: P().filter(isLow).length, venta: ['caja', 'Nueva venta'], stock: ['stk', 'Gestionar stock'], fiado: 'fia', resTab: adm() ? 'res' : '' },
     X.pc && X.pc() ? iniPc(t, vh, isLow) : {});
   }
@@ -2674,6 +2769,8 @@ export function createAlmacen(X) {
     else if (a === 'delcli') { const c = cli(S.sel); if (c && confirm('¿Borrar a ' + c.n + '? Se conserva el historial de ventas.')) { deleteDoc(ref('clientes', c.id)).catch(failW); closeCli(); } }
     else if (a === 'scat') { S.stCat = el.dataset.v; S.stLow = false; S.stEst = false; S.stPx = false; renderStock(); }
     else if (a === 'cliv') cliVDlg();
+    else if (a === 'envdev') envDevolver(el.dataset.id);
+    else if (a === 'envtodo') envTodo(el.dataset.k);
     else if (a === 'qrno') { S.qrv = null; off('qr'); renderCart(); }
     else if (a === 'spx') { S.stPx = !S.stPx; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; renderStock(); }
     else if (a === 'pxvi') { pxVisto(); renderPx(); }

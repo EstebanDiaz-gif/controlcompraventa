@@ -159,6 +159,7 @@ export function createInicioCom(X) {
     if (d.fiado) rows.push([d.fiado, '#2563EB', I2.card, 'Deuda de clientes', '<b>' + money(d.deuda) + '</b>']);
     if (d.stockBajo !== null && d.stockBajo !== undefined) rows.push([d.stkTab || 'stk', '#D97706', I2.alert, d.stockBajo ? 'Stock bajo (' + d.stockBajo + ')' : 'Stock al día', d.stockBajo ? '<em>!</em>' : '']);
     if (d.extra) rows.push([d.extra[0], '#7C3AED', I2.cal, d.extra[1], d.extra[2] ? '<b>' + esc(d.extra[2]) + '</b>' : '']);
+    if (d.envN) rows.push([d.fiado || 'fia', '#0E7490', I2.box, d.envN === 1 ? '1 envase sin devolver' : d.envN + ' envases sin devolver', '<b style="color:var(--sell)">Ver</b>']);
     if (d.pxN) rows.push(['stkpx', '#B45309', I2.alert, d.pxN === 1 ? '1 precio cambió esta semana' : d.pxN + ' precios cambiaron esta semana', '<b style="color:var(--sell)">Ver</b>']);
     if (X.cupOn && X.cupOn()) rows.push(['cupon', '#E11D48', I2.ticket, 'Canjear cupón de promo', '']);
     if (rows.length) h += '<div class="ini-t">Resumen rápido' + (adm && d.resTab ? '<button type="button" class="x" data-inc="' + d.resTab + '" style="font-size:14px;color:var(--sell);text-decoration:none;font-weight:800">Ver más ›</button>' : '') + '</div><div class="ini-r">' +

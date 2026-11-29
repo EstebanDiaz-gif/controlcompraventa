@@ -444,6 +444,12 @@ service cloud.firestore {
       }
       // Ficha de cada cliente (por teléfono): la suma la app al cobrar un pedido. La lista completa la ve el administrador.
       // QR para que el cliente sume su compra: lo crea la caja al cobrar; lo marca como usado el servidor (worker /cli/reclamar).
+      // Envases retornables que se llevó un cliente y todavía no devolvió (los anota la caja; se marcan al devolverlos).
+      match /envases/{id} {
+        allow read: if isMember(sid);
+        allow create, update: if isMember(sid) && accessOk(sid);
+        allow delete: if isAdmin(sid);
+      }
       match /rq/{c} {
         allow get: if isMember(sid);
         allow create: if isMember(sid) && accessOk(sid)
