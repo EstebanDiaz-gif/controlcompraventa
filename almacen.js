@@ -745,10 +745,10 @@ export function createAlmacen(X) {
     if (S.pay === 'mix') {
       const ef = Math.round(+S.mixEf || 0), resto = tot - ef;
       h += '<div class="row" style="align-items:flex-end"><div><label>Paga en efectivo</label><input id="cjmx" type="number" inputmode="decimal" placeholder="0" value="' + esc(S.mixEf) + '"></div>' +
-        '<div><label>El resto con</label><select id="cjmo">' + OTROS.map((k) => '<option value="' + k + '"' + (S.mixO === k ? ' selected' : '') + '>' + ({ tr: 'Transferencia', tj: 'Tarjeta', qr: 'QR / MP' })[k] + '</option>').join('') + '</select></div></div>' +
+        '<div><label>El resto con</label><select id="cjmo">' + OTROS.concat(['fi']).map((k) => '<option value="' + k + '"' + (S.mixO === k ? ' selected' : '') + '>' + ({ tr: 'Transferencia', tj: 'Tarjeta', qr: 'QR / MP', fi: 'Fiado (lo debe)' })[k] + '</option>').join('') + '</select></div></div>' +
         '<div class="k" id="cjmr" style="margin-top:8px;font-size:15px">' + mixTxt(tot) + '</div>';
     }
-    if (S.pay === 'fi') h += cliPicker();
+    if (S.pay === 'fi' || (S.pay === 'mix' && S.mixO === 'fi')) h += cliPicker();
     let apT = 0;
     if (S.pay === 'ap') {
       if (!appDe(S.apSel)) S.apSel = AL.length === 1 ? AL[0].id : '';
@@ -774,7 +774,7 @@ export function createAlmacen(X) {
     }
     const mx = $('cjmx'), mo = $('cjmo');
     if (mx) mx.oninput = () => { S.mixEf = mx.value; $('cjmr').innerHTML = mixTxt(tot); };
-    if (mo) mo.onchange = () => { S.mixO = mo.value; $('cjmr').innerHTML = mixTxt(tot); };
+    if (mo) mo.onchange = () => { const era = S.mixO; S.mixO = mo.value; if ((era === 'fi') !== (S.mixO === 'fi')) renderCart(); else $('cjmr').innerHTML = mixTxt(tot); };
     const apo = $('cjapo'), apc = $('cjapc');
     if (apo) apo.oninput = () => { S.apo = apo.value; };
     if (apc) apc.oninput = () => { S.apcl = apc.value; };
@@ -883,7 +883,8 @@ export function createAlmacen(X) {
   function cobrar() {
     if (!S.cart.length) return;
     if (!X.canWrite()) { alert('El acceso de la tienda venció.'); return; }
-    if (S.pay === 'fi' && !cli(S.cli)) { alert('Elegí a quién le fiás.'); return; }
+    const fiMix = S.pay === 'mix' && S.mixO === 'fi';
+    if ((S.pay === 'fi' || fiMix) && !cli(S.cli)) { alert('Elegí a quién le fiás' + (fiMix ? ' el resto.' : '.')); return; }
     const APP = S.pay === 'ap' ? appDe(S.apSel) : null;
     if (S.pay === 'ap' && !APP) { alert('Elegí por qué app fue la venta.'); return; }
     if (S.pay === 'ef' && +S.paga > 0 && +S.paga < cartTotals(efectivo().lines).tot + envCob() && !confirm('Paga con ' + money(+S.paga) + ' y la venta es de ' + money(cartTotals(efectivo().lines).tot + envCob()) + '. ¿Cobrar igual?')) return;
@@ -914,11 +915,12 @@ export function createAlmacen(X) {
     const prInc = {}; it.forEach((x) => { if (!x.id || !prod(x.id)) return; const o = prInc[x.id] || (prInc[x.id] = { q: 0, v: 0, n: x.n }); o.q = r3(o.q + x.q); o.v += Math.round(x.q * x.u); });
     Object.keys(prInc).forEach((k) => { prInc[k] = { q: increment(prInc[k].q), v: increment(prInc[k].v), n: (prod(k) || {}).n || prInc[k].n }; });
     const b = writeBatch(db), escr = [];   // [nombre, ref, datos, merge]
-    if (S.pay === 'fi') {
-      const c = cli(S.cli), fid = uid();
-      v.cli = c.id; v.cn = c.n; v.fid = fid;
-      escr.push(['fiado', doc(db, 'stores', sid, 'fiado', fid), { id: fid, cid: c.id, t: 'f', a: tot, d, m, vid: id, det: it.map((x) => x.n + (x.w ? ' ' + fq(x.q, 1) : (x.q > 1 ? ' x' + n3(x.q) : ''))).join(', ').slice(0, 300), by: u.uid, bn: X.nm() }, false]);
-      escr.push(['cliente', doc(db, 'stores', sid, 'clientes', c.id), Object.assign({ s: increment(tot), u: Date.now() }, c.s <= 0 ? { fd: X.today() } : {}), true]);
+    if (S.pay === 'fi' || fiMix) {
+      // Dividido con fiado: paga una parte en efectivo y el resto queda en su libreta (v.fa = lo fiado).
+      const c = cli(S.cli), fid = uid(), fa = fiMix ? (v.pp.fi || 0) : tot;
+      v.cli = c.id; v.cn = c.n; v.fid = fid; if (fiMix) v.fa = fa;
+      escr.push(['fiado', doc(db, 'stores', sid, 'fiado', fid), { id: fid, cid: c.id, t: 'f', a: fa, d, m, vid: id, det: it.map((x) => x.n + (x.w ? ' ' + fq(x.q, 1) : (x.q > 1 ? ' x' + n3(x.q) : ''))).join(', ').slice(0, 300), by: u.uid, bn: X.nm() }, false]);
+      escr.push(['cliente', doc(db, 'stores', sid, 'clientes', c.id), Object.assign({ s: increment(fa), u: Date.now() }, c.s <= 0 ? { fd: X.today() } : {}), true]);
     }
     escr.push(['venta', doc(db, 'stores', sid, 'ventas', id), v, false]);
     escr.push(['totales del mes', doc(db, 'stores', sid, 'totales', m), { v: increment(tot), c: increment(cost), n: increment(1), pay: payInc, pr: prInc, dias: { [dd]: { v: increment(tot), c: increment(cost), n: increment(1) } } }, true]);
@@ -946,18 +948,18 @@ export function createAlmacen(X) {
     if (APP) apSumar(APP.id, APP.n, d, tot);
     const pg = +S.paga;
     // Ticket de la venta (para la tiketera): con los precios de lista, el descuento aparte y el vuelto.
-    S.lastTk = { tienda: X.sname(), dir: (X.pub() || {}).addr || '', fecha: new Date(), atendio: X.nm(), cliente: S.pay === 'fi' ? cli(S.cli).n : '',
+    S.lastTk = { tienda: X.sname(), dir: (X.pub() || {}).addr || '', fecha: new Date(), atendio: X.nm(), cliente: S.pay === 'fi' || fiMix ? cli(S.cli).n : '',
       lineas: S.cart.map((l) => ({ n: l.n, q: l.w ? r3(l.q) : l.q, u: l.u, w: !!l.w })), dsc: EF.dsc || null, env: ENV && ENV.cob > 0 ? ENV.cob : 0,
       tot, pago: payLabel(v), paga: S.pay === 'ef' && pg >= tot && pg > 0 ? pg : 0, vuelto: S.pay === 'ef' && pg >= tot ? pg - tot : 0 };
     if (tkConfig().auto) imprimir(S.lastTk);
     if (S.ped) { updateDoc(doc(db, 'stores', sid, 'pedidos', S.ped), { cob: true, vid: id, cpay: payLabel(v) }).catch(() => {}); S.ped = null; }
     // Base de clientes: si se sabe quién compra, se suma a su ficha; si no (y está activado), aparece el QR para que lo escanee.
-    const pbc = (X.pub && X.pub()) || {}, cf = S.pay === 'fi' ? cli(S.cli) : null, quien = S.cliV || (cf && cf.tel ? { tel: cf.tel, n: cf.n } : null);
+    const pbc = (X.pub && X.pub()) || {}, cf = S.pay === 'fi' || fiMix ? cli(S.cli) : null, quien = S.cliV || (cf && cf.tel ? { tel: cf.tel, n: cf.n } : null);
     S.qrv = null; off('qr');
     if (!APP && quien) sumarPedido(db, sid, { tel: quien.tel, cl: quien.n, it: it.filter((x) => !x.env) }, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), pbc).catch((e) => console.warn('ficha cliente', e && e.code));
     else if (!APP && pbc.cq) crearQr(sid, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), it);
     S.cliV = null;
-    S.last = (S.pay === 'fi' ? 'Anotado en el fiado de ' + esc(cli(S.cli).n) + ': ' : APP ? 'Venta de ' + esc(APP.n) + ' registrada ✓ (a cobrar) ' : 'Cobrado ✓ ') + money(tot) + (S.pay === 'mix' ? ' (' + payLabel(v) + ')' : '') + (S.pay === 'ef' && pg >= tot && pg > 0 ? ' · Vuelto ' + money(pg - tot) : '');
+    S.last = (fiMix ? 'Cobrado ✓ y el resto (' + money(v.fa || 0) + ') anotado en el fiado de ' + esc(cli(S.cli).n) + '. Total: ' : S.pay === 'fi' ? 'Anotado en el fiado de ' + esc(cli(S.cli).n) + ': ' : APP ? 'Venta de ' + esc(APP.n) + ' registrada ✓ (a cobrar) ' : 'Cobrado ✓ ') + money(tot) + (S.pay === 'mix' ? ' (' + payLabel(v) + ')' : '') + (S.pay === 'ef' && pg >= tot && pg > 0 ? ' · Vuelto ' + money(pg - tot) : '');
     S.cart = []; S.paga = ''; S.mixEf = ''; S.cli = ''; S.cliQ = ''; S.pay = 'ef'; S.apTot = ''; S.apo = ''; S.apcl = ''; S.canal = ''; S.cat = ''; S.env = null; renderCats(); renderCanal();
     renderCart(); clearSearch(!!(S.qrv && !(X.pc && X.pc())));
     if (S.qrv && !(X.pc && X.pc())) setTimeout(() => { const q = $('cjcart'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
@@ -1114,7 +1116,7 @@ export function createAlmacen(X) {
   function ctl(id) { const p = prod(id); return !!p && !p.ns; }
   function delVenta(id) {
     const v = S.hoy.concat(S.dayV || []).find((x) => String(x.id) === String(id)); if (!v) return;
-    if (!confirm('¿Anular esta venta de ' + money(v.tot) + '? La mercadería vuelve al stock' + (v.fid ? ' y se descuenta del fiado de ' + v.cn : '') + (v.ap ? ' y de la cuenta de ' + (v.apn || 'la app') : '') + '.')) return;
+    if (!confirm('¿Anular esta venta de ' + money(v.tot) + '? La mercadería vuelve al stock' + (v.fid ? ' y se descuenta' + (v.fa ? ' ' + money(v.fa) : '') + ' del fiado de ' + v.cn : '') + (v.ap ? ' y de la cuenta de ' + (v.apn || 'la app') : '') + '.')) return;
     const sid = X.sid(), b = writeBatch(db), dd = v.d.slice(8, 10);
     b.delete(doc(db, 'stores', sid, 'ventas', String(v.id)));
     (v.it || []).forEach((x) => { if (ctl(x.id)) b.update(doc(db, 'stores', sid, 'stock', x.id), { q: increment(x.q) }); });
@@ -1124,7 +1126,7 @@ export function createAlmacen(X) {
     b.set(doc(db, 'stores', sid, 'totales', v.m || v.d.slice(0, 7)), { v: increment(-v.tot), c: increment(-(v.cost || 0)), n: increment(-1), pay: payDec, pr: prDec, dias: { [dd]: { v: increment(-v.tot), c: increment(-(v.cost || 0)), n: increment(-1) } } }, { merge: true });
     if (v.cj && S.caja && S.caja.id === v.cj) setDoc(doc(db, 'stores', sid, 'cajas', v.cj), { n: increment(-1), v: increment(-v.tot), p: payDec,
       mv: { [uid()]: { t: 'b', a: Math.round(v.tot || 0), pay: v.pay || 'ef', r: ((v.it || []).map((x) => x.n).join(', ') + (v.h ? ' (de las ' + v.h + ')' : '')).slice(0, 80), h: now(), bn: X.nm() } } }, { merge: true }).catch(() => {});
-    if (v.fid) { b.delete(doc(db, 'stores', sid, 'fiado', v.fid)); if (cli(v.cli)) b.update(doc(db, 'stores', sid, 'clientes', v.cli), { s: increment(-v.tot) }); }
+    if (v.fid) { b.delete(doc(db, 'stores', sid, 'fiado', v.fid)); if (cli(v.cli)) b.update(doc(db, 'stores', sid, 'clientes', v.cli), { s: increment(-(v.fa || v.tot)) }); }
     if (v.ap) apSumar(v.ap, v.apn, v.d, -(v.tot || 0));
     b.commit().then(() => { if (S.dayV) { S.dayV = S.dayV.filter((x) => x.id !== v.id); if (X.tab() === 'res') drawRes(); } }).catch(failW);
   }
