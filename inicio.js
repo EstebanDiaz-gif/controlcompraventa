@@ -2,7 +2,7 @@
 // resumen del día, botón grande de "Nuevo pedido", aviso de pedidos nuevos y botones de colores para cada parte del local.
 // Los datos vienen de la caja (ALM.iniDatos) y de Pedidos (PD.resumen); esta pantalla no lee nada de Firebase por su cuenta.
 //
-// X: $, esc, money, show(tab), isAdm(), tienda(), nombre(), alm, pd, catLink(), qrMesas()
+// X: $, esc, money, show(tab), isAdm(), tienda(), nombre(), alm, pd, catLink(), qrMesas(), pc() (en la compu: todo en una pantalla)
 
 const SV = (d, w) => '<svg viewBox="0 0 24 24" width="' + (w || 26) + '" height="' + (w || 26) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
 const IC = {
@@ -32,25 +32,42 @@ const CSS = '#s-ini{padding-bottom:8px}' +
   '.inal{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 12px 12px 14px;margin-top:14px;box-shadow:0 6px 20px rgba(15,23,42,.08);border:0;width:100%;font:inherit;color:var(--ink);text-align:left;cursor:pointer}' +
   '.inal .ic{width:42px;height:42px;border-radius:12px;background:#D92D20;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.inal b{display:block;font-size:15px}.inal small{display:block;font-size:13px;color:var(--mut);margin-top:2px}.inal .ver{margin-left:auto;background:#D92D20;color:#fff;border-radius:11px;padding:10px 15px;font-weight:800;font-size:14px;flex:none}' +
   '.inst{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--mut);margin:18px 2px 10px;text-transform:uppercase}' +
-  '.ing{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
-  '.inb{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:92px;border:0;border-radius:18px;padding:14px;color:#fff;font:inherit;text-align:left;cursor:pointer}' +
-  '.inb span{font-size:16px;font-weight:800;line-height:1.2}.inb span small{display:block;font-size:12px;font-weight:600;opacity:.92;margin-top:2px}.inb em{position:absolute;top:12px;right:12px;background:#fff;color:#D92D20;border-radius:99px;font-size:12px;font-weight:900;padding:2px 8px;font-style:normal}' +
-  '.inb.ap{background:var(--card);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}.inb.ap span small{color:var(--mut);opacity:1}.inb .sq{display:flex;gap:4px}.inb .sq i{width:22px;height:22px;border-radius:6px;display:block}' +
+  // Botones: cuadrados blancos con el ícono de color (menos ruido que los bloques de color).
+  '.ing{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}' +
+  '.inb{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:10px;min-height:106px;border:0;border-radius:18px;padding:12px;background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.08),inset 0 0 0 1px var(--line);font:inherit;text-align:left;cursor:pointer;min-width:0}' +
+  '.inb .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}.inb .ic svg{width:21px;height:21px}' +
+  '.inb .ic.ap{background:var(--line);gap:3px}.inb .ic.ap i{width:8px;height:8px;border-radius:2px;display:block}' +
+  '.inb .tx{display:block;min-width:0;width:100%}.inb b{display:block;font-size:14.5px;font-weight:800;line-height:1.15}.inb small{display:block;font-size:11.5px;font-weight:600;color:var(--mut);margin-top:3px;line-height:1.25;overflow-wrap:anywhere}' +
+  '.inb em{position:absolute;top:10px;right:10px;background:#D92D20;color:#fff;border-radius:99px;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;font-style:normal}' +
+  '.inb:hover{box-shadow:0 4px 14px rgba(15,23,42,.1),inset 0 0 0 1px var(--line)}' +
   '.inm{background:var(--card);border-radius:18px;overflow:hidden}.inm button,.inm a{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--ink);text-decoration:none;cursor:pointer;text-align:left}' +
-  '.inm > *:not(:first-child){border-top:1px solid var(--line)}.inm svg:last-child{margin-left:auto;color:var(--mut)}.inm .mi{width:34px;height:34px;border-radius:10px;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}';
+  '.inm > *:not(:first-child){border-top:1px solid var(--line)}.inm svg:last-child{margin-left:auto;color:var(--mut)}.inm .mi{width:34px;height:34px;border-radius:10px;background:var(--line);display:flex;align-items:center;justify-content:center;flex:none}' +
+  // ---------- En la compu: todo en una pantalla, sin bajar ----------
+  '#s-ini.pcg:not([hidden]){display:grid;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr);grid-template-areas:"h h" "a a" "g m";gap:16px 18px;align-items:start;padding-bottom:0}' +
+  '#s-ini.pcg .inw-h{grid-area:h}#s-ini.pcg .inal{grid-area:a;margin:0}#s-ini.pcg .inw-g{grid-area:g;min-width:0}#s-ini.pcg .inw-m{grid-area:m;min-width:0}' +
+  '#s-ini.pcg .inh{display:flex;align-items:center;gap:8px;padding:16px 20px;border-radius:20px}#s-ini.pcg .inh1{display:contents}#s-ini.pcg .inh1>div{flex:none;margin-right:16px}' +
+  '#s-ini.pcg .ink{order:1;flex:1;display:flex;margin:0;gap:0}#s-ini.pcg .ink div{background:none;border-radius:0;border-left:1px solid rgba(255,255,255,.16);padding:2px 22px}#s-ini.pcg .ink b{font-size:22px}' +
+  '#s-ini.pcg .insw{order:2}#s-ini.pcg .innp{display:none}' +
+  '#s-ini.pcg .inst{margin:0 2px 10px}' +
+  '#s-ini.pcg .inb{min-height:clamp(112px,calc((100vh - 430px) / 2),168px);padding:16px;border-radius:20px}#s-ini.pcg .inb .ic{width:46px;height:46px;border-radius:14px}#s-ini.pcg .inb .ic svg{width:24px;height:24px}' +
+  '#s-ini.pcg .inb b{font-size:17px}#s-ini.pcg .inb small{font-size:13px}#s-ini.pcg .inb .ic.ap i{width:10px;height:10px}' +
+  '#s-ini.pcg .inm button,#s-ini.pcg .inm a{padding:clamp(5px,calc((100vh - 560px) / 30),10px) 14px;font-size:14.5px}#s-ini.pcg .inm .mi{width:30px;height:30px}' +
+  'body:has(#s-ini.pcg:not([hidden])) #acct{margin-top:14px}' +
+  // El aviso flotante de pedidos ya está en el Inicio: no se repite abajo.
+  'body:has(#s-ini.pcg:not([hidden])) #pedfab{display:none!important}';
 
 export function createInicio(X) {
   const { esc, money } = X;
   let cssOk = false;
   function tile(k, bg, ic, t, sub, badge) {
-    return '<button type="button" class="inb" data-inx="' + k + '" style="background:' + bg + '">' + ic + '<span>' + esc(t) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</button>';
+    return '<button type="button" class="inb" data-inx="' + k + '"><span class="ic" style="background:' + bg + '">' + ic + '</span><span class="tx"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</button>';
   }
   function draw() {
-    const box = X.$('s-ini'); if (!box) return; box.classList.remove('pcd');
+    const box = X.$('s-ini'); if (!box) return; box.classList.remove('pcd'); box.classList.toggle('pcg', !!(X.pc && X.pc()));
     if (!cssOk) { cssOk = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     const d = X.alm.iniDatos(), adm = X.isAdm(), r = X.pd.on() ? X.pd.resumen() : null;
     const nombre = String(X.nombre() || '').split(' ')[0];
-    let h = '<div class="inh"><div class="inh1"><div>' + (nombre ? '<small>Hola, ' + esc(nombre) + '</small>' : '') + '<b>' + esc(X.tienda() || 'Mi local') + '</b></div>' +
+    let h = '<div class="inw-h"><div class="inh"><div class="inh1"><div>' + (nombre ? '<small>Hola, ' + esc(nombre) + '</small>' : '') + '<b>' + esc(X.tienda() || 'Mi local') + '</b></div>' +
       (r ? (adm ? '<button type="button" class="insw' + (r.cerr ? '' : ' on') + '" data-inx="abierto" aria-label="' + (r.cerr ? 'Local cerrado: tocá para abrir' : 'Local abierto: tocá para cerrar') + '">' + (r.cerr ? 'Cerrado' : 'Abierto') + '<i></i></button>' : '<span class="insw' + (r.cerr ? '' : ' on') + '">' + (r.cerr ? 'Cerrado' : 'Abierto') + '<i></i></span>') : '') + '</div>';
     const k = [];
     if (adm) k.push(['Vendido hoy', money(d.vend)]);
@@ -58,9 +75,9 @@ export function createInicio(X) {
     if (adm && d.apHay) k.push(['Apps a cobrar', money(d.apCobrar)]);
     else if (r) k.push(['En cocina', String(r.cocina)]);
     h += '<div class="ink">' + k.map((x) => '<div><small>' + x[0] + '</small><b>' + x[1] + '</b></div>').join('') + '</div>' +
-      '<button type="button" class="innp" data-inx="nuevo">' + IC.plus + 'Nuevo pedido</button></div>';
+      '<button type="button" class="innp" data-inx="nuevo">' + IC.plus + 'Nuevo pedido</button></div></div>';
     if (r && r.nuevos) h += '<button type="button" class="inal" data-inx="pedidos"><span class="ic">' + IC.bell + '</span><span style="min-width:0"><b>' + r.nuevos + ' pedido' + (r.nuevos === 1 ? ' nuevo' : 's nuevos') + '</b><small>' + esc(r.nuevosTxt) + '</small></span><span class="ver">Ver</span></button>';
-    h += '<div class="inst">¿Qué querés hacer?</div><div class="ing">';
+    h += '<div class="inw-g"><div class="inst">¿Qué querés hacer?</div><div class="ing">';
     if (r) {
       h += tile('pedidos', '#D92D20', IC.ped, 'Pedidos', r.total ? r.total + ' activo' + (r.total === 1 ? '' : 's') : 'Sin pedidos ahora', r.nuevos || '');
       if (r.mesasOn) h += tile('mesas', '#15803D', IC.mesa, 'Mesas', r.mesas ? r.mesas + ' ocupada' + (r.mesas === 1 ? '' : 's') + (r.nm ? ' de ' + r.nm : '') : 'Todas libres');
@@ -68,9 +85,9 @@ export function createInicio(X) {
     } else if (adm) h += tile('tab:team', '#475569', IC.ped, 'Pedidos online', 'Activalos en Equipo');
     h += tile('tab:caja', '#6D28D9', IC.caja, 'Caja', d.caja ? 'Abierta' + (adm ? ' · ' + money(d.caja.ef) : '') : 'Cobrar y cerrar el día');
     if (r) h += tile('delivery', '#0E7490', IC.moto, 'Delivery', r.camino ? r.camino + ' en camino' : 'Envíos y cadetes');
-    if (adm) h += '<button type="button" class="inb ap" data-inx="tab:apd"><span class="sq"><i style="background:#E6004C"></i><i style="background:#000"></i><i style="background:#FF5A1F"></i></span><span>Apps de delivery<small>' +
+    if (adm) h += '<button type="button" class="inb" data-inx="tab:apd"><span class="ic ap"><i style="background:#E6004C"></i><i style="background:#111"></i><i style="background:#FF5A1F"></i></span><span class="tx"><b>Apps de delivery</b><small>' +
       (d.apHay ? (d.apCobrar ? 'El lunes cobrás ' + money(d.apCobrar) : 'Todo cobrado') : 'PedidosYa, Uber Eats, Rappi') + '</small></span></button>';
-    h += '</div><div class="inst">Más</div><div class="inm">' +
+    h += '</div></div><div class="inw-m"><div class="inst">Más</div><div class="inm">' +
       fila('tab:stk', IC.box, 'Productos y stock') +
       (adm ? fila('tab:res', IC.res, 'Resumen y ganancias') : '') +
       fila('tab:fia', IC.libreta, 'Fiado') +
@@ -78,7 +95,7 @@ export function createInicio(X) {
       (adm && r && r.mesasOn ? fila('qr', IC.qr, 'QR de las mesas') : '') +
       (X.cupOn && X.cupOn() ? fila('cupon', IC.qr, 'Canjear cupón') : '') +
       '<a href="' + esc(X.catLink()) + '" target="_blank" rel="noopener"><span class="mi">' + IC.ojo + '</span>Ver mi menú online' + IC.flecha + '</a>' +
-      (adm ? fila('tab:team', IC.equipo, 'Equipo y configuración') : '') + '</div>';
+      (adm ? fila('tab:team', IC.equipo, 'Equipo y configuración') : '') + '</div></div>';
     box.innerHTML = h;
   }
   const fila = (k, ic, t) => '<button type="button" data-inx="' + k + '"><span class="mi">' + ic + '</span>' + esc(t) + IC.flecha + '</button>';

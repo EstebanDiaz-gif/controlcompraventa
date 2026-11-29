@@ -409,7 +409,7 @@ aCaja:function(p){if(biz()!='almacen'||!ALM.cargarPedido)return false;show('caja
 // Cupones con QR de las promos por email: se canjean desde Inicio, Clientes o el escáner de la caja.
 function cupon(c){abrirCanje({db:db,sid:function(){return SID},uid:function(){return U&&U.uid},esc:esc},c||'')}
 function cupOn(){return !!(PUB||{}).cup}
-var INI=createInicio({$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},tienda:function(){return SNAME},nombre:function(){return U?nm():''},
+var INI=createInicio({pc:function(){return pcOn()},$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},tienda:function(){return SNAME},nombre:function(){return U?nm():''},
 alm:{iniDatos:function(){return ALM.iniDatos()}},pd:{on:function(){return PD.on()},resumen:function(){return PD.resumen()},abrir:function(){PD.abrir()},mesas:function(){PD.mesas()},cocina:function(){PD.cocina()},abiertoCerrado:function(){PD.abiertoCerrado()}},
 catLink:function(){return catLink()},qrMesas:function(){var nm0=+(((PUB||{}).ped||{}).nm)||0,n=nm0||Math.round(+(prompt('¿Cuántas mesas tenés?','10')||0));if(n>0)PD.qrMesas(catLink(),n,SNAME,(PUB||{}).color||'')}});
 function iniDraw(){if(TAB!='ini'||lockState())return;if(uiGas())INI.draw();else INIC.draw()}
