@@ -275,7 +275,7 @@ import {createInicio,createInicioCom} from './inicio.js';
 import {createClientes} from './clientes.js';
 import {abrirCanje} from './cupones.js';
 import {uiModo,uiAplicar,uiTabs,masBoton,abrirMas,elegirUI,uiGuardar,uiEligio} from './ui.js';
-import {pcOn,pcAncho,pcElegido,pcAplicar,pcCartel,pcGuardar,pcMenuExtra,pcAlCambiar} from './escritorio.js';
+import {pcOn,pcAncho,pcElegido,pcAplicar,pcCartel,pcGuardar,pcMenuExtra,pcAlCambiar,pcAchicar} from './escritorio.js';
 import {abrirTiketera} from './ticket.js';
 
 var $=function(i){return document.getElementById(i)};
@@ -842,7 +842,7 @@ if(nueva&&!tabs.some(function(t){return t[0]=='ini'}))tabs=[['ini','Inicio']].co
 var conIni=tabs.some(function(t){return t[0]=='ini'});
 uiTabs(tabs.filter(function(t){return t[0]!='ini'}),uiGas()?'gas':biz(),conIni?3:4).forEach(function(t){mk[t[0]]=t[2]});
 UIX=tabs.filter(function(t){return t[0]!='ini'&&!mk[t[0]]});
-$('tabs').innerHTML=tabs.map(function(t){var tx=conMas&&t[0]!='ini'&&!mk[t[0]];return '<button data-t="'+t[0]+'"'+(tx?' class="tx"':'')+'>'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'}).join('')+(conMas?masBoton():'')+(PCN?pcMenuExtra(esc,PK_LOGO,SNAME):'');AG.badge();uiProm();pcProm();
+$('tabs').innerHTML=tabs.map(function(t){var tx=conMas&&t[0]!='ini'&&!mk[t[0]];return '<button data-t="'+t[0]+'"'+(tx?' class="tx"':'')+(PCN?' title="'+esc(t[1])+'"':'')+'>'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'}).join('')+(conMas?masBoton():'')+(PCN?pcMenuExtra(esc,PK_LOGO,SNAME):'');AG.badge();uiProm();pcProm();
 var ok=TAB=='promo'&&ROLE=='admin'||tabs.some(function(t){return t[0]==TAB});show(ok?TAB:tabs[0][0])}
 
 /* ---------- cuenta pausada o vencida: se bloquean todas las pantallas ---------- */
@@ -2368,6 +2368,7 @@ callFn('ownerMigrateLegacy').then(function(r){alert('Listo. Tiendas inicializada
 
 /* ---------- clics ---------- */
 document.addEventListener('click',function(e){
+if(e.target.closest&&e.target.closest('[data-pctg]')){pcAchicar();return}
 if(e.target.closest&&e.target.closest('[data-pcap]')){uiElegir();return}
 if(e.target.closest&&e.target.closest('[data-pcno]')){if(confirm('¿Volver al diseño anterior en esta compu? Lo podés volver a activar con el enlace «Diseño para la compu», abajo de todo.')){pcGuardar(false);pcRearmar()}return}
 if(e.target.closest&&e.target.closest('[data-uimas]')){abrirMas(UIX,ICON,esc,function(t){show(t);window.scrollTo(0,0)},uiElegir);return}

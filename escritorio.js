@@ -2,7 +2,7 @@
 // caja de mostrador (productos a la izquierda, ticket a la derecha) y stock en tabla. El celular no cambia.
 // Se ofrece con un cartel grande ("Actualizar"); si en 7 días no lo tocan, se activa solo en ese equipo.
 // Quien lo prueba y prefiere el anterior puede volver (y ya no se activa solo).
-const KEY = 'pk_pc', VIS = 'pk_pc_vis', DIAS = 7, MQ = '(min-width:1100px)';
+const KEY = 'pk_pc', VIS = 'pk_pc_vis', MIN = 'pk_pc_min', DIAS = 7, MQ = '(min-width:1100px)';
 const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return ''; } return ''; };
 
 export const pcAncho = () => { try { return matchMedia(MQ).matches; } catch (e) { return false; } };
@@ -16,6 +16,7 @@ export function pcGuardar(si) { ls(KEY, si ? 'si' : 'no'); pcAplicar(); }
 export function pcAplicar() {
   const r = document.documentElement;
   if (pcElegido()) r.setAttribute('data-pc', '1'); else r.removeAttribute('data-pc');
+  if (ls(MIN) === '1') r.setAttribute('data-pcmin', '1'); else r.removeAttribute('data-pcmin');
   if (!document.getElementById('pccss')) { const s = document.createElement('style'); s.id = 'pccss'; s.textContent = CSS; document.head.appendChild(s); }
 }
 // Cuando la ventana pasa de angosta a ancha (o al revés) hay que rearmar el menú.
@@ -38,11 +39,14 @@ export function pcCartel(box, alActivar) {
   box.querySelector('#pcofb').onclick = () => { pcGuardar(true); alActivar(); window.scrollTo(0, 0); };
 }
 
+// Menú angosto (solo íconos) o ancho: se recuerda en cada compu.
+export function pcAchicar() { ls(MIN, ls(MIN) === '1' ? null : '1'); pcAplicar(); }
 // Marca y pie del menú de la compu (se agregan al final de la barra; con CSS la marca va arriba).
 export function pcMenuExtra(esc, logo, tienda) {
-  return '<div class="pcbr" aria-hidden="true"><img src="' + logo + '" alt=""><span><b>pekeron</b><small>' + esc(tienda || '') + '</small></span></div>' +
-    '<div class="pcft"><button type="button" data-pcap="1">' + PALETA + '<span>Apariencia</span></button>' +
-    '<button type="button" data-pcno="1">' + VOLVER + '<span>Volver al diseño anterior</span></button></div>';
+  return '<div class="pcbr"><img src="' + logo + '" alt="" aria-hidden="true"><span aria-hidden="true"><b>pekeron</b><small>' + esc(tienda || '') + '</small></span>' +
+    '<button type="button" class="pctg" data-pctg="1" aria-label="Achicar o agrandar el menú" title="Achicar o agrandar el menú"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button></div>' +
+    '<div class="pcft"><button type="button" data-pcap="1" title="Apariencia">' + PALETA + '<span>Apariencia</span></button>' +
+    '<button type="button" data-pcno="1" title="Volver al diseño anterior">' + VOLVER + '<span>Volver al diseño anterior</span></button></div>';
 }
 const PALETA = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.5-.8 1.5-1.6 0-1.2-1-1.6-1-2.8 0-.9.7-1.6 1.6-1.6H16a5 5 0 0 0 5-5c0-3.9-4-7-9-7z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg>';
 const VOLVER = '<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>';
@@ -68,6 +72,18 @@ const CSS = [
   P + ' .tabs .pcbr img{width:38px;height:38px;border-radius:10px;flex:none}',
   P + ' .tabs .pcbr b{display:block;font-size:22px;font-weight:900;letter-spacing:-.01em;line-height:1}',
   P + ' .tabs .pcbr small{display:block;font-size:12.5px;font-weight:600;opacity:.8;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px}',
+  P + ' .tabs .pctg{margin-left:auto;width:32px;height:32px;flex:none;border:0;border-radius:9px;background:rgba(127,127,127,.14);color:inherit;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}',
+  P + ' .tabs .pctg svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}',
+  P + ' .tabs .pctg:hover{background:rgba(127,127,127,.26)}',
+  // Menú achicado: una columna finita con los íconos (el nombre aparece al pasar el mouse).
+  P + '[data-pcmin] body{padding-left:76px}',
+  P + '[data-pcmin] .tabs{width:76px;padding:14px 10px;align-items:center}',
+  P + '[data-pcmin] .tabs button,' + P + '[data-pcmin] .tabs button.tx{width:52px;height:48px;padding:0;justify-content:center;gap:0}',
+  P + '[data-pcmin] .tabs button span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}',
+  P + '[data-pcmin] .tabs .pcbr{flex-direction:column;padding:2px 0 14px;gap:10px}',
+  P + '[data-pcmin] .tabs .pcbr span{display:none}',
+  P + '[data-pcmin] .tabs .pctg{margin:0;width:36px;height:32px}' + P + '[data-pcmin] .tabs .pctg svg{transform:rotate(180deg)}',
+  P + '[data-pcmin] .tabs .pcft{align-items:center}',
   P + ' .tabs .pcft{display:flex;flex-direction:column;gap:2px;margin-top:auto;padding-top:14px}',
   P + ' .tabs .pcft button{font-size:14px;font-weight:600;padding:9px 14px;opacity:.85}',
   // Clásica: menú azul Pekeron con letras crema. La Nueva usa sus colores (blanco o azul oscuro).
@@ -135,7 +151,7 @@ const CSS = [
   P + ' .pct th{text-align:left;font-size:12.5px;font-weight:800;color:var(--mut);padding:10px 10px;border-bottom:1.5px solid var(--line);white-space:nowrap}',
   P + ' .pct th button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0;display:inline-flex;gap:4px;align-items:center}',
   P + ' .pct th button.on{color:var(--ink)}',
-  P + ' .pct td{padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:middle}',
+  P + ' .pct td{text-align:left;padding:10px 10px;border-bottom:1px solid var(--line);vertical-align:middle}',
   P + ' .pct tr:hover td{background:color-mix(in srgb,var(--sell) 5%,transparent)}',
   P + ' .pct .r{text-align:right;white-space:nowrap}',
   P + ' .pct .pn{display:flex;align-items:center;gap:10px;min-width:220px}' + P + ' .pct .pn img{width:38px;height:38px;object-fit:cover;border-radius:9px;flex:none}',
