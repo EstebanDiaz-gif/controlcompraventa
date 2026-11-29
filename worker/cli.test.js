@@ -1,7 +1,7 @@
 // Pruebas del QR para que el cliente sume su compra (Firestore simulado).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { ver, reclamar, telKey } from './src/cli.js';
+import { ver, reclamar, telKey, gratis, misNumeros } from './src/cli.js';
 import { _reset } from './src/admin.js';
 
 const toFs = (v) => {
@@ -28,6 +28,23 @@ async function entorno(docs) {
   globalThis.fetch = async (url, o = {}) => {
     url = String(url);
     if (url.includes('oauth2.googleapis.com')) return Response.json({ access_token: 'AT', expires_in: 3600 });
+    if (url.endsWith(':commit')) {
+      const res = [];
+      for (const w of JSON.parse(o.body).writes) {
+        const path = w.update.name.split('/documents/')[1], cur = docs[path] || {};
+        Object.assign(cur, fromFs({ mapValue: { fields: w.update.fields || {} } }));
+        const tr = (w.updateTransforms || []).map((t) => { cur[t.fieldPath] = (+cur[t.fieldPath] || 0) + +t.increment.integerValue; return { integerValue: String(cur[t.fieldPath]) }; });
+        docs[path] = cur; res.push({ transformResults: tr });
+      }
+      return Response.json({ writeResults: res });
+    }
+    if (url.endsWith(':runQuery')) {
+      const b = JSON.parse(o.body), col = b.structuredQuery.from[0].collectionId, par = url.split('/documents/')[1].replace(':runQuery', '');
+      const w = b.structuredQuery.where, fs = w ? (w.compositeFilter ? w.compositeFilter.filters : [w]).map((f) => [f.fieldFilter.field.fieldPath, fromFs(f.fieldFilter.value)]) : [];
+      const out = Object.keys(docs).filter((k) => k.startsWith(par + '/' + col + '/') && k.split('/').length === par.split('/').length + 2 && fs.every(([f, v]) => docs[k][f] === v))
+        .map((k) => ({ document: { name: 'projects/p/databases/(default)/documents/' + k, fields: toFs(docs[k]).mapValue.fields } }));
+      return Response.json(out);
+    }
     const m = url.match(/documents\/([^?]+)/);
     if (m) {
       const path = decodeURIComponent(m[1]);
@@ -70,4 +87,30 @@ test('reclamar: valida datos, código inexistente y vencido', async () => {
   await assert.rejects(reclamar(env, { s: 's1', c: 'abcDEF234567', n: 'Ana', tel: '12' }, 'w'), /teléfono/);
   await assert.rejects(reclamar(env, { s: 's1', c: 'noexisteXX22', n: 'Ana', tel: '3815552190' }, 'w'), (e) => e.http === 404);
   await assert.rejects(reclamar(env, { s: 's1', c: 'viejoVIEJO23', n: 'Ana', tel: '3815552190' }, 'w'), (e) => e.http === 410);
+});
+
+test('sorteo: la compra con QR da números consecutivos, el gratis es uno por semana', async () => {
+  const docs = base(); docs['stores/s1/public/sorteo'] = { on: true, premio: 'Combo', dia: 6, hora: '20:00', regla: 'cada', monto: 3000, gratis: true };
+  const env = await entorno(docs);
+  const v = await ver(env, new URL('https://w/cli/rq?s=s1&c=abcDEF234567'), 'w');
+  assert.equal(v.sorteo.on, true); assert.equal(v.sorteo.da, 2);
+  const r = await reclamar(env, { s: 's1', c: 'abcDEF234567', n: 'Ana', ap: 'Pérez', tel: '3815552190' }, 'w');
+  assert.deepEqual(r.sorteo.nums, ['0001', '0002']);
+  const g = await gratis(env, { s: 's1', n: 'Beto', tel: '3815550000' }, 'w');
+  assert.deepEqual(g.sorteo.nums, ['0003']);
+  await assert.rejects(gratis(env, { s: 's1', n: 'Beto', tel: '381 555 0000' }, 'w'), (e) => e.http === 409 && /0003/.test(e.message));
+  const mn = await misNumeros(env, { s: 's1', t: '3815552190' });
+  assert.deepEqual(mn.nums, ['0001', '0002']);
+  const sem = r.sorteo.sem; assert.equal(docs['stores/s1/sorteo/' + sem].c, 3); assert.equal(docs['stores/s1/snum/' + sem + '-3'].src, 'gratis');
+  // ya sorteado: los números nuevos van a la semana siguiente
+  docs['stores/s1/sorteo/' + sem].gan = 2; docs['stores/s1/rq/otroCODIGO22'] = { t: 100, it: [], at: Date.now(), ex: Date.now() + 864e5 };
+  docs['stores/s1/public/sorteo'].regla = 'compra';
+  const r2 = await reclamar(env, { s: 's1', c: 'otroCODIGO22', n: 'Ana', tel: '3815552190' }, 'w');
+  assert.notEqual(r2.sorteo.sem, sem); assert.deepEqual(r2.sorteo.nums, ['0001']);
+});
+test('sorteo apagado: la compra no da números', async () => {
+  const env = await entorno(base());
+  const r = await reclamar(env, { s: 's1', c: 'abcDEF234567', n: 'Ana', tel: '3815552190' }, 'w');
+  assert.equal(r.sorteo, null);
+  await assert.rejects(gratis(env, { s: 's1', n: 'Beto', tel: '3815550000' }, 'w'), (e) => e.http === 404);
 });

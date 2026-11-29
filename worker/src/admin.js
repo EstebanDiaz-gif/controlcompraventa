@@ -92,6 +92,15 @@ export async function aCommit(env, docs) {
     if (!r.ok) throw new Error('fs commit ' + r.status);
   }
 }
+// Suma `n` al campo `campo` del documento (lo crea si no existe) y devuelve el valor nuevo. `extra`: otros campos a guardar.
+export async function aIncr(env, path, campo, n, extra) {
+  const raiz = 'projects/' + env.FB_PROJECT + '/databases/(default)/documents/', e = extra || {};
+  const w = { update: { name: raiz + path, fields: toFs(e).mapValue.fields }, updateMask: { fieldPaths: Object.keys(e) }, updateTransforms: [{ fieldPath: campo, increment: { integerValue: String(n) } }] };
+  const r = await fetch(base(env) + ':commit', { method: 'POST', headers: { Authorization: 'Bearer ' + await adminToken(env), 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [w] }) });
+  if (!r.ok) throw new Error('fs incr ' + r.status);
+  const d = await r.json(), t = ((d.writeResults || [])[0] || {}).transformResults || [];
+  return +((t[0] || {}).integerValue || 0);
+}
 // Consulta con filtros de igualdad dentro de `parent` (ej. 'stores/abc' para sus members). Devuelve [{ id, path, x }].
 export async function aQuery(env, parent, coleccion, filtros, todas) {
   const where = filtros && filtros.length ? (filtros.length === 1 ? { fieldFilter: { field: { fieldPath: filtros[0][0] }, op: 'EQUAL', value: toFs(filtros[0][1]) } }

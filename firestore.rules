@@ -450,6 +450,24 @@ service cloud.firestore {
         allow create, update: if isMember(sid) && accessOk(sid);
         allow delete: if isAdmin(sid);
       }
+      // Sorteo semanal: contador de números por semana (la caja suma con una transacción) y el resultado (lo guarda el administrador).
+      match /sorteo/{sem} {
+        allow read: if isMember(sid);
+        allow create: if isMember(sid) && accessOk(sid) && request.resource.data.keys().hasOnly(['c', 'sem']) && request.resource.data.c is int && request.resource.data.c > 0 && request.resource.data.c <= 50;
+        allow update: if isAdmin(sid) || (isMember(sid) && accessOk(sid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['c', 'sem'])
+          && request.resource.data.c is int && request.resource.data.c > resource.data.get('c', 0) && request.resource.data.c <= resource.data.get('c', 0) + 50);
+        allow delete: if isAdmin(sid);
+      }
+      // Números del sorteo ({sem}-{num}): los da la caja (o el servidor con el QR); los ve el administrador para sortear.
+      match /snum/{id} {
+        allow read: if isAdmin(sid);
+        allow create: if isMember(sid) && accessOk(sid)
+          && request.resource.data.keys().hasOnly(['sem', 'num', 'k', 'n', 'at', 'src'])
+          && request.resource.data.src == 'caja' && request.resource.data.num is int
+          && id == request.resource.data.sem + '-' + string(request.resource.data.num);
+        allow delete: if isAdmin(sid);
+      }
       match /rq/{c} {
         allow get: if isMember(sid);
         allow create: if isMember(sid) && accessOk(sid)

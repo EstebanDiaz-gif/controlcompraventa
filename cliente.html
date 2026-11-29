@@ -42,6 +42,11 @@ input:focus{outline:3px solid color-mix(in srgb,var(--c) 30%,transparent);border
 .k{color:var(--mut);font-size:14px;margin-top:12px;text-align:center}
 .k a{color:var(--c);font-weight:800}
 .msg{text-align:center;padding:30px 14px}
+.so{margin-top:14px;background:#DCFCE7;color:#14532D;border-radius:20px;padding:16px;text-align:center}
+.so small{display:block;font-weight:700;font-size:14px}
+.so .nn{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:10px 0 6px}
+.so .nn b{background:#fff;color:#14532D;border-radius:12px;padding:8px 14px;font-size:26px;font-weight:900;letter-spacing:2px;font-variant-numeric:tabular-nums}
+.sop{display:inline-block;margin-top:10px;background:#DCFCE7;color:#166534;border-radius:99px;padding:6px 14px;font-weight:800;font-size:14.5px}
 .msg b{display:block;font-size:21px;margin-bottom:6px}
 </style>
 </head>
@@ -53,7 +58,7 @@ import { PAGOS_URL } from './pagos-config.js';
 const $ = (i) => document.getElementById(i);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const money = (n) => '$' + Math.round(n || 0).toLocaleString('es-AR');
-const Q = new URLSearchParams(location.search), S = (Q.get('s') || '').replace(/[^A-Za-z0-9_-]/g, ''), C = (Q.get('c') || '').replace(/[^A-Za-z0-9]/g, '');
+const Q = new URLSearchParams(location.search), S = (Q.get('s') || '').replace(/[^A-Za-z0-9_-]/g, ''), C = (Q.get('c') || '').replace(/[^A-Za-z0-9]/g, ''), G = Q.get('g') === '1';
 const KEY = 'pk_cli_' + S;
 const guardado = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
 const guardar = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
@@ -76,12 +81,19 @@ function cabecera(t, h1, hp) {
 function mensaje(t, d) { $('m').innerHTML = '<div class="card msg"><b>' + esc(t) + '</b>' + (d ? '<div style="color:var(--mut)">' + esc(d) + '</div>' : '') + '</div>'; }
 function menu() { return './catalogo.html?t=' + encodeURIComponent(S); }
 
+// Los números del sorteo semanal que le tocaron.
+function numsHtml(so) {
+  if (!so || !so.nums || !so.nums.length) return '';
+  return '<div class="so"><small>' + (so.nums.length === 1 ? 'Tu número' : 'Tus números') + ' para el sorteo 🍀</small><div class="nn">' + so.nums.map((x) => '<b>' + esc(x) + '</b>').join('') + '</div>' +
+    '<small style="font-weight:500">Se sortea ' + esc(so.premio || 'un premio') + ' ' + esc(so.cuando || '') + '. Si ganás, te avisamos por WhatsApp.</small></div>';
+}
 function listo(r, d) {
   cabecera(null, '', '');
   $('hd').querySelector('h1').style.display = 'none';
+  const sp = $('sop'); if (sp) sp.remove();
   $('m').innerHTML = '<div class="ok"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div><b>¡Listo, ' + esc(r.n || d.n) + '!</b>' +
     '<span>Sumaste tu compra' + (r.t ? ' de ' + money(r.t) : '') + ' en ' + esc(T.tienda || 'el local') + '</span>' +
-    (r.v ? '<div class="big">' + r.v + (r.v === 1 ? ' compra' : ' compras') + '</div><span>a tu nombre</span>' : '') + '</div>' +
+    (r.v ? '<div class="big">' + r.v + (r.v === 1 ? ' compra' : ' compras') + '</div><span>a tu nombre</span>' : '') + '</div>' + numsHtml(r.sorteo) +
     '<a class="go" href="' + menu() + '">Ver el menú</a>' +
     '<div class="k">Te reconocimos en este celu. ¿No sos ' + esc(d.n) + '? <a href="#" id="cambiar">Cambiar</a></div>';
   $('cambiar').onclick = (e) => { e.preventDefault(); try { localStorage.removeItem(KEY); } catch (x) { /* */ } $('cambiar').parentNode.textContent = 'Listo: la próxima vez te pedimos tus datos de nuevo.'; };
@@ -99,7 +111,9 @@ async function reclamar(d, boton) {
 }
 function formulario(d, error) {
   d = d || {};
+  const da = T.sorteo && T.sorteo.on ? +T.sorteo.da || 0 : 0;
   cabecera(null, 'Tu compra' + (T.t ? ' de ' + money(T.t) : '') + ' se puede sumar a tu nombre', 'Dejanos tus datos una sola vez: la próxima solo escaneás el QR.');
+  if (da) $('hp').insertAdjacentHTML('afterend', '<div class="sop" id="sop">🍀 Esta compra te da ' + da + (da === 1 ? ' número' : ' números') + ' para el sorteo de ' + esc(T.sorteo.premio || 'esta semana') + '</div>');
   $('m').innerHTML = '<form class="card" id="f" novalidate><div class="row"><div><label for="fn">Nombre</label><input type="text" id="fn" autocomplete="given-name" maxlength="40" value="' + esc(d.n || '') + '"></div>' +
     '<div><label for="fa">Apellido</label><input type="text" id="fa" autocomplete="family-name" maxlength="40" value="' + esc(d.ap || '') + '"></div></div>' +
     '<label for="ft">Teléfono (WhatsApp)</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="Ej: 381 555 1234" value="' + esc(d.tel || '') + '">' +
@@ -117,7 +131,44 @@ function formulario(d, error) {
   };
 }
 
+// ---------- Número gratis (sin compra), con el QR del mostrador ----------
+function gratisListo(r, d) {
+  cabecera(null, '', ''); $('h1').style.display = 'none';
+  $('m').innerHTML = '<div class="ok"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div><b>¡Listo, ' + esc(r.n || d.n) + '!</b><span>Ya participás del sorteo de ' + esc(T.tienda || 'el local') + '</span></div>' + numsHtml(r.sorteo) +
+    '<a class="go" href="' + menu() + '">Ver el menú</a><div class="k">Con cada compra sumás más números: escaneá el QR que te muestran al pagar.</div>';
+}
+function gratisForm(so, d, error) {
+  d = d || {};
+  cabecera(null, '🍀 Participá del sorteo', 'Se sortea ' + (so.premio || 'un premio') + ' ' + (so.cuando || '') + '. Un número gratis por persona por semana.');
+  $('m').innerHTML = '<form class="card" id="f" novalidate><div class="row"><div><label for="fn">Nombre</label><input type="text" id="fn" autocomplete="given-name" maxlength="40" value="' + esc(d.n || '') + '"></div>' +
+    '<div><label for="fa">Apellido</label><input type="text" id="fa" autocomplete="family-name" maxlength="40" value="' + esc(d.ap || '') + '"></div></div>' +
+    '<label for="ft">Teléfono (WhatsApp)</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="Ej: 381 555 1234" value="' + esc(d.tel || '') + '">' +
+    '<label class="ck"><input type="checkbox" id="fok"' + (d.tel ? ' checked' : '') + '> <span>Acepto que ' + esc(T.tienda || 'el local') + ' guarde mis datos para el sorteo y para avisarme si gano. <a href="./privacidad.html" target="_blank" rel="noopener">Privacidad</a></span></label>' +
+    '<button class="go" id="fb" type="submit">Quiero mi número</button><div class="er" id="er">' + esc(error || '') + '</div></form>' +
+    (so.regla ? '<div class="k">' + esc(so.regla) + '</div>' : '') + '<div class="k"><a href="' + menu() + '#sorteo">Ver las bases del sorteo</a></div>';
+  $('f').onsubmit = async (e) => {
+    e.preventDefault();
+    const n = $('fn').value.trim(), ap = $('fa').value.trim(), tel = $('ft').value.trim(), b = $('fb');
+    if (n.length < 2) { $('er').textContent = 'Escribí tu nombre.'; return; }
+    if (tel.replace(/\D/g, '').length < 8) { $('er').textContent = 'Escribí tu teléfono con la característica (por ejemplo 381 555 1234).'; return; }
+    if (!$('fok').checked) { $('er').textContent = 'Para participar tenés que aceptar que el local guarde tus datos.'; return; }
+    b.disabled = true; b.textContent = 'Un segundo…';
+    try { const r = await api('/cli/gratis', { s: S, n, ap, tel }); guardar({ n, ap, tel }); gratisListo(r, { n }); }
+    catch (x) { b.disabled = false; b.textContent = 'Quiero mi número'; $('er').textContent = x.message; }
+  };
+}
+async function gratis() {
+  let t;
+  try { t = await api('/cli/sorteo?s=' + encodeURIComponent(S)); }
+  catch (e) { cabecera({ tienda: 'Pekerón' }, '', ''); mensaje('No pudimos abrir este QR', e.message); return; }
+  cabecera(t, '', '');
+  if (!t.sorteo || !t.sorteo.on) { mensaje('Ahora no hay un sorteo activo', 'Preguntá en el local cuándo es el próximo.'); return; }
+  if (!t.sorteo.gratis) { mensaje('Este sorteo es con tus compras', 'Escaneá el QR que te muestran al pagar y recibís tu número.'); return; }
+  gratisForm(t.sorteo, guardado());
+}
+
 (async () => {
+  if (S && G) { gratis(); return; }
   if (!S || !C) { cabecera({ tienda: 'Pekerón' }, '', ''); mensaje('Este link no está completo', 'Escaneá de nuevo el QR que te muestran en la caja.'); return; }
   let t;
   try { t = await api('/cli/rq?s=' + encodeURIComponent(S) + '&c=' + encodeURIComponent(C)); }

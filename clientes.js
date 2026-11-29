@@ -125,7 +125,8 @@ export function createClientes(X) {
     const F = L.map((x) => Object.assign({ x, fi: fiTel[x.k] || null }, ficha(x, now)))
       .concat(fis.filter((c) => !(telKey(c.tel) && conCg[telKey(c.tel)])).map((c) => Object.assign({ x: { k: 'fi:' + c.id, n: c.n, tel: c.tel || '' }, fi: c, soloFi: true }, ficha({}, now))));
     // En almacenes y kioscos lo primero es la lista de clientes (QR, mejores del mes); el club y el registro del menú van después.
-    h = esAlm ? qrc + mejoresCard(F) + repetidosCard(fis, conCg) + h : h + mejoresCard(F) + repetidosCard(fis, conCg);
+    const soc = esAlm && X.sorteo ? X.sorteo.card() : '';
+    h = esAlm ? qrc + soc + mejoresCard(F) + repetidosCard(fis, conCg) + h : h + mejoresCard(F) + repetidosCard(fis, conCg);
     const cnt = { todos: F.length, fia: F.filter((f) => f.fi).length, frec: F.filter((f) => f.v >= 3).length, perd: F.filter((f) => f.perdido).length, nue: F.filter((f) => f.nuevo).length, prem: F.filter((f) => c.on && (f.x.s || 0) >= c.n).length };
     h += '<div class="chips" style="margin:4px 0 10px">' + [['todos', 'Todos'], ['frec', 'Frecuentes'], ['perd', 'Dejaron de venir'], ['nue', 'Nuevos']].concat(fis.length ? [['fia', 'Con fiado']] : []).concat(c.on ? [['prem', '🎁 Con premio']] : []).map((t) => '<button type="button" class="ch' + (filtro === t[0] ? ' on' : '') + '" data-clf="' + t[0] + '">' + t[1] + ' (' + cnt[t[0]] + ')</button>').join('') + '</div>' +
       '<input id="cliq" type="search" placeholder="Buscar por nombre o teléfono" autocomplete="off" value="' + esc(q) + '" style="margin-bottom:10px">';
@@ -248,7 +249,8 @@ export function createClientes(X) {
     o.querySelector('#pm_pr').onclick = (e) => mandar(true, e.currentTarget);
   }
   function clic(e) {
-    const b = e.target.closest && e.target.closest('[data-clx],[data-clf],[data-clc],[data-clreg],[data-cldel],[data-clrk],[data-clsi],[data-clno]'); if (!b || !X.$('s-cli').contains(b)) return;
+    const b = e.target.closest && e.target.closest('[data-so],[data-clx],[data-clf],[data-clc],[data-clreg],[data-cldel],[data-clrk],[data-clsi],[data-clno]'); if (!b || !X.$('s-cli').contains(b)) return;
+    if (b.dataset.so) { if (X.sorteo) X.sorteo.clic(b); return; }
     if (b.dataset.clrk) { rk = b.dataset.clrk; draw(); return; }
     if (b.dataset.clsi || b.dataset.clno) {
       const [fid, k] = (b.dataset.clsi || b.dataset.clno).split('|'), x = (L || []).find((y) => y.k === k), c = ((X.fiados && X.fiados()) || []).find((y) => y.id === fid);

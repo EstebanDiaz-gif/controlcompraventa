@@ -21,6 +21,8 @@ import { combos, descuento, tituloCant, repartir } from './promos.js';
 import { CATS, catsFor, PAY, OTROS, r2, r3, pnum, n3, fq, lineTotal, cartTotals, newAvgCost, roundPrice, match, lastMonths, buildLista, billetes, partes, payLabel, esperado, balanza, porPlu, ranking, sinVentas, csv, limpiarApps, lunes, semanasApp, semanaTxt, apTotal, apNeto, APPS_SUG, appId, apEstilo, apNombreHtml } from './almacen-calc.js';
 import { esGas } from './plans.js';
 import { sumarPedido } from './clientes.js';
+import { numerosCaja } from './sorteo-ui.js';
+import { numerosPara } from './sorteo.js';
 import { openScanner, scanButton, findByCode, codigosDe, beep, canScan } from './scanner.js';
 import { esQrCupon } from './cupones.js';
 import { qrCanvas } from './qr.js';
@@ -671,17 +673,31 @@ export function createAlmacen(X) {
     setDoc(doc(db, 'stores', sid, 'rq', c), { t: Math.round(tot), it: nombres, at, ex: at + 7 * 864e5, by: (X.user() || {}).uid || '' })
       .catch((e) => { console.warn('qr cliente', e && e.code); if (S.qrv && S.qrv.c === c) { S.qrv.err = deny(e) ? 'perm' : 'net'; if (!S.cart.length) renderCart(); } });
     un.qr = onSnapshot(doc(db, 'stores', sid, 'rq', c), (sn) => {
-      const d = sn.exists() ? sn.data() : null; if (!d || !S.qrv || S.qrv.c !== c || !d.us || S.qrv.st === 'ok') return;
-      S.qrv.st = 'ok'; S.qrv.who = d.un || 'El cliente'; beep(true); if (!S.cart.length) renderCart();
+      const d = sn.exists() ? sn.data() : null; if (!d || !S.qrv || S.qrv.c !== c || !d.us) return;
+      if (S.qrv.st === 'ok') { if (d.sn && !S.qrv.sn) { S.qrv.sn = d.sn; if (!S.cart.length) renderCart(); } return; }
+      S.qrv.st = 'ok'; S.qrv.who = d.un || 'El cliente'; S.qrv.sn = d.sn || null; beep(true); if (!S.cart.length) renderCart();
     }, () => {});
     try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) { /* nada */ }
   }
+  // Sorteo semanal: la config (si está activado) y los números que le tocaron al cliente elegido en la caja.
+  const soCfg = () => { const c = X.sorteo && X.sorteo.cfg(); return c && c.on ? c : null; };
+  function lastSo() {
+    const L = S.lastSo; if (!L || L.k !== S.last) return '';
+    if (L.err) return '<div class="k" style="margin-top:6px">🍀 ' + esc(L.err) + '</div>';
+    if (!L.nums) return '<div class="k" style="margin-top:6px">🍀 Dando los números del sorteo…</div>';
+    const nom = String(L.n || '').split(' ')[0], c = soCfg();
+    const msg = '¡Hola ' + nom + '! Gracias por tu compra en ' + (X.sname() || 'nuestro local') + '. Tus números para el sorteo' + (c && c.premio ? ' de ' + c.premio : '') + ': ' + L.nums.join(', ') + '. ¡Suerte! 🍀';
+    return '<div style="margin-top:8px;background:#DCFCE7;color:#14532D;border-radius:14px;padding:10px 12px;font-weight:700">🍀 Números de ' + esc(nom) + ' para el sorteo: <b style="font-size:17px;letter-spacing:1px">' + L.nums.map(esc).join(' · ') + '</b>' +
+      (L.tel ? '<a target="_blank" rel="noopener" href="https://wa.me/' + esc(waNum(L.tel)) + '?text=' + encodeURIComponent(msg) + '" style="display:block;margin-top:6px;color:#166534;font-weight:800">💬 Mandárselos por WhatsApp</a>' : '') + '</div>';
+  }
   function qrHtml() {
     const v = S.qrv; if (!v) return '';
-    if (v.st === 'ok') return '<div class="card" style="border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 10%,var(--card))"><b style="font-size:17px">✓ ' + esc(String(v.who).split(' ')[0]) + ' sumó esta compra</b><div class="k" style="margin-top:2px">Quedó en su ficha de Clientes.</div></div>';
+    if (v.st === 'ok') return '<div class="card" style="border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 10%,var(--card))"><b style="font-size:17px">✓ ' + esc(String(v.who).split(' ')[0]) + ' sumó esta compra</b><div class="k" style="margin-top:2px">Quedó en su ficha de Clientes.' + (v.sn && v.sn.length ? ' 🍀 Para el sorteo: <b>' + v.sn.map(esc).join(' · ') + '</b>' : '') + '</div></div>';
+    const soc = soCfg(), soN = soc ? numerosPara(soc, v.tot) : 0;
     const url = QRBASE + '?s=' + encodeURIComponent(X.sid()) + '&c=' + v.c;
     if (v.img === undefined) { try { v.img = qrCanvas(url, 240, 2).toDataURL(); } catch (e) { v.img = ''; } }
     return '<div class="card" style="border:3px solid #F59E0B;text-align:center"><b style="display:block;font-size:19px;color:#B45309">🔔 ¡Mostrale este QR al cliente!</b><div class="k" style="margin:2px 0 10px">Lo escanea con la cámara del celu y la compra de ' + money(v.tot) + ' queda a su nombre.</div>' +
+      (soN ? '<div style="display:inline-block;background:#DCFCE7;color:#166534;border-radius:99px;padding:5px 12px;font-weight:800;font-size:14px;margin:-4px 0 10px">🍀 Le da ' + soN + (soN === 1 ? ' número' : ' números') + ' para el sorteo</div>' : '') +
       (v.img ? '<img src="' + v.img + '" alt="QR para que el cliente sume su compra" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:6px">' : '') +
       (v.err ? '<div class="bn warn" style="margin-top:8px">' + (v.err === 'perm' ? 'Falta publicar las reglas nuevas de Firebase para el QR de clientes (avisale a Pekeron App).' : 'No se pudo guardar el QR (¿sin internet?).') + '</div>' : '<div class="k" style="margin-top:8px">⏳ Esperando que lo escanee…</div>') +
       '<button class="x" data-al="qrno" style="display:block;margin:10px auto 0;font-size:14px;font-weight:700;text-decoration:underline">No quiere · ocultar</button></div>';
@@ -716,10 +732,10 @@ export function createAlmacen(X) {
     // Empezó otra venta: el QR de la anterior se saca (si no lo escanearon, se avisa).
     if (!S.cart.length) S.envDec = null;
     if (S.cart.length && S.qrv) { if (S.qrv.st === 'esp') aviso('⚠️ El cliente anterior no escaneó el QR'); S.qrv = null; off('qr'); }
-    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
+    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + lastSo() + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
       '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Escaneá un producto con la lectora o buscalo a la izquierda. El ticket se arma acá.</div>' +
       '<div class="pckb"><span><kbd>Enter</kbd> agregar</span><span><kbd>F2</kbd> buscar</span><span><kbd>F10</kbd> cobrar</span><span><kbd>Esc</kbd> limpiar búsqueda</span></div></div>'; return; }
-    if (!S.cart.length) { e.innerHTML = qrHtml() + (S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' +
+    if (!S.cart.length) { e.innerHTML = qrHtml() + (S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' + lastSo() +
       (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') + '</div>' : ''); return; }
     const EF = efectivo(), tot = cartTotals(EF.lines).tot + envCob();
     let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Venta en curso</b><button class="x" data-al="clear" style="font-size:14px;text-decoration:underline">Vaciar</button></div>';
@@ -974,8 +990,14 @@ export function createAlmacen(X) {
     S.qrv = null; off('qr');
     if (!APP && quien) sumarPedido(db, sid, { tel: quien.tel, cl: quien.n, it: it.filter((x) => !x.env) }, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), pbc).catch((e) => console.warn('ficha cliente', e && e.code));
     else if (!APP && pbc.cq) crearQr(sid, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), it);
-    S.cliV = null;
+    S.cliV = null; S.lastSo = null;
+    const soc = !APP && quien ? soCfg() : null, soTot = tot - (ENV && ENV.cob > 0 ? ENV.cob : 0);
     S.last = (fiMix ? 'Cobrado ✓ y el resto (' + money(v.fa || 0) + ') anotado en el fiado de ' + esc(cli(S.cli).n) + '. Total: ' : S.pay === 'fi' ? 'Anotado en el fiado de ' + esc(cli(S.cli).n) + ': ' : APP ? 'Venta de ' + esc(APP.n) + ' registrada ✓ (a cobrar) ' : 'Cobrado ✓ ') + money(tot) + (S.pay === 'mix' ? ' (' + payLabel(v) + ')' : '') + (S.pay === 'ef' && pg >= tot && pg > 0 ? ' · Vuelto ' + money(pg - tot) : '') + envMsg;
+    if (soc && numerosPara(soc, soTot) > 0) {
+      const so = { k: S.last, n: quien.n, tel: quien.tel, nums: null }; S.lastSo = so;
+      numerosCaja(db, sid, soc, soTot, quien).then((l) => { so.nums = l; if (!l.length) so.err = 'No se pudieron dar los números.'; if (!S.cart.length) renderCart(); })
+        .catch((e) => { console.warn('sorteo', e && e.code); so.err = deny(e) ? 'Falta publicar las reglas nuevas de Firebase para el sorteo.' : 'No se pudieron dar los números del sorteo (¿sin internet?).'; if (!S.cart.length) renderCart(); });
+    }
     S.cart = []; S.paga = ''; S.mixEf = ''; S.cli = ''; S.cliQ = ''; S.pay = 'ef'; S.apTot = ''; S.apo = ''; S.apcl = ''; S.canal = ''; S.cat = ''; S.env = null; renderCats(); renderCanal();
     renderCart(); clearSearch(!!(S.qrv && !(X.pc && X.pc())));
     if (S.qrv && !(X.pc && X.pc())) setTimeout(() => { const q = $('cjcart'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);

@@ -790,6 +790,7 @@ body.est-retro .ahb .achips a.mapa{background:#fff;border-color:#9cc7e4;color:#1
 <div class="ast" id="astp" hidden></div>
 <div id="inf" class="info" hidden></div>
 <div id="promos" class="promos" hidden></div>
+<div id="sorteo" hidden></div>
 <div id="carta" hidden></div>
 <div id="asw" hidden></div><div class="aof" id="aof" hidden></div><div class="adest" id="adest" hidden><div class="ahd"><h3>Te puede interesar</h3></div><div class="arow" id="arow"></div></div>
 <div class="sec" id="sec"><h2 id="sect">Productos</h2><span class="cnt" id="cnt"></span></div>
@@ -817,6 +818,7 @@ import {firebaseConfig} from './firebase-config.js';
 import {createCuenta} from './cuenta-cli.js';
 import {telKey,clubHash,clubCfg} from './clientes.js';
 import {PAGOS_URL} from './pagos-config.js';
+import {sorteoCatalogo} from './sorteo-cat.js';
 import {fotoId} from './fotos.js';
 import {combos,cantidades,descuento,tituloCant,ahorro} from './promos.js';
 import {grupos as hGrupos,frameHtml,estilo as hEstilo,rubroDe,estilosCss} from './historias.js';
@@ -1284,7 +1286,7 @@ onSnapshot(doc(db,'platform','tema'),function(sn){var GL2=sn.exists()?sn.data():
 // mostrar siempre el link lindo en la barra de direcciones
 if(INFO.slug&&history.replaceState){try{history.replaceState(null,'',BASE+INFO.slug)}catch(e){}}
 if(ALM){$('sq').placeholder='Buscar producto'}
-loadPromos();loadHist();loadSan();
+loadPromos();loadHist();loadSan();if(ALM)sorteoCatalogo({db:db,sid:sid,el:$('sorteo'),tienda:INFO.name||'',pagos:PAGOS_URL,clienteUrl:location.origin+'/cliente.html'});
 return (ALM?loadLista():Promise.resolve(false)).then(function(ok){if(ok)return;
 if(ALM){fail('El catálogo se está preparando. Probá de nuevo en unos minutos.');return}
 return getDocs(collection(db,'stores',sid,'stock')).then(function(sn){

@@ -386,6 +386,9 @@ export default {
       if (path === '/mail/logo' && req.method === 'GET') return await MAIL.logoImg(env, new URL(req.url));
       // El cliente suma su compra con el QR de la caja (sin cuenta: nombre y teléfono).
       if (path === '/cli/rq' && req.method === 'GET') return await cliRuta(req, env, () => CLI.ver(env, new URL(req.url), new URL(req.url).origin));
+      if (path === '/cli/sorteo' && req.method === 'GET') return await cliRuta(req, env, () => CLI.sorteoInfo(env, new URL(req.url), new URL(req.url).origin));
+      if (path === '/cli/nums' && req.method === 'POST') return await cliRuta(req, env, async () => CLI.misNumeros(env, await req.json().catch(() => ({}))));
+      if (path === '/cli/gratis' && req.method === 'POST') return await cliRuta(req, env, async () => CLI.gratis(env, await req.json().catch(() => ({})), new URL(req.url).origin));
       if (path === '/cli/reclamar' && req.method === 'POST') return await cliRuta(req, env, async () => CLI.reclamar(env, await req.json().catch(() => ({})), new URL(req.url).origin));
       if (req.method !== 'POST') return err(req, env, 'Método no permitido.', 405);
       if (path === '/mp/conectar') return await conectar(req, env);
