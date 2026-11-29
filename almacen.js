@@ -23,6 +23,7 @@ import { esGas } from './plans.js';
 import { sumarPedido } from './clientes.js';
 import { openScanner, scanButton, findByCode, codigosDe, beep, canScan } from './scanner.js';
 import { esQrCupon } from './cupones.js';
+import { qrCanvas } from './qr.js';
 // Computadora (mouse, sin pantalla táctil): ahí se usa la pistola lectora en vez de la cámara.
 const PC = (() => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(any-pointer: coarse)').matches; } catch (e) { return false; } })();
 import { CAMPOS, CAMPOS_FIADO, filas, leerArchivo, detectar, armar, plan, ejemploCsv } from './planilla.js';
@@ -653,15 +654,72 @@ export function createAlmacen(X) {
   // Envío a domicilio (módulo de repartos): se cobra como una línea más de la venta.
   const RPm = () => (X.rp && X.rp()) || null;
   const envCob = () => (S.env && S.env.cob) || 0;
+  // ---------- Base de clientes: la compra queda a nombre del cliente ----------
+  // Con el QR: al cobrar se crea stores/{sid}/rq/{código}; el cliente lo escanea (cliente.html) y el servidor suma la compra a su ficha.
+  // O eligiéndolo en la caja (teléfono y nombre, o el cliente de fiado si tiene teléfono): se suma directo con sumarPedido.
+  const QRBASE = 'https://pekeronapp.com/cliente.html';
+  const rndCod = () => { const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', b = crypto.getRandomValues(new Uint8Array(12)); return Array.from(b, (x) => A[x % A.length]).join(''); };
+  function crearQr(sid, tot, it) {
+    const c = rndCod(), at = Date.now(), nombres = [...new Set(it.filter((x) => !x.env).map((x) => x.n))].slice(0, 20);
+    off('qr');
+    S.qrv = { c, tot, st: 'esp', at };
+    setDoc(doc(db, 'stores', sid, 'rq', c), { t: Math.round(tot), it: nombres, at, ex: at + 7 * 864e5, by: (X.user() || {}).uid || '' })
+      .catch((e) => { console.warn('qr cliente', e && e.code); if (S.qrv && S.qrv.c === c) { S.qrv.err = deny(e) ? 'perm' : 'net'; if (!S.cart.length) renderCart(); } });
+    un.qr = onSnapshot(doc(db, 'stores', sid, 'rq', c), (sn) => {
+      const d = sn.exists() ? sn.data() : null; if (!d || !S.qrv || S.qrv.c !== c || !d.us || S.qrv.st === 'ok') return;
+      S.qrv.st = 'ok'; S.qrv.who = d.un || 'El cliente'; beep(true); if (!S.cart.length) renderCart();
+    }, () => {});
+    try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (e) { /* nada */ }
+  }
+  function qrHtml() {
+    const v = S.qrv; if (!v) return '';
+    if (v.st === 'ok') return '<div class="card" style="border:2px solid #16A34A;background:color-mix(in srgb,#16A34A 10%,var(--card))"><b style="font-size:17px">✓ ' + esc(String(v.who).split(' ')[0]) + ' sumó esta compra</b><div class="k" style="margin-top:2px">Quedó en su ficha de Clientes.</div></div>';
+    const url = QRBASE + '?s=' + encodeURIComponent(X.sid()) + '&c=' + v.c;
+    if (v.img === undefined) { try { v.img = qrCanvas(url, 240, 2).toDataURL(); } catch (e) { v.img = ''; } }
+    return '<div class="card" style="border:3px solid #F59E0B;text-align:center"><b style="display:block;font-size:19px;color:#B45309">🔔 ¡Mostrale este QR al cliente!</b><div class="k" style="margin:2px 0 10px">Lo escanea con la cámara del celu y la compra de ' + money(v.tot) + ' queda a su nombre.</div>' +
+      (v.img ? '<img src="' + v.img + '" alt="QR para que el cliente sume su compra" style="width:220px;height:220px;border-radius:12px;background:#fff;padding:6px">' : '') +
+      (v.err ? '<div class="bn warn" style="margin-top:8px">' + (v.err === 'perm' ? 'Falta publicar las reglas nuevas de Firebase para el QR de clientes (avisale a Pekeron App).' : 'No se pudo guardar el QR (¿sin internet?).') + '</div>' : '<div class="k" style="margin-top:8px">⏳ Esperando que lo escanee…</div>') +
+      '<button class="x" data-al="qrno" style="display:block;margin:10px auto 0;font-size:14px;font-weight:700;text-decoration:underline">No quiere · ocultar</button></div>';
+  }
+  // ¿Quién compra? (opcional): teléfono y nombre. Si el teléfono es de un cliente de fiado, se completa el nombre.
+  function cliVDlg() {
+    const v = S.cliV || {};
+    const o = modal('<b style="font-size:19px">👤 ¿Quién compra?</b><div class="k" style="margin-top:4px">La compra queda a su nombre en Clientes (para saber quiénes compran más). Es opcional.</div>' +
+      '<label>Teléfono</label><input id="cvt" inputmode="tel" autocomplete="off" maxlength="20" placeholder="Ej: 381 555 1234" value="' + esc(v.tel || '') + '">' +
+      '<label>Nombre</label><input id="cvn" autocomplete="off" maxlength="60" placeholder="Ej: Ana Pérez" value="' + esc(v.n || '') + '"><div id="cvs"></div>' +
+      '<button class="go" id="cvok">Listo</button>' + (S.cliV ? '<button class="go alt" id="cvx" style="margin-top:8px">Quitar el cliente</button>' : '') +
+      '<button class="x" data-close="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Cancelar</button>');
+    const t = o.querySelector('#cvt'), n = o.querySelector('#cvn'), sg = o.querySelector('#cvs');
+    const dig = (x) => String(x || '').replace(/\D/g, '').slice(-10);
+    const sug = () => {
+      const qt = dig(t.value), qn = n.value.trim().toLowerCase();
+      const l = S.cl.filter((c) => c.tel && ((qt.length >= 4 && dig(c.tel).indexOf(qt) >= 0) || (qn.length >= 2 && c.n.toLowerCase().indexOf(qn) >= 0))).slice(0, 4);
+      sg.innerHTML = l.map((c) => '<button type="button" class="pl" data-cvc="' + esc(c.id) + '" style="margin-top:6px"><span><b>' + esc(c.n) + '</b><small>' + esc(c.tel) + ' · de fiado</small></span></button>').join('');
+    };
+    t.oninput = sug; n.oninput = sug;
+    sg.onclick = (ev) => { const b = ev.target.closest('[data-cvc]'); if (!b) return; const c = cli(b.dataset.cvc); if (c) { t.value = c.tel; n.value = c.n; sg.innerHTML = ''; } };
+    setTimeout(() => t.focus(), 50);
+    o.querySelector('#cvok').onclick = () => {
+      if (dig(t.value).length < 8) { alert('Escribí el teléfono con la característica (por ejemplo 381 555 1234).'); return; }
+      if (n.value.trim().length < 2) { alert('Escribí el nombre.'); return; }
+      S.cliV = { tel: t.value.trim(), n: n.value.trim() }; o.remove(); renderCart();
+    };
+    if (o.querySelector('#cvx')) o.querySelector('#cvx').onclick = () => { S.cliV = null; o.remove(); renderCart(); };
+  }
   function renderCart() {
     const e = $('cjcart'); if (!e) return;
-    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
+    // Empezó otra venta: el QR de la anterior se saca (si no lo escanearon, se avisa).
+    if (S.cart.length && S.qrv) { if (S.qrv.st === 'esp') aviso('⚠️ El cliente anterior no escaneó el QR'); S.qrv = null; off('qr'); }
+    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
       '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Escaneá un producto con la lectora o buscalo a la izquierda. El ticket se arma acá.</div>' +
       '<div class="pckb"><span><kbd>Enter</kbd> agregar</span><span><kbd>F2</kbd> buscar</span><span><kbd>F10</kbd> cobrar</span><span><kbd>Esc</kbd> limpiar búsqueda</span></div></div>'; return; }
-    if (!S.cart.length) { e.innerHTML = S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' +
-      (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') + '</div>' : ''; return; }
+    if (!S.cart.length) { e.innerHTML = qrHtml() + (S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' +
+      (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') + '</div>' : ''); return; }
     const EF = efectivo(), tot = cartTotals(EF.lines).tot + envCob();
     let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Venta en curso</b><button class="x" data-al="clear" style="font-size:14px;text-decoration:underline">Vaciar</button></div>';
+    const pbq = (X.pub && X.pub()) || {};
+    if (S.cliV) h += '<button type="button" class="x" data-al="cliv" style="display:flex;align-items:center;gap:6px;margin:6px 0 2px;font-size:14.5px;font-weight:800;color:var(--sell)">👤 ' + esc(S.cliV.n) + ' · ' + esc(S.cliV.tel) + ' <span style="font-weight:600;text-decoration:underline;color:var(--mut)">cambiar</span></button>';
+    else if (pbq.cq || S.cl.length) h += '<button type="button" class="x" data-al="cliv" style="display:block;margin:6px 0 2px;font-size:14px;font-weight:700;text-decoration:underline;color:var(--mut)">👤 ¿Quién compra? (opcional)</button>';
     S.cart.forEach((l, i) => {
       h += '<div class="it"><div><b>' + esc(l.n) + '</b>' + (l.items && l.items.length ? '<small>' + l.items.map((x) => (x.q > 1 ? x.q + '× ' : '') + esc(x.n)).join(' + ') + '</small>' : '') + '<small>' + fq(l.q, l.w) + ' × ' + money(l.u) + (l.w ? '/kg' : '') + '</small>' + cambioHtml(prod(l.id)) + '</div>' +
         '<div style="display:flex;align-items:center;gap:6px">' +
@@ -893,9 +951,16 @@ export function createAlmacen(X) {
       tot, pago: payLabel(v), paga: S.pay === 'ef' && pg >= tot && pg > 0 ? pg : 0, vuelto: S.pay === 'ef' && pg >= tot ? pg - tot : 0 };
     if (tkConfig().auto) imprimir(S.lastTk);
     if (S.ped) { updateDoc(doc(db, 'stores', sid, 'pedidos', S.ped), { cob: true, vid: id, cpay: payLabel(v) }).catch(() => {}); S.ped = null; }
+    // Base de clientes: si se sabe quién compra, se suma a su ficha; si no (y está activado), aparece el QR para que lo escanee.
+    const pbc = (X.pub && X.pub()) || {}, cf = S.pay === 'fi' ? cli(S.cli) : null, quien = S.cliV || (cf && cf.tel ? { tel: cf.tel, n: cf.n } : null);
+    S.qrv = null; off('qr');
+    if (!APP && quien) sumarPedido(db, sid, { tel: quien.tel, cl: quien.n, it: it.filter((x) => !x.env) }, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), pbc).catch((e) => console.warn('ficha cliente', e && e.code));
+    else if (!APP && pbc.cq) crearQr(sid, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), it);
+    S.cliV = null;
     S.last = (S.pay === 'fi' ? 'Anotado en el fiado de ' + esc(cli(S.cli).n) + ': ' : APP ? 'Venta de ' + esc(APP.n) + ' registrada ✓ (a cobrar) ' : 'Cobrado ✓ ') + money(tot) + (S.pay === 'mix' ? ' (' + payLabel(v) + ')' : '') + (S.pay === 'ef' && pg >= tot && pg > 0 ? ' · Vuelto ' + money(pg - tot) : '');
     S.cart = []; S.paga = ''; S.mixEf = ''; S.cli = ''; S.cliQ = ''; S.pay = 'ef'; S.apTot = ''; S.apo = ''; S.apcl = ''; S.canal = ''; S.cat = ''; S.env = null; renderCats(); renderCanal();
-    renderCart(); clearSearch();
+    renderCart(); clearSearch(!!(S.qrv && !(X.pc && X.pc())));
+    if (S.qrv && !(X.pc && X.pc())) setTimeout(() => { const q = $('cjcart'); if (q) q.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
   }
   // Venta en curso → pedido para preparar (mesa, retira o envío). Se cobra después desde Pedidos → Cobrar en la caja.
   function pedidoDlg() {
@@ -2606,6 +2671,8 @@ export function createAlmacen(X) {
     else if (a === 'editcli') cliDlg(cli(S.sel), false);
     else if (a === 'delcli') { const c = cli(S.sel); if (c && confirm('¿Borrar a ' + c.n + '? Se conserva el historial de ventas.')) { deleteDoc(ref('clientes', c.id)).catch(failW); closeCli(); } }
     else if (a === 'scat') { S.stCat = el.dataset.v; S.stLow = false; S.stEst = false; S.stPx = false; renderStock(); }
+    else if (a === 'cliv') cliVDlg();
+    else if (a === 'qrno') { S.qrv = null; off('qr'); renderCart(); }
     else if (a === 'spx') { S.stPx = !S.stPx; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; renderStock(); }
     else if (a === 'pxvi') { pxVisto(); renderPx(); }
     else if (a === 'slow') { S.stLow = !S.stLow; S.stCat = ''; S.stEst = false; S.stPx = false; renderStock(); }
@@ -2685,6 +2752,7 @@ export function createAlmacen(X) {
 
   return {
     start, stop, redraw, publishSoon, drawCaja, drawFiado, drawStock, drawRes, drawApps, iniDatos, iniCom, cargarPedido, ventaPedido, apps, prePedido: (p) => { S.pedPre = p || null; if (p && p.mesa && canales().some((c) => c[0] === 'mesa')) S.canal = 'mesa'; renderCanal(); renderCart(); },
+    fiados: () => S.cl,
     verPx() { S.stPx = true; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; S.stQ = ''; const aq = $('aq'); if (aq) aq.value = ''; X.show('stk'); },
     resetView() { if (S.imp && S.imp.step === 'run') return; qkStop(); S.edit = null; S.repo = null; S.imp = null; S.qk = null; $('s-stk').innerHTML = ''; }
   };

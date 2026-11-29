@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sumá tu compra</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1D4ED8">
+<link rel="icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<!-- El cliente escanea el QR que le muestra la caja: la primera vez deja nombre y teléfono, después solo escanea.
+     La compra se suma a su ficha del local (worker /cli/rq y /cli/reclamar). -->
+<style>
+:root{--c:#1D4ED8;--bg:#F2F3F7;--card:#fff;--ink:#1A1C2E;--mut:#4A4E68;--line:rgba(26,28,46,.14)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;font-size:16px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+.hd{background:var(--c);color:#fff;padding:20px 18px 26px;border-radius:0 0 28px 28px}
+.hd .t{display:flex;align-items:center;gap:12px}
+.hd .lg{width:46px;height:46px;border-radius:50%;background:#fff;color:var(--c);font-weight:900;font-size:20px;display:flex;align-items:center;justify-content:center;overflow:hidden;flex:none}
+.hd .lg img{width:100%;height:100%;object-fit:cover}
+.hd .nm{font-size:20px;font-weight:900}
+.hd h1{font-size:25px;line-height:1.15;margin:18px 0 6px;font-weight:900}
+.hd p{margin:0;opacity:.92;font-size:15px}
+main{max-width:480px;margin:0 auto;padding:16px 14px 32px}
+.card{background:var(--card);border-radius:22px;padding:18px;box-shadow:0 1px 3px rgba(15,27,61,.06)}
+label{display:block;font-size:13.5px;font-weight:800;color:var(--mut);margin:12px 0 6px}
+input[type=text],input[type=tel]{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);padding:0 14px;font:inherit;font-size:17px;font-weight:700;color:var(--ink);background:#fff}
+input:focus{outline:3px solid color-mix(in srgb,var(--c) 30%,transparent);border-color:var(--c)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ck{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:#3F4255;margin-top:14px;font-weight:500}
+.ck input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--c)}
+.go{display:block;width:100%;border:0;border-radius:16px;background:var(--c);color:#fff;font:inherit;font-size:18px;font-weight:900;padding:17px;margin-top:16px;cursor:pointer;text-align:center;text-decoration:none}
+.go[disabled]{opacity:.6}
+.er{color:#B42318;font-weight:700;font-size:14.5px;margin-top:10px;min-height:1px}
+.ok{text-align:center;background:#102468;color:#FFF6E9;border-radius:24px;padding:26px 18px}
+.ok .ic{width:62px;height:62px;border-radius:50%;background:#16A34A;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.ok .ic svg{width:32px;height:32px;stroke:#fff;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ok b{display:block;font-size:26px}
+.ok span{display:block;margin-top:6px;color:#D9DCEB}
+.ok .big{display:inline-block;margin-top:14px;background:#FFD6AA;color:#102468;border-radius:14px;padding:10px 20px;font-size:28px;font-weight:900}
+.k{color:var(--mut);font-size:14px;margin-top:12px;text-align:center}
+.k a{color:var(--c);font-weight:800}
+.msg{text-align:center;padding:30px 14px}
+.msg b{display:block;font-size:21px;margin-bottom:6px}
+</style>
+</head>
+<body>
+<header class="hd" id="hd"><div class="t"><div class="lg" id="lg">·</div><div class="nm" id="nm">Cargando…</div></div><h1 id="h1"></h1><p id="hp"></p></header>
+<main id="m"><div class="card msg"><b>Un segundo…</b></div></main>
+<script type="module">
+import { PAGOS_URL } from './pagos-config.js';
+const $ = (i) => document.getElementById(i);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const money = (n) => '$' + Math.round(n || 0).toLocaleString('es-AR');
+const Q = new URLSearchParams(location.search), S = (Q.get('s') || '').replace(/[^A-Za-z0-9_-]/g, ''), C = (Q.get('c') || '').replace(/[^A-Za-z0-9]/g, '');
+const KEY = 'pk_cli_' + S;
+const guardado = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } };
+const guardar = (d) => { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) { /* sin almacenamiento */ } };
+let T = {};
+
+async function api(path, body) {
+  const r = await fetch(PAGOS_URL + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'No se pudo conectar. Probá de nuevo.');
+  return d;
+}
+function cabecera(t, h1, hp) {
+  T = t || T;
+  if (T.color) { document.documentElement.style.setProperty('--c', T.color); document.querySelector('meta[name=theme-color]').content = T.color; }
+  $('nm').textContent = T.tienda || 'El local';
+  $('lg').innerHTML = T.logo ? '<img src="' + esc(T.logo) + '" alt="">' : esc((T.tienda || '·').slice(0, 1).toUpperCase());
+  $('h1').textContent = h1 || ''; $('hp').textContent = hp || '';
+  document.title = (T.tienda || 'Sumá tu compra');
+}
+function mensaje(t, d) { $('m').innerHTML = '<div class="card msg"><b>' + esc(t) + '</b>' + (d ? '<div style="color:var(--mut)">' + esc(d) + '</div>' : '') + '</div>'; }
+function menu() { return './catalogo.html?t=' + encodeURIComponent(S); }
+
+function listo(r, d) {
+  cabecera(null, '', '');
+  $('hd').querySelector('h1').style.display = 'none';
+  $('m').innerHTML = '<div class="ok"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></div><b>¡Listo, ' + esc(r.n || d.n) + '!</b>' +
+    '<span>Sumaste tu compra' + (r.t ? ' de ' + money(r.t) : '') + ' en ' + esc(T.tienda || 'el local') + '</span>' +
+    (r.v ? '<div class="big">' + r.v + (r.v === 1 ? ' compra' : ' compras') + '</div><span>a tu nombre</span>' : '') + '</div>' +
+    '<a class="go" href="' + menu() + '">Ver el menú</a>' +
+    '<div class="k">Te reconocimos en este celu. ¿No sos ' + esc(d.n) + '? <a href="#" id="cambiar">Cambiar</a></div>';
+  $('cambiar').onclick = (e) => { e.preventDefault(); try { localStorage.removeItem(KEY); } catch (x) { /* */ } $('cambiar').parentNode.textContent = 'Listo: la próxima vez te pedimos tus datos de nuevo.'; };
+}
+async function reclamar(d, boton) {
+  if (boton) { boton.disabled = true; boton.textContent = 'Sumando…'; }
+  try {
+    const r = await api('/cli/reclamar', { s: S, c: C, n: d.n, ap: d.ap, tel: d.tel, mk: !!d.mk });
+    guardar({ n: d.n, ap: d.ap, tel: d.tel });
+    listo(r, d);
+  } catch (e) {
+    if (boton) { boton.disabled = false; boton.textContent = 'Sumar mi compra'; $('er').textContent = e.message; }
+    else formulario(d, e.message);
+  }
+}
+function formulario(d, error) {
+  d = d || {};
+  cabecera(null, 'Tu compra' + (T.t ? ' de ' + money(T.t) : '') + ' se puede sumar a tu nombre', 'Dejanos tus datos una sola vez: la próxima solo escaneás el QR.');
+  $('m').innerHTML = '<form class="card" id="f" novalidate><div class="row"><div><label for="fn">Nombre</label><input type="text" id="fn" autocomplete="given-name" maxlength="40" value="' + esc(d.n || '') + '"></div>' +
+    '<div><label for="fa">Apellido</label><input type="text" id="fa" autocomplete="family-name" maxlength="40" value="' + esc(d.ap || '') + '"></div></div>' +
+    '<label for="ft">Teléfono (WhatsApp)</label><input type="tel" id="ft" autocomplete="tel" inputmode="tel" maxlength="20" placeholder="Ej: 381 555 1234" value="' + esc(d.tel || '') + '">' +
+    '<label class="ck"><input type="checkbox" id="fok"> <span>Acepto que ' + esc(T.tienda || 'el local') + ' guarde mis datos para sumar mis compras y avisarme de sus beneficios. <a href="./privacidad.html" target="_blank" rel="noopener">Privacidad</a></span></label>' +
+    '<label class="ck"><input type="checkbox" id="fmk"> <span>Quiero recibir promos (opcional)</span></label>' +
+    '<button class="go" id="fb" type="submit">Sumar mi compra</button><div class="er" id="er">' + esc(error || '') + '</div></form>' +
+    '<div class="k">No hace falta bajar ninguna app ni crear contraseña.</div>';
+  $('f').onsubmit = (e) => {
+    e.preventDefault();
+    const n = $('fn').value.trim(), ap = $('fa').value.trim(), tel = $('ft').value.trim();
+    if (n.length < 2) { $('er').textContent = 'Escribí tu nombre.'; return; }
+    if (tel.replace(/\D/g, '').length < 8) { $('er').textContent = 'Escribí tu teléfono con la característica (por ejemplo 381 555 1234).'; return; }
+    if (!$('fok').checked) { $('er').textContent = 'Para sumar tu compra tenés que aceptar que el local guarde tus datos.'; return; }
+    reclamar({ n, ap, tel, mk: $('fmk').checked }, $('fb'));
+  };
+}
+
+(async () => {
+  if (!S || !C) { cabecera({ tienda: 'Pekerón' }, '', ''); mensaje('Este link no está completo', 'Escaneá de nuevo el QR que te muestran en la caja.'); return; }
+  let t;
+  try { t = await api('/cli/rq?s=' + encodeURIComponent(S) + '&c=' + encodeURIComponent(C)); }
+  catch (e) { cabecera({ tienda: 'Pekerón' }, '', ''); mensaje('No pudimos abrir este QR', e.message); return; }
+  cabecera(t, '', '');
+  if (t.usado) { mensaje('Esta compra ya se sumó', (t.quien ? 'La sumó ' + t.quien + '. ' : '') + 'Cada compra se suma una sola vez.'); return; }
+  if (t.vencido) { mensaje('Este QR venció', 'Pedile uno nuevo al local en tu próxima compra.'); return; }
+  const d = guardado();
+  if (d && d.n && d.tel) { cabecera(t, '', ''); mensaje('Sumando tu compra…'); reclamar(d, null); return; }
+  formulario({});
+})();
+</script>
+</body>
+</html>

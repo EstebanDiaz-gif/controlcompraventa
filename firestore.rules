@@ -443,6 +443,14 @@ service cloud.firestore {
         }
       }
       // Ficha de cada cliente (por teléfono): la suma la app al cobrar un pedido. La lista completa la ve el administrador.
+      // QR para que el cliente sume su compra: lo crea la caja al cobrar; lo marca como usado el servidor (worker /cli/reclamar).
+      match /rq/{c} {
+        allow get: if isMember(sid);
+        allow create: if isMember(sid) && accessOk(sid)
+          && request.resource.data.keys().hasOnly(['t', 'it', 'at', 'ex', 'by'])
+          && request.resource.data.by == request.auth.uid;
+        allow delete: if isAdmin(sid);
+      }
       match /cg/{k} {
         allow get: if isMember(sid);
         allow list: if isAdmin(sid);
