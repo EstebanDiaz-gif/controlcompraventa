@@ -160,7 +160,7 @@ export function createAlmacen(X) {
   function listenTot() {
     if (!adm() || (un.tot && S.totM === S.month)) return;
     off('tot'); S.totM = S.month; S.tot = null;
-    un.tot = onSnapshot(ref('totales', S.month), (sn) => { S.tot = sn.exists() ? sn.data() : {}; if (X.tab() === 'res' || X.tab() === 'apd') redraw(); }, () => { S.tot = {}; });
+    un.tot = onSnapshot(ref('totales', S.month), (sn) => { S.tot = sn.exists() ? sn.data() : {}; const tb = X.tab(); if (tb === 'res' || tb === 'apd' || tb === 'ini' || (tb === 'caja' && X.pc && X.pc())) redraw(); }, () => { S.tot = {}; });
   }
   // ---------- Cierre de caja ----------
   // Una caja abierta por tienda (el cajón de la plata). stores/{sid}/cajas/{id}:
@@ -370,14 +370,20 @@ export function createAlmacen(X) {
   function drawCaja() {
     const box = $('s-caja');
     if (!X.canWrite()) { box.innerHTML = X.blockedCard(); return; }
-    listenHoy();
+    listenHoy(); if (X.pc && X.pc()) listenTot();
     if (!P().length) {
       box.innerHTML = '<div class="card"><div class="empty">' + (load() ? 'Todavía no cargaste productos. Empezá por el Stock.' : 'Todavía no hay productos cargados. Un administrador tiene que cargarlos.') + '</div>' + (load() ? '<button class="go" data-t="stk">Ir a Stock</button>' : '') + '</div>';
       return;
     }
+    // En la compu (diseño nuevo): productos y buscador a la izquierda, el ticket fijo a la derecha.
+    const pc = !!(X.pc && X.pc());
+    if ($('cjq') && box.dataset.pc !== String(pc)) box.innerHTML = '';
+    box.classList.toggle('pcpos', pc); box.dataset.pc = String(pc);
     if (!$('cjq')) {
-      box.innerHTML = '<div id="cjbar"></div><div id="cjcanal"></div><div class="card"><div style="display:flex;gap:8px;align-items:center"><input id="cjq" type="search" enterkeyhint="go" placeholder="Buscar o escanear" autocomplete="off" style="flex:1;min-width:0" value="' + esc(S.q) + '">' + scanButton('scancaja') + '</div>' +
-        '<div class="r1w"><button type="button" class="r1a l" data-r1="-1" aria-label="Ver categorías anteriores">‹</button><div id="cjcats" class="chips r1"></div><button type="button" class="r1a r" data-r1="1" aria-label="Ver más categorías">›</button></div><div id="cjres"></div></div><div id="cjcart"></div><div id="cjhoy"></div>';
+      const busca = '<div class="card"><div style="display:flex;gap:8px;align-items:center"><input id="cjq" type="search" enterkeyhint="go" placeholder="' + (pc ? 'Escaneá con la lectora o escribí el producto…' : 'Buscar o escanear') + '" autocomplete="off" style="flex:1;min-width:0" value="' + esc(S.q) + '">' + scanButton('scancaja') + '</div>' +
+        '<div class="r1w"><button type="button" class="r1a l" data-r1="-1" aria-label="Ver categorías anteriores">‹</button><div id="cjcats" class="chips r1"></div><button type="button" class="r1a r" data-r1="1" aria-label="Ver más categorías">›</button></div><div id="cjres"' + (pc ? ' class="pcg"' : '') + '></div></div>';
+      box.innerHTML = pc ? '<div class="pcl"><div id="cjbar"></div><div id="cjcanal"></div>' + busca + '<div id="cjhoy"></div></div><div id="cjcart"></div>'
+        : '<div id="cjbar"></div><div id="cjcanal"></div>' + busca + '<div id="cjcart"></div><div id="cjhoy"></div>';
       loadSan();
       const qi = $('cjq');
       qi.oninput = () => { S.q = qi.value; if (S.cat && S.q.trim()) { S.cat = ''; renderCats(); } renderRes(); };
@@ -400,6 +406,15 @@ export function createAlmacen(X) {
   function filaFin(e) {
     if (!e) return; const fin = e.scrollLeft + e.clientWidth >= e.scrollWidth - 4, ini = e.scrollLeft <= 4, w = e.parentNode;
     e.classList.toggle('fin', fin); if (w && w.classList.contains('r1w')) { w.classList.toggle('fin', fin); w.classList.toggle('ini', ini); }
+  }
+  // Atajos de la caja en la compu: F10 cobra, Esc limpia la búsqueda.
+  if (!window.__pckb) {
+    window.__pckb = 1;
+    document.addEventListener('keydown', (ev) => {
+      if (!(X.pc && X.pc()) || X.tab() !== 'caja' || !X.isAlm()) return;
+      if (ev.key === 'F10') { const b = document.querySelector('#cjcart [data-al="cobrar"]'); if (b) { ev.preventDefault(); b.click(); } }
+      else if (ev.key === 'Escape' && document.activeElement && document.activeElement.id === 'cjq' && S.q) { ev.preventDefault(); clearSearch(); }
+    });
   }
   if (!window.__r1) {
     window.__r1 = 1;
@@ -431,13 +446,22 @@ export function createAlmacen(X) {
     const e = $('cjres'); if (!e) return;
     const r = results();
     if (!r) {
-      const ps = combos(X.promos(), Date.now());
-      e.innerHTML = (ps.length ? '<div class="k" style="margin:12px 0 2px"><b>🔥 Promos</b></div>' + ps.map((p) => '<button class="pl" data-al="addpromo" data-id="' + esc(p.id) + '"><span><b>' + esc(p.titulo) + '</b>' + (p.items && p.items.length ? '<small>' + p.items.map((i) => (i.q > 1 ? i.q + '× ' : '') + esc(i.n)).join(' + ') + '</small>' : '') + '</span><b>' + money(p.precio) + '</b></button>').join('') : '') +
-        '';
+      const ps = combos(X.promos(), Date.now()), pc = X.pc && X.pc();
+      const pcl = (t) => pc ? '<div class="k pctt"><b>' + t + '</b></div>' : '<div class="k" style="margin:12px 0 2px"><b>' + t + '</b></div>';
+      e.innerHTML = (ps.length ? pcl('🔥 Promos') + ps.map((p) => '<button class="pl" data-al="addpromo" data-id="' + esc(p.id) + '"><span><b>' + esc(p.titulo) + '</b>' + (p.items && p.items.length ? '<small>' + p.items.map((i) => (i.q > 1 ? i.q + '× ' : '') + esc(i.n)).join(' + ') + '</small>' : '') + '</span><b>' + money(p.precio) + '</b></button>').join('') : '') +
+        (pc ? masVendidos(pcl) : '');
       return;
     }
     if (!r.length) { e.innerHTML = '<div class="empty">No encontré productos.</div>'; return; }
     e.innerHTML = r.map((p) => '<button class="pl" data-al="add" data-id="' + esc(p.id) + '"><span><b>' + esc(p.n) + '</b><small>' + (p.w ? 'por peso · ' : '') + (p.ns ? 'sin control de stock' : 'stock ' + fq(p.q, p.w)) + '</small></span><b>' + priceTxt(p) + '</b></button>').join('');
+  }
+  // Caja en la compu: los más vendidos del mes a mano, en cuadraditos (sin tener que buscarlos).
+  function masVendidos(tit) {
+    let pr = (S.tot || {}).pr;
+    if (!pr || !Object.keys(pr).length) { pr = {}; S.hoy.forEach((v) => (v.it || []).forEach((x) => { if (x.id) { const a = pr[x.id] || (pr[x.id] = { q: 0, v: 0 }); a.q += +x.q || 0; } })); }
+    const l = ranking(pr, P(), 'q').map((x) => prod(x.id)).filter((p) => p && !p.oculto).slice(0, 18);
+    if (!l.length) return '';
+    return tit('⭐ Lo que más se vende') + l.map((p) => '<button class="pl" data-al="add" data-id="' + esc(p.id) + '"><span><b>' + esc(p.n) + '</b><small>' + (p.w ? 'por peso · ' : '') + (p.ns ? 'sin control de stock' : 'stock ' + fq(p.q, p.w)) + '</small></span><b>' + priceTxt(p) + '</b></button>').join('');
   }
   function enterAdd() {
     const q = S.q.trim().toLowerCase(); if (!q) return;
@@ -599,6 +623,9 @@ export function createAlmacen(X) {
   const envCob = () => (S.env && S.env.cob) || 0;
   function renderCart() {
     const e = $('cjcart'); if (!e) return;
+    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
+      '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Escaneá un producto con la lectora o buscalo a la izquierda. El ticket se arma acá.</div>' +
+      '<div class="pckb"><span><kbd>Enter</kbd> agregar</span><span><kbd>F2</kbd> buscar</span><span><kbd>F10</kbd> cobrar</span><span><kbd>Esc</kbd> limpiar búsqueda</span></div></div>'; return; }
     if (!S.cart.length) { e.innerHTML = S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' +
       (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') + '</div>' : ''; return; }
     const EF = efectivo(), tot = cartTotals(EF.lines).tot + envCob();
@@ -1191,7 +1218,32 @@ export function createAlmacen(X) {
     if (own && all.some((p) => p.demo)) h += '<button class="x" data-al="demodel" style="font-size:13px;text-decoration:underline;margin:0 4px 10px;color:#b3261e">Borrar los productos de ejemplo</button>';
     if (S.stEst && !l.length && !S.stQ.trim()) h += '<div class="empty">No hay productos con costo estimado: todos tienen el costo que cargaste vos. El sistema solo estima el costo cuando cargás un producto con precio y sin costo (en Carga rápida o Sueltos).</div>';
     else if (!l.length) h += '<div class="empty">' + (all.length ? 'No hay productos en esta vista.' : (load() ? 'Cargá tu primer producto con "+ Producto".' : 'Todavía no hay productos cargados.')) + '</div>';
+    const pc = X.pc && X.pc();
+    if (pc && S.stSort && S.stSort.k !== 'n') {
+      const k = S.stSort.k, d = S.stSort.d, mgOf = (p) => (p.pn && p.c ? (p.pn - p.c) / p.pn : -1);
+      const val = (p) => k === 'cat' ? (p.cat || '') : k === 'p' ? (p.pn || 0) : k === 'c' ? (p.c || 0) : k === 'm' ? mgOf(p) : k === 'q' ? (p.ns ? 1e12 : p.q) : k === 'v' ? (p.ns ? 0 : Math.max(p.q, 0) * (p.c || 0)) : 0;
+      l.sort((a, b) => { const x = val(a), y = val(b); return (typeof x === 'string' ? x.localeCompare(y) : x - y) * d || a.n.localeCompare(b.n); });
+    } else if (pc && S.stSort && S.stSort.d < 0) l.reverse();
     const shown = l.slice(0, 300);
+    // En la compu: tabla con columnas que se ordenan con un clic.
+    if (pc && shown.length) {
+      const so = S.stSort || { k: 'n', d: 1 }, th = (k, t, r) => '<th' + (r ? ' class="r"' : '') + '><button type="button" data-al="ssort" data-v="' + k + '"' + (so.k === k ? ' class="on"' : '') + '>' + t + (so.k === k ? (so.d > 0 ? ' ↑' : ' ↓') : '') + '</button></th>';
+      h += '<div class="pctw"><table class="pct"><thead><tr>' + th('n', 'Producto') + th('cat', 'Categoría') + th('p', 'Precio', 1) + (adm() ? th('c', 'Costo', 1) + th('m', 'Margen', 1) : '') + th('q', 'Stock', 1) + (adm() ? th('v', 'Valor a costo', 1) : '') + '<th></th></tr></thead><tbody>';
+      shown.forEach((p) => {
+        const lw = isLow(p), mg = p.pn && p.c ? Math.round((p.pn - p.c) / p.pn * 100) : null;
+        h += '<tr><td><div class="pn">' + (p.img ? '<img src="' + p.img + '" alt="">' : '') + '<span><b>' + esc(p.n) + '</b><small>' + (p.s ? esc(p.s) : 'sin código') + (p.w ? ' · por peso' : '') + '</small></span></div></td>' +
+          '<td>' + (p.cat ? '<em class="tag">' + esc(p.cat) + '</em>' : '') + '</td><td class="r"><b>' + priceTxt(p) + '</b></td>' +
+          (adm() ? '<td class="r">' + (p.c ? money(p.c) : '—') + (p.ce ? '<span class="est">estimado</span>' : '') + '</td><td class="r">' + (mg != null ? mg + '%' : '—') + '</td>' : '') +
+          '<td class="r">' + (p.ns ? '<span class="k">sin control</span>' : '<span class="sq' + (p.q < 0 || lw ? ' neg' : '') + '">' + fq(p.q, p.w) + '</span>') + '</td>' +
+          (adm() ? '<td class="r">' + (p.ns || !p.c ? '—' : money(Math.max(p.q, 0) * p.c)) + '</td>' : '') +
+          '<td class="ac">' + (load() ? '<button type="button" data-al="editp" data-id="' + esc(p.id) + '">Editar</button><button type="button" data-al="ig" data-id="' + esc(p.id) + '" title="Publicar en Instagram">📸</button><button type="button" data-al="igwa" data-id="' + esc(p.id) + '" title="Publicar en el estado de WhatsApp">🟢</button>' +
+            (S.stNoCod ? '<button type="button" data-al="asigcod" data-id="' + esc(p.id) + '">Escanear código</button>' : '') : '') + '</td></tr>';
+      });
+      h += '</tbody></table></div>';
+      if (l.length > shown.length) h += '<div class="k" style="margin-top:8px">Mostrando 300 de ' + l.length + '. Buscá para encontrar el resto.</div>';
+      $('abody').innerHTML = h + '</div>';
+      return;
+    }
     shown.forEach((p) => {
       const lw = isLow(p), mg = p.pn && p.c ? Math.round((p.pn - p.c) / p.pn * 100) : null;
       h += '<div class="it"><div>' + (p.img ? '<img src="' + p.img + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;float:left;margin:0 10px 4px 0">' : '') + '<b>' + esc(p.n) + '</b>' + (p.s ? '<span class="sku">' + esc(p.s) + '</span>' : '') +
@@ -1742,8 +1794,28 @@ export function createAlmacen(X) {
     let vh = 0, uh = 0; S.hoy.forEach((v) => { vh += v.tot || 0; (v.it || []).forEach((x) => { if (!x.env) uh += x.w ? 1 : (+x.q || 0); }); });
     let deuda = 0, deudores = 0; S.cl.forEach((c) => { if (c.s > 0) { deuda += c.s; deudores++; } });
     const isLow = (p) => !p.ns && p.q <= (p.min || 0) && (p.min || p.q <= 0);
-    return { ganMes: (t.v || 0) - (t.c || 0) - X.gTotal(m) - (t.apcom || 0), ventasMes: t.v || 0, ventasPrev, ventasHoy: vh, nHoy: S.hoy.length, unidHoy: uh,
-      deudores, deuda, cajaEf: S.caja ? esperado(S.caja) : null, stockBajo: P().filter(isLow).length, venta: ['caja', 'Nueva venta'], stock: ['stk', 'Gestionar stock'], fiado: 'fia', resTab: adm() ? 'res' : '' };
+    return Object.assign({ ganMes: (t.v || 0) - (t.c || 0) - X.gTotal(m) - (t.apcom || 0), ventasMes: t.v || 0, ventasPrev, ventasHoy: vh, nHoy: S.hoy.length, unidHoy: uh,
+      deudores, deuda, cajaEf: S.caja ? esperado(S.caja) : null, stockBajo: P().filter(isLow).length, venta: ['caja', 'Nueva venta'], stock: ['stk', 'Gestionar stock'], fiado: 'fia', resTab: adm() ? 'res' : '' },
+    X.pc && X.pc() ? iniPc(t, vh, isLow) : {});
+  }
+  // Inicio en la compu: últimos 7 días, mercadería del mes, poco stock, lo más vendido y las últimas ventas de hoy.
+  function iniPc(t, vh, isLow) {
+    const hoy = X.today(), D = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'], [y, mo, da] = hoy.split('-').map(Number), m = hoy.slice(0, 7);
+    const semana = [];
+    for (let i = 6; i >= 0; i--) {
+      const f = new Date(Date.UTC(y, mo - 1, da - i)), k = f.toISOString().slice(0, 10), dd = k.slice(8, 10);
+      const src = k.slice(0, 7) === m ? (t.dias || {}) : ((totPrev && totPrev.dias) || {});
+      semana.push({ l: i === 0 ? 'Hoy' : D[f.getUTCDay()], v: i === 0 ? vh : Math.round(((src[dd] || {}).v) || 0), hoy: i === 0 });
+    }
+    const sk = t.sk || {};
+    let patri = null;
+    if (adm() && sk.i != null) { const fin = valorStock(), dM = Math.round(fin - sk.i); patri = { i: sk.i, fin, dM, pc: sk.i > 0 ? Math.round(dM / sk.i * 100) : null }; }
+    const bajos = P().filter(isLow).sort((a, b) => a.q - b.q).slice(0, 6).map((p) => ({ n: p.n, q: p.q <= 0 ? 'sin stock' : (p.q === 1 ? 'queda ' : 'quedan ') + fq(p.q, p.w), neg: true }));
+    const ag = {};
+    S.hoy.forEach((v) => (v.it || []).forEach((x) => { if (x.env) return; const k = x.id || x.n; const a = ag[k] || (ag[k] = { n: x.n, q: 0, w: x.w }); a.q += +x.q || 0; }));
+    const top = Object.values(ag).sort((a, b) => b.q - a.q).slice(0, 6).map((a) => ({ n: a.n, q: fq(a.q, a.w) + (a.w ? '' : ' u.') }));
+    const ultimas = S.hoy.slice(0, 6).map((v) => ({ n: (v.h || '') + ' · ' + (v.it || []).map((x) => x.n).slice(0, 2).join(', ') + ((v.it || []).length > 2 ? '…' : ''), q: money(v.tot || 0) }));
+    return { semana, patri, bajos, top, ultimas, stkTab: 'stk' };
   }
   // Para la pantalla de Inicio (gastronomía).
   function iniDatos() {
@@ -2499,6 +2571,7 @@ export function createAlmacen(X) {
     else if (a === 'delcli') { const c = cli(S.sel); if (c && confirm('¿Borrar a ' + c.n + '? Se conserva el historial de ventas.')) { deleteDoc(ref('clientes', c.id)).catch(failW); closeCli(); } }
     else if (a === 'scat') { S.stCat = el.dataset.v; S.stLow = false; S.stEst = false; renderStock(); }
     else if (a === 'slow') { S.stLow = !S.stLow; S.stCat = ''; S.stEst = false; renderStock(); }
+    else if (a === 'ssort') { const k = el.dataset.v, o = S.stSort || {}; S.stSort = { k, d: o.k === k ? -o.d : (k === 'n' || k === 'cat' ? 1 : -1) }; renderStock(); }
     else if (a === 'newp') { S.repo = null; prodForm(null); }
     else if (a === 'editp') prodForm(id);
     else if (a === 'ig') instaProd(id);

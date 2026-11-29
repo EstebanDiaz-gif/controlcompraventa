@@ -211,7 +211,7 @@ select option,select optgroup{background-color:var(--card);color:var(--ink)}
 <div id="banner"></div>
 <section id="lock" hidden></section>
 <div id="trbar" hidden></div>
-<div id="uiprom" hidden></div>
+<div id="pcprom" hidden></div><div id="uiprom" hidden></div>
 <div class="tabs" id="tabs"></div>
 <section id="s-add" hidden></section><section id="s-sell" hidden></section><section id="s-res" hidden></section>
 <section id="s-hist" hidden></section><section id="s-stk" hidden></section><section id="s-att" hidden></section><section id="s-svc" hidden></section><section id="s-gas" hidden></section><section id="s-team" hidden></section><section id="s-plat" hidden></section><section id="s-caja" hidden></section><section id="s-ini" hidden></section><section id="s-apd" hidden></section><section id="s-cli" hidden></section><section id="s-promo" hidden></section><section id="s-fia" hidden></section><section id="s-agd" hidden></section>
@@ -275,6 +275,7 @@ import {createInicio,createInicioCom} from './inicio.js';
 import {createClientes} from './clientes.js';
 import {abrirCanje} from './cupones.js';
 import {uiModo,uiAplicar,uiTabs,masBoton,abrirMas,elegirUI,uiGuardar,uiEligio} from './ui.js';
+import {pcOn,pcAncho,pcElegido,pcAplicar,pcCartel,pcGuardar,pcMenuExtra,pcAlCambiar} from './escritorio.js';
 import {abrirTiketera} from './ticket.js';
 
 var $=function(i){return document.getElementById(i)};
@@ -412,7 +413,7 @@ alm:{iniDatos:function(){return ALM.iniDatos()}},pd:{on:function(){return PD.on(
 catLink:function(){return catLink()},qrMesas:function(){var nm0=+(((PUB||{}).ped||{}).nm)||0,n=nm0||Math.round(+(prompt('¿Cuántas mesas tenés?','10')||0));if(n>0)PD.qrMesas(catLink(),n,SNAME,(PUB||{}).color||'')}});
 function iniDraw(){if(TAB!='ini'||lockState())return;if(uiGas())INI.draw();else INIC.draw()}
 var CLIE=createClientes({db:db,$:$,esc:esc,money:money,sid:function(){return SID},isAdm:function(){return ROLE=='admin'},pub:function(){return PUB},tienda:function(){return SNAME},catLink:function(){return catLink()},fail:function(e){fail(e)},wa:function(t){return waNorm(t)},user:function(){return U},pushFetch:function(p,b){return pushFetch(p,b)}});
-var INIC=createInicioCom({$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},esGas:function(){return uiGas()},datos:function(){return biz()=='almacen'?ALM.iniCom():iniLegacy()}});
+var INIC=createInicioCom({pc:function(){return pcOn()},$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},esGas:function(){return uiGas()},datos:function(){return biz()=='almacen'?ALM.iniCom():iniLegacy()}});
 // Inicio Nuevo para tiendas y servicios (motor de movimientos): las mismas cuentas que el Resumen, para hoy y el mes.
 function iniLegacy(){var hoy=today(),m=hoy.slice(0,7),dd=hoy.slice(8,10),y=+m.slice(0,4),mo=+m.slice(5,7),pm=mo==1?(y-1)+'-12':y+'-'+String(mo-1).padStart(2,'0'),ix=costIdx();
 var sell=0,cost=0,envc=0,vp=0,vh=0,nh=0,uh=0,sal={};
@@ -426,7 +427,7 @@ var srv=biz()=='servicios',low=null;try{low=stkRows().filter(function(g){return 
 return {ganMes:sell-cost+envc+(sv?sv.net:0)-gTotal(m),ventasMes:sell,ventasPrev:ROLE=='admin'?vp:null,ventasHoy:vh,nHoy:nh,unidHoy:uh,deudores:deudores,deuda:deuda,cajaEf:null,
 stockBajo:srv?null:low,stkTab:'stk',venta:srv?['att','Atender a un cliente']:['caja','Nueva venta'],stock:srv?(isAgBiz()?['agd','Ver la agenda']:null):['stk','Gestionar stock'],fiado:'fia',resTab:ROLE=='admin'?'res':''}}
 function pedSync(){var p=PUB||{};if(SID&&ROLE&&!SOP&&biz()=='almacen'&&p.enabled&&p.ped&&p.ped.on){PD.start(SID);funAbrir()}else PD.stop()}
-var ALM=createAlmacen({cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
+var ALM=createAlmacen({pc:function(){return pcOn()},cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
 fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},nm:function(){return nm()},
 readPhoto:function(f,cb){readPhoto(f,cb)},gTotal:function(m){return gTotal(m)},
 sid:function(){return SID},pub:function(){return PUB},role:function(){return ROLE},user:function(){return U},st:function(){return ST},sname:function(){return SNAME},tab:function(){return TAB},
@@ -821,7 +822,12 @@ var UIM='clasica',UIX=[];
 function uiGas(){return biz()=='almacen'&&gasNow()}
 function uiNow(){return uiModo({gas:uiGas(),creada:STCREADA})}
 function uiElegir(){elegirUI(UIM,esc,function(){TAB='';buildTabs();drawAcct();window.scrollTo(0,0)})}
-function uiProm(){var e=$('uiprom');if(!e)return;var v=UIM=='clasica'&&!uiGas()&&!SOP&&!uiEligio();e.hidden=!v;
+// Diseño para la compu: cartel grande para activarlo (se activa solo a los 7 días) y volver al anterior.
+function pcProm(){pcCartel($('pcprom'),pcRearmar)}
+function pcRearmar(){pcAplicar();['caja','stk','ini'].forEach(function(i){var e=$('s-'+i);if(e)e.innerHTML=''});buildTabs();drawHdr();drawAcct()}
+pcAlCambiar(function(){if(SID&&ROLE)pcRearmar()});
+document.addEventListener('keydown',function(e){if(e.key!='F2'||!pcOn()||!SID||!ROLE||!tabsFor().some(function(t){return t[0]=='caja'}))return;e.preventDefault();if(TAB!='caja')show('caja');setTimeout(function(){var q=$('cjq');if(q)q.focus()},60)});
+function uiProm(){var e=$('uiprom');if(!e)return;var v=UIM=='clasica'&&!uiGas()&&!SOP&&!uiEligio()&&!pcAncho();e.hidden=!v;
 e.innerHTML=v?'<div class="card" style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><span style="font-size:26px">✨</span><div style="flex:1;min-width:0"><b>Hay un diseño nuevo de la app</b><div class="k" style="margin-top:2px">Más ordenado, con Inicio y versión para la compu. Probalo: podés volver a este cuando quieras.</div></div></div><div style="display:flex;gap:8px;margin:-4px 0 14px"><button class="go" id="uiprv" style="margin:0;flex:1">Ver los diseños</button><button class="go alt" id="uipno" style="margin:0;width:auto;padding:0 16px">Ahora no</button></div>':'';
 if(v){$('uiprv').onclick=uiElegir;$('uipno').onclick=function(){uiGuardar('clasica');uiProm()}}}
 // Si una sección no se pudo dibujar, en vez de quedar en blanco muestra qué pasó y un botón para recargar.
@@ -829,14 +835,14 @@ function secErr(t,e){console.error('Sección '+t,e);var b=$('s-'+t);if(!b||b.inn
 b.innerHTML='<div class="card"><b>No se pudo mostrar esta sección</b><div class="k" style="margin-top:4px">Recargá la app. Si vuelve a pasar, mandale una captura a Pekeron App.</div><div class="k" style="margin-top:6px;font-size:12px;opacity:.7">'+esc(String(e&&e.message||e).slice(0,200))+'</div><button class="go" id="secrl">Recargar la app</button></div>';
 $('secrl').onclick=function(){location.reload()}}
 function buildTabs(){
-UIM=uiNow();uiAplicar(UIM);var nueva=UIM!='clasica'&&!SOP,conMas=true;
+UIM=uiNow();uiAplicar(UIM);pcAplicar();var PCN=pcOn()&&!SOP,nueva=(UIM!='clasica'||PCN)&&!SOP,conMas=true;
 var tabs=tabsFor(),mk={};
 // Barra de abajo para todos: 4 lugares + "Más" (con el resto y Apariencia). Con Inicio (la Nueva, o gastronomía siempre) quedan 3 secciones más.
 if(nueva&&!tabs.some(function(t){return t[0]=='ini'}))tabs=[['ini','Inicio']].concat(tabs);
 var conIni=tabs.some(function(t){return t[0]=='ini'});
 uiTabs(tabs.filter(function(t){return t[0]!='ini'}),uiGas()?'gas':biz(),conIni?3:4).forEach(function(t){mk[t[0]]=t[2]});
 UIX=tabs.filter(function(t){return t[0]!='ini'&&!mk[t[0]]});
-$('tabs').innerHTML=tabs.map(function(t){var tx=conMas&&t[0]!='ini'&&!mk[t[0]];return '<button data-t="'+t[0]+'"'+(tx?' class="tx"':'')+'>'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'}).join('')+(conMas?masBoton():'');AG.badge();uiProm();
+$('tabs').innerHTML=tabs.map(function(t){var tx=conMas&&t[0]!='ini'&&!mk[t[0]];return '<button data-t="'+t[0]+'"'+(tx?' class="tx"':'')+'>'+ICON[t[0]]+'<span>'+t[1]+'</span></button>'}).join('')+(conMas?masBoton():'')+(PCN?pcMenuExtra(esc,PK_LOGO,SNAME):'');AG.badge();uiProm();pcProm();
 var ok=TAB=='promo'&&ROLE=='admin'||tabs.some(function(t){return t[0]==TAB});show(ok?TAB:tabs[0][0])}
 
 /* ---------- cuenta pausada o vencida: se bloquean todas las pantallas ---------- */
@@ -983,11 +989,11 @@ var BRAND='<div class="brand"><img src="'+PK_LOGO+'" alt="Pekeron" style="width:
 function drawHdr(){
 var o=STORES.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id==SID?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'<option value="__new">＋ Crear tienda nueva</option><option value="__join">＋ Unirme con un código</option>'+(VEND?'<option value="__vend">🤝 Mi panel de vendedor</option>':'');
 var tmh=temaEfectivo(PUB,GLOB,Date.now());
-$('hdr').innerHTML='<div class="top">'+(tmh?BRAND.replace('<b>PEKERON</b>','<b>PEKERON<span class="tmf" style="font-size:20px">'+(tmh=='madre'?flor(22,'#FFD6AA','#FFD6AA',0):TEMAS[tmh].emoji)+'</span></b>'):BRAND)+'<span class="badge">'+(SOP?'soporte':ROLE=='admin'?'administrador':'empleado')+'</span></div><select id="hs" class="chip" aria-label="Tienda">'+o+'</select>';
+$('hdr').innerHTML='<div class="top">'+(tmh?BRAND.replace('<b>PEKERON</b>','<b>PEKERON<span class="tmf" style="font-size:20px">'+(tmh=='madre'?flor(22,'#FFD6AA','#FFD6AA',0):TEMAS[tmh].emoji)+'</span></b>'):BRAND)+'<span class="badge">'+(SOP?'soporte':ROLE=='admin'?'administrador':'empleado')+'</span></div><select id="hs" class="chip" aria-label="Tienda">'+o+'</select>'+(pcOn()&&tabsFor().some(function(t){return t[0]=='caja'})?'<button type="button" class="go pcnv" data-t="caja">Nueva venta <kbd>F2</kbd></button>':'');
 $('hs').onchange=function(){var v=this.value;if(v=='__new'){this.value=SID;newStore()}else if(v=='__join'){this.value=SID;joinStore()}else if(v=='__vend'){this.value=SID;openVend()}else if(v!=SID)openStore(v)}}
 function drawAcct(){var a=$('acct');if(!U){a.innerHTML='';return}
-a.innerHTML=esc(esEmp()?nm()+' · empleado':U.email)+(navigator.onLine?'':' · sin conexión')+' · <button class="x" id="out" style="font-size:13px;text-decoration:underline">Cerrar sesión</button>'+(SID?' · <button class="x" id="uiap" style="font-size:13px;text-decoration:underline">Apariencia</button>':'')+'<br><a href="./privacidad.html" target="_blank" rel="noopener" style="font-size:12.5px">Términos y privacidad</a> · <a href="https://wa.me/'+SOPORTE_WA+'?text='+encodeURIComponent('Hola, quiero pedir '+(esEmp()?'el borrado de mis datos':'la baja de mi cuenta y el borrado de mis datos')+' en Pekeron App. Mi '+(esEmp()?'nombre':'email')+': '+(esEmp()?nm():U.email)+(SNAME?' · Tienda: '+SNAME:''))+'" target="_blank" rel="noopener" style="font-size:12.5px">Pedir el borrado de mis datos</a>'+(INSTP?'<br><button class="x" id="instb" style="font-size:13px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:6px">⬇ Instalar la app en '+(/Android|iPhone|iPad/.test(navigator.userAgent)?'este celular':'esta computadora')+'</button>':'');
-$('out').onclick=function(){salir()};if($('uiap'))$('uiap').onclick=uiElegir;
+a.innerHTML=esc(esEmp()?nm()+' · empleado':U.email)+(navigator.onLine?'':' · sin conexión')+' · <button class="x" id="out" style="font-size:13px;text-decoration:underline">Cerrar sesión</button>'+(SID?' · <button class="x" id="uiap" style="font-size:13px;text-decoration:underline">Apariencia</button>':'')+(SID&&pcAncho()&&!pcElegido()?' · <button class="x" id="pcsi" style="font-size:13px;text-decoration:underline">Diseño para la compu</button>':'')+'<br><a href="./privacidad.html" target="_blank" rel="noopener" style="font-size:12.5px">Términos y privacidad</a> · <a href="https://wa.me/'+SOPORTE_WA+'?text='+encodeURIComponent('Hola, quiero pedir '+(esEmp()?'el borrado de mis datos':'la baja de mi cuenta y el borrado de mis datos')+' en Pekeron App. Mi '+(esEmp()?'nombre':'email')+': '+(esEmp()?nm():U.email)+(SNAME?' · Tienda: '+SNAME:''))+'" target="_blank" rel="noopener" style="font-size:12.5px">Pedir el borrado de mis datos</a>'+(INSTP?'<br><button class="x" id="instb" style="font-size:13px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:6px">⬇ Instalar la app en '+(/Android|iPhone|iPad/.test(navigator.userAgent)?'este celular':'esta computadora')+'</button>':'');
+$('out').onclick=function(){salir()};if($('uiap'))$('uiap').onclick=uiElegir;if($('pcsi'))$('pcsi').onclick=function(){pcGuardar(true);pcRearmar();window.scrollTo(0,0)};
 if($('instb'))$('instb').onclick=function(){if(!INSTP)return;INSTP.prompt();INSTP.userChoice.finally(function(){INSTP=null;drawAcct()})}}
 // Instalar como app (en la compu queda con su ventana propia y su ícono, como un programa).
 var INSTP=null;
@@ -2362,6 +2368,8 @@ callFn('ownerMigrateLegacy').then(function(r){alert('Listo. Tiendas inicializada
 
 /* ---------- clics ---------- */
 document.addEventListener('click',function(e){
+if(e.target.closest&&e.target.closest('[data-pcap]')){uiElegir();return}
+if(e.target.closest&&e.target.closest('[data-pcno]')){if(confirm('¿Volver al diseño anterior en esta compu? Lo podés volver a activar con el enlace «Diseño para la compu», abajo de todo.')){pcGuardar(false);pcRearmar()}return}
 if(e.target.closest&&e.target.closest('[data-uimas]')){abrirMas(UIX,ICON,esc,function(t){show(t);window.scrollTo(0,0)},uiElegir);return}
 // Pedidos (panel, hojas, cocina, mesas) maneja sus propios clics: sus data-pd/data-pa/data-t no son los de acá.
 // (composedPath y no closest: la hoja se redibuja al tocar y el botón ya no está en la página cuando llega acá)

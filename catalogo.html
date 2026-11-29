@@ -456,6 +456,8 @@ main,.sec,.tools,.cats,.info,.promos,#carta{position:relative;z-index:1}
 /* ficha de producto (pantalla completa en el celular) */
 .sheet.full{background:rgba(0,0,0,.45)}
 .sheet.full>div{padding:0;max-height:100vh;height:100%;border-radius:0;background:var(--card)}
+/* Compu: el pedido y las fichas se abren como panel a la derecha (se sigue viendo el catálogo); el botón del pedido va abajo a la derecha. */
+@media(min-width:1100px){.sheet:not(.full){justify-content:flex-end;align-items:stretch;background:rgba(0,0,0,.32)}.sheet:not(.full)>div{max-width:460px;max-height:100vh;height:100%;border-radius:26px 0 0 26px!important;padding:24px 24px 28px;box-shadow:-12px 0 40px rgba(0,0,0,.18);animation:shin .22s ease-out}@keyframes shin{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}body:not(.menu) .vpill{left:auto;right:28px;transform:none;bottom:28px}body:not(.menu) .vpill button{font-size:17px;padding:16px 24px;box-shadow:0 10px 30px rgba(0,0,0,.25)}}
 @media(min-width:760px){.sheet.full>div{height:auto;max-height:94vh;overflow:auto}}
 .pimg{position:relative;background:var(--soft);aspect-ratio:1/1;max-height:58vh;width:100%;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}
 .pimg img{width:100%;height:100%;object-fit:contain;transition:filter .25s}.pimg img.lo{filter:blur(1.5px)}

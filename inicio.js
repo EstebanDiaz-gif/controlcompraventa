@@ -46,7 +46,7 @@ export function createInicio(X) {
     return '<button type="button" class="inb" data-inx="' + k + '" style="background:' + bg + '">' + ic + '<span>' + esc(t) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</button>';
   }
   function draw() {
-    const box = X.$('s-ini'); if (!box) return;
+    const box = X.$('s-ini'); if (!box) return; box.classList.remove('pcd');
     if (!cssOk) { cssOk = true; const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); }
     const d = X.alm.iniDatos(), adm = X.isAdm(), r = X.pd.on() ? X.pd.resumen() : null;
     const nombre = String(X.nombre() || '').split(' ')[0];
@@ -141,8 +141,9 @@ export function createInicioCom(X) {
     if (!cssOk) { cssOk = true; const st = document.createElement('style'); st.textContent = CSS2; document.head.appendChild(st); }
     if (!wired) { wired = true; box.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-inc]'); if (!b || !X.$('s-ini').contains(b)) return; if (b.dataset.inc === 'cupon') { X.cupon(); return; } X.show(b.dataset.inc); window.scrollTo(0, 0); }); }
     if (X.esGas && X.esGas()) return;
-    const d = X.datos(), adm = X.isAdm();
-    let h = '';
+    const d = X.datos(), adm = X.isAdm(), pc = !!(X.pc && X.pc());
+    box.classList.toggle('pcd', pc);
+    let h = '<div class="ini-main">';
     if (adm) {
       const pct = d.ventasPrev > 0 ? Math.round((d.ventasMes - d.ventasPrev) / d.ventasPrev * 100) : null;
       h += '<div class="ini-h">' + I2.spark + '<small>' + I2.chart + 'Ganancia de este mes</small><b>' + money(d.ganMes) + '</b>' +
@@ -151,6 +152,8 @@ export function createInicioCom(X) {
     h += '<div class="ini-k"><div>' + I2.cart + '<small>' + (adm ? 'Ventas hoy' : 'Mis ventas hoy') + '</small><b>' + (adm ? money(d.ventasHoy) : String(d.nHoy)) + '</b></div>' +
       '<div>' + I2.box + '<small>Productos vendidos</small><b>' + fmt(d.unidHoy) + '</b></div>' +
       '<div>' + I2.people + '<small>Clientes con deuda</small><b>' + d.deudores + '</b></div></div>';
+    if (pc) h += semanaCard(d);
+    h += '</div><div class="ini-side">';
     const rows = [];
     if (adm && d.cajaEf !== null && d.cajaEf !== undefined) rows.push(['caja', '#16A34A', I2.cash, 'Caja actual', '<b>' + money(d.cajaEf) + '</b>']);
     if (d.fiado) rows.push([d.fiado, '#2563EB', I2.card, 'Deuda de clientes', '<b>' + money(d.deuda) + '</b>']);
@@ -159,9 +162,39 @@ export function createInicioCom(X) {
     if (X.cupOn && X.cupOn()) rows.push(['cupon', '#E11D48', I2.ticket, 'Canjear cupón de promo', '']);
     if (rows.length) h += '<div class="ini-t">Resumen rápido' + (adm && d.resTab ? '<button type="button" class="x" data-inc="' + d.resTab + '" style="font-size:14px;color:var(--sell);text-decoration:none;font-weight:800">Ver más ›</button>' : '') + '</div><div class="ini-r">' +
       rows.map((r) => '<button type="button" data-inc="' + r[0] + '"><i style="background:' + r[1] + '22;color:' + r[1] + '">' + r[2] + '</i>' + esc(r[3]) + r[4] + '</button>').join('') + '</div>';
-    h += '<div class="ini-b"><button type="button" class="b1" data-inc="' + d.venta[0] + '">' + I2.cart + esc(d.venta[1]) + '</button>' + (d.stock ? '<button type="button" class="b2" data-inc="' + d.stock[0] + '">' + I2.box + esc(d.stock[1]) + '</button>' : '') + '</div>';
+    if (pc && adm) h += patriCard(d);
+    h += '<div class="ini-b"><button type="button" class="b1" data-inc="' + d.venta[0] + '">' + I2.cart + esc(d.venta[1]) + '</button>' + (d.stock ? '<button type="button" class="b2" data-inc="' + d.stock[0] + '">' + I2.box + esc(d.stock[1]) + '</button>' : '') + '</div></div>';
+    if (pc) h += masCards(d);
     box.innerHTML = h;
   }
   const fmt = (n) => (Math.round((n || 0) * 100) / 100).toLocaleString('es-AR');
+  // ---------- Solo en la compu: tablero con más datos (los rubros que no los tienen, no los muestran) ----------
+  const corto = (n) => n >= 1e6 ? '$' + (Math.round(n / 1e5) / 10).toLocaleString('es-AR') + 'M' : n >= 1e3 ? '$' + Math.round(n / 1e3) + 'k' : money(n);
+  function semanaCard(d) {
+    const w = d.semana; if (!w || !w.length) return '';
+    const max = Math.max(1, ...w.map((x) => x.v)), tot = w.reduce((a, x) => a + x.v, 0);
+    return '<div class="ini-c pco"><h3>Ventas de los últimos 7 días<span style="font-size:14px;font-weight:700;color:var(--mut)">' + money(tot) + ' en total</span></h3>' +
+      '<div class="ini-w">' + w.map((x) => '<div' + (x.hoy ? ' class="hoy"' : '') + '><small>' + (x.v ? corto(x.v) : '') + '</small><i style="height:' + Math.max(3, Math.round(x.v / max * 140)) + 'px"></i></div>').join('') + '</div>' +
+      '<div class="ini-wd">' + w.map((x) => '<span>' + esc(x.l) + '</span>').join('') + '</div></div>';
+  }
+  function patriCard(d) {
+    const g = d.patri; if (!g) return '';
+    const sube = g.dM >= 0;
+    return '<div class="ini-c pco"><h3>¿Dónde está la ganancia?' + (d.resTab ? '<button type="button" data-inc="' + d.resTab + '">Ver detalle ›</button>' : '') + '</h3>' +
+      '<div class="ini-g2"><div><small>Mercadería al empezar el mes</small><b>' + money(g.i) + '</b></div><div><small>Mercadería hoy</small><b>' + money(g.fin) + '</b></div></div>' +
+      '<div class="ini-gx' + (sube ? '' : ' baja') + '">' + (sube ? 'Creció ' : 'Bajó ') + money(Math.abs(g.dM)) + (g.pc != null ? ' (' + (g.pc > 0 ? '+' : '') + g.pc + '%)' : '') +
+      '<small>' + (sube ? 'Esa parte de la ganancia está en las góndolas, no en la caja.' : 'Vendiste más mercadería de la que repusiste.') + '</small></div></div>';
+  }
+  function lista(t, l, vacio, link) {
+    return '<div class="ini-c"><h3>' + esc(t) + (link ? '<button type="button" data-inc="' + link[0] + '">' + esc(link[1]) + ' ›</button>' : '') + '</h3>' +
+      (l.length ? l.map((x) => '<div class="ln"><span>' + esc(x.n) + '</span><b' + (x.neg ? ' class="neg"' : '') + '>' + esc(x.q) + '</b></div>').join('') : '<div class="vac">' + esc(vacio) + '</div>') + '</div>';
+  }
+  function masCards(d) {
+    const c = [];
+    if (d.bajos) c.push(lista('Poco stock', d.bajos, 'Todo el stock está al día.', [d.stkTab || 'stk', 'Ver todo']));
+    if (d.top) c.push(lista('Lo más vendido hoy', d.top, 'Todavía no hay ventas hoy.'));
+    if (d.ultimas) c.push(lista('Últimas ventas', d.ultimas, 'Todavía no hay ventas hoy.', [d.venta[0], 'Ir a la caja']));
+    return c.length ? '<div class="ini-more pco">' + c.join('') + '</div>' : '';
+  }
   return { draw };
 }
