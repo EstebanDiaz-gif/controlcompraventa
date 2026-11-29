@@ -424,9 +424,23 @@ export function createAlmacen(X) {
       if (PC) setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) qi.focus({ preventScroll: true }); }, 50);
     }
     renderCats(); renderRes(); renderHoy(); renderCajaBar(); renderCanal(); renderPx();
+    altoPc(); requestAnimationFrame(altoPc);
     // Si el cajero está escribiendo (paga con, buscar cliente), no le borramos lo que escribe.
     const fa = document.activeElement;
     if (!(fa && fa.closest && fa.closest('#cjcart'))) renderCart();
+  }
+  // En la compu la caja ocupa justo lo que queda de la pantalla (debajo de la barra y de los avisos de arriba, que cambian).
+  function altoPc() {
+    const box = $('s-caja'); if (!box) return;
+    if (!box.classList.contains('pcpos')) { box.style.height = ''; return; }
+    if (box.hidden) return;
+    const top = box.getBoundingClientRect().top + window.scrollY;
+    box.style.height = Math.max(520, Math.round(window.innerHeight - top - 16)) + 'px';
+  }
+  if (!window.__altoPc) {
+    window.__altoPc = 1;
+    window.addEventListener('resize', altoPc);
+    try { const ro = new ResizeObserver(() => altoPc()); ['hdr', 'banner'].forEach((id) => { const e = document.getElementById(id); if (e) ro.observe(e); }); } catch (e) { /* navegadores viejos: queda el alto por CSS */ }
   }
   // Aviso al entrar: precios que cambió otra persona desde la última vez que este usuario vio la caja (en este equipo).
   const pxKey = () => 'pk_pxv_' + X.sid() + '_' + ((X.user() || {}).uid || '');

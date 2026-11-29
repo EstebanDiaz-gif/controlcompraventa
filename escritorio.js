@@ -161,7 +161,7 @@ const CSS = [
   P + ' #s-caja.pcpos .pcr .pcvac{padding:12px 10px 4px}' + P + ' #s-caja.pcpos .pcr .pcvac svg{width:34px;height:34px}',
   P + ' #s-caja.pcpos .pcr #cjcart [data-al="cobrar"]{position:sticky;bottom:0;z-index:1;box-shadow:0 -12px 14px var(--card)}',
   // Sin el pie de la cuenta (no hace bajar) y el aviso de pedidos al costado del ticket.
-  P + ' body:has(#s-caja.pcpos:not([hidden])) #acct{display:none}' + P + ' body:has(#s-caja.pcpos:not([hidden])) #pedfab{right:446px}',
+  P + ' body:has(#s-caja.pcpos:not([hidden])) #banner .tmb,' + P + ' body:has(#s-ini.pcg:not([hidden])) #banner .tmb{display:none}' + P + ' body:has(#s-caja.pcpos:not([hidden])) #acct{display:none}' + P + ' body:has(#s-caja.pcpos:not([hidden])) #pedfab{right:446px}',
   P + ' .pcvac{text-align:center;padding:28px 10px;color:var(--mut)}' + P + ' .pcvac svg{width:44px;height:44px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.6}',
   P + ' .pcvac b{display:block;color:var(--ink);font-size:18px;margin:8px 0 4px}',
   P + ' .pckb{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin:12px 4px 0}' + P + ' .pckb kbd{font:inherit;font-weight:800;color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:0 6px;background:var(--card)}',
