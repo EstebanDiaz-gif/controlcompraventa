@@ -1,6 +1,6 @@
 // Sorteo (semanal, mensual o de una sola vez): tarjeta en Clientes (configurar, sortear, fotos de ganadores) y números para las compras de la caja.
 // Los datos y las reglas del sorteo están en sorteo.js (los comparte con el servidor y el catálogo).
-import { doc, getDoc, getDocs, setDoc, onSnapshot, collection, query, where, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, getDoc, getDocs, setDoc, deleteDoc, onSnapshot, collection, query, where, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { cfgSorteo, semBase, semSiguiente, semAnterior, cuandoTxt, frecTxt, tituloSorteo, reglaTxt, basesPorDefecto, fmtNum, sortear, DIAS, numerosPara, bolillero, premioActual } from './sorteo.js';
 import { pintarVivo } from './sorteo-vivo.js';
 import { qrCanvas } from './qr.js';
@@ -52,11 +52,33 @@ export async function numerosCaja(db, sid, cfgRaw, tot, quien) {
 // X: db, $, esc, money, sid(), tienda(), isAdm(), fail(e), wa(tel), user()
 export function createSorteo(X) {
   const { esc } = X;
-  let cfg = null, unC = null, unS = null, unP = null, sidOn = '', semOn = '', semDoc = null, pendDoc = null, alCambiar = () => {};
+  let cfg = null, unC = null, unS = null, unP = null, unV = null, sidOn = '', semOn = '', semDoc = null, pendDoc = null, alCambiar = () => {};
+  // Pantalla vinculada: si el sorteo se maneja desde otro aparato (el celu), esta (la compu) lo muestra sola.
+  let controlando = false, visor = null, visorFotos = null, visorNo = '';
   function start(cb) {
     alCambiar = cb || alCambiar;
     const sid = X.sid(); if (unC && sidOn === sid) return; stop(); sidOn = sid; cfg = null;
     unC = onSnapshot(doc(X.db, 'stores', sid, 'public', 'sorteo'), (sn) => { cfg = cfgSorteo(sn.exists() ? sn.data() : {}); cfg._raw = sn.exists() ? sn.data() : {}; escucharSem(); alCambiar(); }, () => { cfg = cfgSorteo({}); alCambiar(); });
+    unV = onSnapshot(doc(X.db, 'stores', sid, 'public', 'vivo'), (sn) => verVivo(sn.exists() ? sn.data() : null), () => {});
+  }
+  function cerrarVisor() { if (!visor) return; clearInterval(visor._gira); visor.remove(); visor = null; try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* */ } }
+  // Se abre sola cuando otro aparato empieza a sortear y se va actualizando. Si la cerrás, no vuelve hasta el próximo sorteo.
+  // Al terminar queda el resultado en pantalla hasta que la cierres.
+  function verVivo(V) {
+    if (controlando) return;
+    if (!V || !V.at) { cerrarVisor(); return; }
+    if (V.fin) { if (visor) pintaVisor(V); return; }
+    if (Date.now() - V.at > 6 * 3600000) { cerrarVisor(); return; }
+    if (!visor && visorNo === V.sem) return;
+    if (!visor) {
+      visor = document.createElement('div'); document.body.appendChild(visor);
+      if (!visorFotos) getDoc(doc(X.db, 'stores', X.sid(), 'public', 'sorteo_fotos')).then((f) => { visorFotos = f.exists() ? f.data() : {}; pintaVisor(V); }).catch(() => { visorFotos = {}; });
+    }
+    pintaVisor(V);
+  }
+  function pintaVisor(V) {
+    if (!visor) return;
+    pintarVivo(visor, V, { fotos: visorFotos || {}, foto: cfg && cfg.foto, cerrar: () => { visorNo = V.sem; cerrarVisor(); } });
   }
   // Se escuchan el próximo sorteo y el anterior (por si quedó sin hacer: sus números esperan a que se sortee).
   const semAhora = () => (cfg && cfg.on ? semBase(cfg, Date.now()) : null);
@@ -68,7 +90,7 @@ export function createSorteo(X) {
     if (sem) unS = onSnapshot(doc(X.db, 'stores', X.sid(), 'sorteo', sem), (sn) => { semDoc = sn.exists() ? sn.data() : {}; alCambiar(); }, () => { semDoc = {}; });
     if (prev) unP = onSnapshot(doc(X.db, 'stores', X.sid(), 'sorteo', prev), (sn) => { pendDoc = sn.exists() ? sn.data() : null; alCambiar(); }, () => { pendDoc = null; });
   }
-  function stop() { if (unC) { unC(); unC = null; } if (unS) { unS(); unS = null; } if (unP) { unP(); unP = null; } semOn = ''; }
+  function stop() { if (unV) { unV(); unV = null; } cerrarVisor(); visorFotos = null; visorNo = ''; if (unC) { unC(); unC = null; } if (unS) { unS(); unS = null; } if (unP) { unP(); unP = null; } semOn = ''; }
   // Sorteo que quedó sin hacer (pasó la hora, tiene números y no tiene ganador).
   const pendiente = () => !!(pendDoc && (+pendDoc.c || 0) > 0 && !pendDoc.gan);
   // Para la caja: la config si hoy las compras dan números (activado y con un sorteo por delante).
@@ -245,11 +267,16 @@ export function createSorteo(X) {
     const sid = X.sid(), R = doc(X.db, 'stores', sid, 'sorteo', sem), VR = doc(X.db, 'stores', sid, 'public', 'vivo');
     const P = cfg.premios.length ? cfg.premios : [{ id: 'p0', n: cfg.premio || 'Premio' }], nP = P.length;
     const el = document.createElement('div'); document.body.appendChild(el);
+    controlando = true; cerrarVisor();
     let cerrado = false;
-    const cerrar = () => { cerrado = true; clearInterval(el._gira); clearTimeout(tm); el.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* */ } };
+    const cerrar = () => {
+      cerrado = true; controlando = false; clearInterval(el._gira); clearTimeout(tm); el.remove(); try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* */ }
+      // Si se abrió y se cerró sin sortear nada, se saca el aviso "en vivo" (el catálogo y la otra pantalla dejan de mostrarlo).
+      if (abierto && !res.length) deleteDoc(VR).catch(() => {});
+    };
     const msj = (h) => { el.className = 'sv'; el.innerHTML = '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100%;gap:16px;padding:24px;text-align:center"><div style="font-size:20px;font-weight:800;max-width:560px">' + h + '</div><button type="button" class="sv-btn" id="sx_x">Cerrar</button></div>'; el.querySelector('#sx_x').onclick = cerrar; };
     msj('Cargando los números…');
-    let nums = [], d = {}, fotos = {}, tm = null;
+    let nums = [], d = {}, fotos = {}, tm = null, abierto = false, res = [];
     try {
       const [sn, ds, fs] = await Promise.all([getDocs(query(collection(X.db, 'stores', sid, 'snum'), where('sem', '==', sem))), getDoc(R), getDoc(doc(X.db, 'stores', sid, 'public', 'sorteo_fotos')).catch(() => null)]);
       sn.forEach((x) => nums.push(x.data())); d = ds.exists() ? ds.data() : {}; fotos = fs && fs.exists() ? fs.data() : {};
@@ -257,7 +284,7 @@ export function createSorteo(X) {
     if (cerrado) return;
     nums.sort((a, b) => a.num - b.num);
     // Resultado guardado (si se cortó a la mitad, sigue donde quedó). Los sorteos viejos (un solo premio) solo tenían gan.
-    let res = Array.isArray(d.res) ? d.res.slice() : d.gan ? [{ p: nP - 1, num: d.gan, k: d.gk || '', n: d.gn || '', at: d.gat || 0, st: 'ok' }] : [];
+    res = Array.isArray(d.res) ? d.res.slice() : d.gan ? [{ p: nP - 1, num: d.gan, k: d.gk || '', n: d.gn || '', at: d.gat || 0, st: 'ok' }] : [];
     let aus = Array.isArray(d.aus) ? d.aus.slice() : [];
     const ultimo = () => res[res.length - 1];
     let estado = premioActual(res) >= nP ? 'fin' : ultimo() && ultimo().st === 'esp' ? 'salio' : ultimo() ? ultimo().st : 'listo';
@@ -341,6 +368,7 @@ export function createSorteo(X) {
     }
     if (!nums.length && !res.length) { msj('Todavía no hay números para este sorteo.<div style="font-size:15px;font-weight:500;color:#C9CFEA;margin-top:8px">Los clientes reciben números al escanear el QR cuando pagan (o con el QR del número gratis).</div>'); return; }
     if (estado !== 'fin') publicar();
+    abierto = true;
     pinta();
   }
   function clic(b) {
