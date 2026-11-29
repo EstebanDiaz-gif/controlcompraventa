@@ -224,6 +224,13 @@ export function createAlmacen(X) {
       e.innerHTML = '<div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px"><span><b>Caja cerrada</b><small style="display:block;color:var(--mut)">Abrila para controlar el efectivo del turno</small></span><button class="go" data-al="cjopen" style="width:auto;margin:0;padding:10px 16px;flex:none">Abrir caja</button></div>';
       return;
     }
+    if (X.pc && X.pc()) {
+      const ef = esperado(c);
+      e.innerHTML = '<div class="card pcbar"><div class="pcbr1"><span class="pcb1"><b>🟢 Caja abierta</b><small>desde las ' + hm(c.ab) + (c.d !== X.today() ? ' del ' + dmy(c.d) : '') + ' · ' + esc(c.bn || '') + '</small></span>' +
+        (veEsp() ? '<button type="button" class="pcb2" data-al="cjdet" title="Ver el detalle de la caja"><small>Efectivo en caja</small><b' + (ef < 0 ? ' style="color:#b3261e"' : '') + '>' + money(ef) + '</b></button>' : '') + '</div>' +
+        '<div class="pcbr2"><button class="go alt" data-al="cjmov">Sacar / poner</button><button class="go" data-al="cjclose">Cerrar caja</button></div></div>';
+      return;
+    }
     e.innerHTML = '<div class="card" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span><b>🟢 Caja abierta</b><small style="display:block;color:var(--mut)">desde las ' + hm(c.ab) + (c.d !== X.today() ? ' del ' + dmy(c.d) : '') + ' · ' + esc(c.bn || '') + '</small></span>' +
       (veEsp() ? '<span style="text-align:right"><small style="display:block;color:var(--mut)">Efectivo en caja</small><b style="font-size:20px' + (esperado(c) < 0 ? ';color:#b3261e' : '') + '">' + money(esperado(c)) + '</b>' + (esperado(c) < 0 ? '<small style="display:block;color:#b3261e;font-weight:700">Salió más de lo que entró</small>' : '') + '<button class="x" data-al="cjdet" style="display:block;margin-left:auto;font-size:13px;font-weight:700;text-decoration:underline;color:var(--ink)">Ver detalle</button></span>' : '<span style="text-align:right"><small style="display:block;color:var(--mut)">Ventas</small><b>' + (c.n || 0) + '</b></span>') + '</div>' +
       '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px"><button class="go alt" data-al="cjmov" style="margin:0">Sacar / poner</button><button class="go" data-al="cjclose" style="margin:0">Cerrar caja</button></div></div>';
@@ -405,9 +412,10 @@ export function createAlmacen(X) {
     if ($('cjq') && box.dataset.pc !== String(pc)) box.innerHTML = '';
     box.classList.toggle('pcpos', pc); box.dataset.pc = String(pc);
     if (!$('cjq')) {
-      const busca = '<div class="card"><div style="display:flex;gap:8px;align-items:center"><input id="cjq" type="search" enterkeyhint="go" placeholder="' + (pc ? 'Escaneá con la lectora o escribí el producto…' : 'Buscar o escanear') + '" autocomplete="off" style="flex:1;min-width:0" value="' + esc(S.q) + '">' + scanButton('scancaja') + '</div>' +
+      const busca = '<div class="card' + (pc ? ' pcbus' : '') + '"><div style="display:flex;gap:8px;align-items:center"><input id="cjq" type="search" enterkeyhint="go" placeholder="' + (pc ? 'Escaneá con la lectora o escribí el producto…' : 'Buscar o escanear') + '" autocomplete="off" style="flex:1;min-width:0" value="' + esc(S.q) + '">' + scanButton('scancaja') + '</div>' +
         '<div class="r1w"><button type="button" class="r1a l" data-r1="-1" aria-label="Ver categorías anteriores">‹</button><div id="cjcats" class="chips r1"></div><button type="button" class="r1a r" data-r1="1" aria-label="Ver más categorías">›</button></div><div id="cjres"' + (pc ? ' class="pcg"' : '') + '></div></div>';
-      box.innerHTML = pc ? '<div class="pcl"><div id="cjpx"></div><div id="cjbar"></div><div id="cjcanal"></div>' + busca + '<div id="cjhoy"></div></div><div id="cjcart"></div>'
+      // En la compu todo entra en una pantalla: los productos y las ventas de hoy se deslizan adentro de su panel.
+      box.innerHTML = pc ? '<div class="pcl"><div id="cjpx"></div><div id="cjcanal"></div>' + busca + '</div><div class="pcr"><div id="cjbar"></div><div id="cjcart"></div><div id="cjhoy"></div></div>'
         : '<div id="cjpx"></div><div id="cjbar"></div><div id="cjcanal"></div>' + busca + '<div id="cjcart"></div><div id="cjhoy"></div>';
       loadSan();
       const qi = $('cjq');
@@ -493,7 +501,13 @@ export function createAlmacen(X) {
       return;
     }
     if (!r.length) { e.innerHTML = '<div class="empty">No encontré productos.</div>'; return; }
-    e.innerHTML = r.map((p) => '<button class="pl" data-al="add" data-id="' + esc(p.id) + '"><span><b>' + esc(p.n) + '</b><small>' + (p.w ? 'por peso · ' : '') + (p.ns ? 'sin control de stock' : 'stock ' + fq(p.q, p.w)) + '</small>' + cambioHtml(p, true) + '</span><b>' + priceTxt(p) + '</b></button>').join('');
+    e.innerHTML = r.map(plHtml).join('');
+  }
+  // Un producto para tocar y sumarlo. En la compu: cuadradito con la foto (si tiene) y sin el "sin control de stock".
+  function plHtml(p) {
+    const pc = X.pc && X.pc(), st = p.ns ? (pc ? '' : 'sin control de stock') : 'stock ' + fq(p.q, p.w), sub = (p.w ? 'por peso' + (st ? ' · ' : '') : '') + st;
+    return '<button class="pl' + (pc && p.img ? ' cf' : '') + '" data-al="add" data-id="' + esc(p.id) + '">' + (pc && p.img ? '<img class="pim" alt="" loading="lazy" src="' + esc(p.img) + '">' : '') +
+      '<span><b>' + esc(p.n) + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + cambioHtml(p, true) + '</span><b>' + priceTxt(p) + '</b></button>';
   }
   // Caja en la compu: los más vendidos del mes a mano, en cuadraditos (sin tener que buscarlos).
   function masVendidos(tit) {
@@ -501,7 +515,7 @@ export function createAlmacen(X) {
     if (!pr || !Object.keys(pr).length) { pr = {}; S.hoy.forEach((v) => (v.it || []).forEach((x) => { if (x.id) { const a = pr[x.id] || (pr[x.id] = { q: 0, v: 0 }); a.q += +x.q || 0; } })); }
     const l = ranking(pr, P(), 'q').map((x) => prod(x.id)).filter((p) => p && !p.oculto).slice(0, 18);
     if (!l.length) return '';
-    return tit('⭐ Lo que más se vende') + l.map((p) => '<button class="pl" data-al="add" data-id="' + esc(p.id) + '"><span><b>' + esc(p.n) + '</b><small>' + (p.w ? 'por peso · ' : '') + (p.ns ? 'sin control de stock' : 'stock ' + fq(p.q, p.w)) + '</small>' + cambioHtml(p, true) + '</span><b>' + priceTxt(p) + '</b></button>').join('');
+    return tit('⭐ Lo que más se vende') + l.map(plHtml).join('');
   }
   function enterAdd() {
     const q = S.q.trim().toLowerCase(); if (!q) return;
@@ -731,9 +745,10 @@ export function createAlmacen(X) {
     const e = $('cjcart'); if (!e) return;
     // Empezó otra venta: el QR de la anterior se saca (si no lo escanearon, se avisa).
     if (!S.cart.length) S.envDec = null;
+    if (e.parentNode && e.parentNode.classList.contains('pcr')) e.parentNode.classList.toggle('lleno', S.cart.length > 0 || !!S.qrv);
     if (S.cart.length && S.qrv) { if (S.qrv.st === 'esp') aviso('⚠️ El cliente anterior no escaneó el QR'); S.qrv = null; off('qr'); }
     if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + lastSo() + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
-      '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Escaneá un producto con la lectora o buscalo a la izquierda. El ticket se arma acá.</div>' +
+      '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Tocá un producto o escanealo. El ticket se arma acá.</div>' +
       '<div class="pckb"><span><kbd>Enter</kbd> agregar</span><span><kbd>F2</kbd> buscar</span><span><kbd>F10</kbd> cobrar</span><span><kbd>Esc</kbd> limpiar búsqueda</span></div></div>'; return; }
     if (!S.cart.length) { e.innerHTML = qrHtml() + (S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' + lastSo() +
       (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') + '</div>' : ''); return; }
