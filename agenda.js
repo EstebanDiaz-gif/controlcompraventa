@@ -322,7 +322,7 @@ export function createAgenda(X) {
     h += '<label>Cada cuánto puede empezar un turno</label>' + sel('ag_paso', [[15, 'Cada 15 minutos'], [30, 'Cada 30 minutos'], [60, 'Cada 1 hora']], c.paso) +
       '<label>Anticipación mínima</label>' + sel('ag_ant', [[0, 'Sin mínimo'], [30, '30 minutos antes'], [60, '1 hora antes'], [120, '2 horas antes'], [240, '4 horas antes'], [1440, 'Un día antes']], c.ant) +
       '<label>Se puede reservar hasta</label>' + sel('ag_max', [[7, '1 semana adelante'], [14, '2 semanas adelante'], [30, '1 mes adelante'], [60, '2 meses adelante']], c.max) +
-      '<label>Quiénes atienden</label><div class="k" style="margin:0 0 6px">Cada uno tiene su propia agenda. Para sumar a alguien, invitalo en Equipo.</div>' +
+      '<label>Quiénes atienden</label><div class="k" style="margin:0 0 6px">Cada uno tiene su propia agenda. Para sumar a alguien, invitalo en Ajustes.</div>' +
       mem.map((m) => '<label class="row" style="align-items:center;gap:10px;margin:6px 0;font-weight:600;color:var(--ink)"><input class="ag-pro" data-id="' + esc(m.id) + '" type="checkbox" style="width:auto"' + (!c.pros || c.pros.indexOf(m.id) >= 0 ? ' checked' : '') + '> ' + esc(m.name || m.email || 'Sin nombre') + '</label>').join('') +
       '<label>Días cerrados (feriados, vacaciones)</label><div id="ag_cz"></div><div class="row" style="align-items:center"><input id="ag_czd" type="date" min="' + X.today() + '"><button class="ch" data-ag="czadd">Agregar</button></div>' +
       '<button class="go" data-ag="savecfg">Guardar</button></div>' +
@@ -348,7 +348,7 @@ export function createAgenda(X) {
     const ag = { on, paso: +$('ag_paso').value, ant: +$('ag_ant').value, max: +$('ag_max').value, h, cz: S.cz.slice(), pros: chk.length === all.length ? null : chk };
     setDoc(doc(db, 'stores', X.sid(), 'cfg', 'servicios'), { ag }, { merge: true }).then(() => {
       S.edit = false; S.cz = null; draw(); publishSoon();
-      if (on && X.pub() && !X.pub().enabled) alert('Guardado. Ojo: tu catálogo está desactivado. Activalo en Equipo para que tus clientes puedan reservar.');
+      if (on && X.pub() && !X.pub().enabled) alert('Guardado. Ojo: tu catálogo está desactivado. Activalo en Ajustes para que tus clientes puedan reservar.');
     }).catch(X.fail);
   }
 

@@ -82,7 +82,7 @@ export function createInicio(X) {
       h += tile('pedidos', '#D92D20', IC.ped, 'Pedidos', r.total ? r.total + ' activo' + (r.total === 1 ? '' : 's') : 'Sin pedidos ahora', r.nuevos || '');
       if (r.mesasOn) h += tile('mesas', '#15803D', IC.mesa, 'Mesas', r.mesas ? r.mesas + ' ocupada' + (r.mesas === 1 ? '' : 's') + (r.nm ? ' de ' + r.nm : '') : 'Todas libres');
       h += tile('cocina', '#C2410C', IC.coc, 'Cocina', r.cocina ? r.cocina + ' preparando' : 'Nada para preparar');
-    } else if (adm) h += tile('tab:team', '#475569', IC.ped, 'Pedidos online', 'Activalos en Equipo');
+    } else if (adm) h += tile('tab:team', '#475569', IC.ped, 'Pedidos online', 'Activalos en Ajustes');
     h += tile('tab:caja', '#6D28D9', IC.caja, 'Caja', d.caja ? 'Abierta' + (adm ? ' · ' + money(d.caja.ef) : '') : 'Cobrar y cerrar el día');
     if (r) h += tile('delivery', '#0E7490', IC.moto, 'Delivery', r.camino ? r.camino + ' en camino' : 'Envíos y cadetes');
     if (adm) h += '<button type="button" class="inb" data-inx="tab:apd"><span class="ic ap"><i style="background:#E6004C"></i><i style="background:#111"></i><i style="background:#FF5A1F"></i></span><span class="tx"><b>Apps de delivery</b><small>' +
@@ -95,7 +95,7 @@ export function createInicio(X) {
       (adm && r && r.mesasOn ? fila('qr', IC.qr, 'QR de las mesas') : '') +
       (X.cupOn && X.cupOn() ? fila('cupon', IC.qr, 'Canjear cupón') : '') +
       '<a href="' + esc(X.catLink()) + '" target="_blank" rel="noopener"><span class="mi">' + IC.ojo + '</span>Ver mi menú online' + IC.flecha + '</a>' +
-      (adm ? fila('tab:team', IC.equipo, 'Equipo y configuración') : '') + '</div></div>';
+      (adm ? fila('tab:team', IC.equipo, 'Ajustes') : '') + '</div></div>';
     box.innerHTML = h;
   }
   const fila = (k, ic, t) => '<button type="button" data-inx="' + k + '"><span class="mi">' + ic + '</span>' + esc(t) + IC.flecha + '</button>';

@@ -46,7 +46,7 @@ export function createAlmacen(X) {
   const un = {};
   const off = (k) => { if (un[k]) { un[k](); delete un[k]; } };
   const adm = () => X.role() === 'admin';
-  // Puede cargar productos: administrador o empleado con el permiso "cp" (lo activa el dueño en Equipo).
+  // Puede cargar productos: administrador o empleado con el permiso "cp" (lo activa el dueño en Ajustes).
   const load = () => adm() || !!(X.canLoad && X.canLoad());
   const P = () => X.st();
   const prod = (id) => P().find((p) => p.id === id) || null;
@@ -195,7 +195,7 @@ export function createAlmacen(X) {
   const hm = (ms) => { const d = new Date(ms || 0); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* nada */ } };
-  // ¿El empleado ve cuánto debería haber? (Equipo > Cierre de caja). El dueño siempre lo ve.
+  // ¿El empleado ve cuánto debería haber? (Ajustes > Ventas, caja y envíos). El dueño siempre lo ve.
   const veEsp = () => adm() || !(X.cs && X.cs() && X.cs().cjv === false);
   function ultimoCierre() {
     const m = X.today().slice(0, 7), d = new Date(+m.slice(0, 4), +m.slice(5) - 2, 1), m0 = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
@@ -2229,7 +2229,7 @@ export function createAlmacen(X) {
       b.onclick = () => {
         o.querySelectorAll('button').forEach((x) => { x.disabled = true; }); b.textContent = 'Cargando…';
         cargarDemo({ db, sid: X.sid(), sname: X.sname() || 'Mi negocio', tipo: b.dataset.dt, fotos: X.fotosDemo || null, avance: (t) => { b.textContent = t; } })
-          .then((n) => { o.remove(); publishSoon(); alert('Listo: se cargaron ' + n + ' productos de ejemplo. En unos segundos aparecen en el catálogo (Equipo → Catálogo → Copiar link).'); })
+          .then((n) => { o.remove(); publishSoon(); alert('Listo: se cargaron ' + n + ' productos de ejemplo. En unos segundos aparecen en el catálogo (Ajustes → Tu catálogo → Copiar).'); })
           .catch((e) => { o.remove(); failW(e); });
       };
     });

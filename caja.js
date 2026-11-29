@@ -41,7 +41,7 @@ export function createCaja(X) {
   }
 
   const enUso = () => X.on() && !!X.sid();
-  // ¿El empleado ve cuánto debería haber? (Equipo > Cierre de caja). El dueño siempre lo ve.
+  // ¿El empleado ve cuánto debería haber? (Ajustes > Ventas, caja y envíos). El dueño siempre lo ve.
   const veEsp = () => X.adm() || !(X.cs() && X.cs().cjv === false);
   // Último cierre (este mes o el anterior): cuánto quedó en la caja para el turno siguiente.
   function ultimoCierre() {
@@ -236,7 +236,7 @@ export function createCaja(X) {
   // Pestaña Caja (ropa, servicios): barra para abrir/cerrar, detalle de la caja abierta e historial del mes (admin).
   // det = true: solo el detalle (debajo del formulario de venta en ropa/productos), sin la barra.
   function vista(det) {
-    if (!enUso()) return det ? '' : '<div class="card"><div class="empty">El cierre de caja está desactivado. Se activa en Equipo.</div></div>';
+    if (!enUso()) return det ? '' : '<div class="card"><div class="empty">El cierre de caja está desactivado. Se activa en Ajustes.</div></div>';
     const c = S.caja, A = X.adm();
     let h = det ? '' : bar();
     if (c) {

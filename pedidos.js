@@ -610,7 +610,7 @@ export function createPedidos(X) {
       '<button type="button" data-m="pedidos">🛎️ Pedidos</button><button type="button" data-m="salir">Salir</button></div>' +
       '<div class="mlg">' + ['listo', 'nuevo', 'ok', 'servido', 'libre'].map((st) => '<span class="' + st + '"><i></i>' + MLAB[st] + ' <b>' + cuenta(st) + '</b></span>').join('') + '</div>' +
       (ver.length ? '<div class="mgr">' + ver.map((n) => { const d = mesaDe(n); return '<button type="button" class="mt ' + d.st + '" data-mesa="' + esc(n) + '"><b>' + esc(n) + '</b><span>' + MLAB[d.st] + '</span>' + (d.tot ? '<em>' + money(d.tot) + '</em>' : '') + (d.desde ? '<i>' + reloj(d.desde) + '</i>' : '') + '</button>'; }).join('') + '</div>'
-        : '<div class="kvac" style="color:#6B7280"><i>🍽️</i><b style="color:#111827">Sin mesas para mostrar</b>Cargá la cantidad de mesas en Equipo → Catálogo → Pedidos en la app.</div>');
+        : '<div class="kvac" style="color:#6B7280"><i>🍽️</i><b style="color:#111827">Sin mesas para mostrar</b>Cargá la cantidad de mesas en Ajustes → Mi catálogo → Pedidos en la app.</div>');
     const ab = document.getElementById('pedd'); if (ab && ab.dataset.mesa) mesaDlg(ab.dataset.mesa, true);
   }
   function mesaDlg(n, refresco) {

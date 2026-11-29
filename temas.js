@@ -1,5 +1,5 @@
 // Temas de temporada para la app y el catálogo.
-// La tienda activa uno en Equipo → Tema de temporada. Se guarda en stores/{sid}/public/info
+// La tienda activa uno en Ajustes → Tema de temporada. Se guarda en stores/{sid}/public/info
 // ({tema:'navidad', temaHasta: ms}) y se aplica a la app de todo el equipo y al catálogo.
 // Cada tema se apaga solo cuando termina su fecha (temaHasta).
 

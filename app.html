@@ -184,6 +184,17 @@ td small{color:var(--mut)}
 /* Las opciones de los desplegables en la compu (Windows) no toman el tema: les damos el fondo y el color de la tarjeta */
 select option,select optgroup{background-color:var(--card);color:var(--ink)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark}}:root[data-theme="dark"]{color-scheme:dark}
+</style><style id="eqcss">
+.eqhub .card,.eqgv>.card{margin-bottom:14px}
+.eqgl{display:grid;gap:10px}
+.eqg{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:20px;background:var(--card);color:var(--ink);padding:16px;font:inherit;text-align:left;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.07)}
+.eqg:hover{box-shadow:0 0 0 2px var(--sell)}
+.eqi{width:50px;height:50px;border-radius:15px;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:26px;flex:none}
+.eqt{flex:1;min-width:0}.eqt b{display:block;font-size:17px}.eqt small{display:block;color:var(--mut);font-size:13.5px;margin-top:3px;line-height:1.35}
+.eqf{font-size:28px;color:var(--mut);line-height:1}
+.eqcat{box-shadow:0 0 0 2px var(--sell)}
+.eqbar{display:flex;align-items:center;gap:12px;margin:0 0 14px}.eqbar button{border:0;background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:15px;border-radius:99px;padding:9px 16px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.1);flex:none}.eqbar b{font-size:19px}
+@media(min-width:1100px){[data-pc="1"] .eqhub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start;max-width:1180px}[data-pc="1"] .eqhub>.card{margin:0}[data-pc="1"] #s-team .eqgv,[data-pc="1"] #s-team .eqbar{max-width:860px}}
 </style></head><body><main>
 <div id="load" class="empty">Cargando…</div>
 <section id="auth" hidden><div class="splash"><div class="brand lg"><b>PEKERON</b><span><i></i>APP<i></i></span></div></div><div class="card"><h1 style="margin-top:0">Entrá a tu cuenta</h1>
@@ -338,7 +349,7 @@ add('📝','Sacar o poner plata, con motivo','Si sacás plata de la caja (un fle
 add('🔁',A?'Control entre turnos':'Abrir y cerrar la caja',A?'El que abre la caja cuenta la plata sin saber cuánto dejó el anterior. Si no coincide, te queda marcado con los dos nombres. Los cierres los podés corregir solo vos.':'Al abrir contás la plata que hay y al cerrar contás el efectivo: lo que contás es lo que recibe el próximo turno.');
 if(rop)add('📷','Escaneá el código de la caja','Con el botón de la cámara o con una pistola lectora en la compu. Cada talle puede tener su código: '+(A?'si escaneás uno nuevo, elegís de qué producto y talle es y queda guardado.':'si uno no está cargado, avisale al dueño.'));
 if(rop&&A)add('📅','Fiado en cuotas semanales','Lo fiado se divide solo en cuotas. En Fiado ves a quién le toca pagar esta semana y quién está atrasado.');
-if(A)add('🏬','Sucursales','Desde Equipo podés abrir sucursales, cada una con su stock y su caja. Los códigos de invitación ahora son de 4 letras y llevan a la sucursal donde los generes.');
+if(A)add('🏬','Sucursales','Desde Ajustes podés abrir sucursales, cada una con su stock y su caja. Los códigos de invitación ahora son de 4 letras y llevan a la sucursal donde los generes.');
 var o=document.createElement('div');o.id='novdlg';o.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:14px;overflow:auto';
 o.innerHTML='<div style="background:var(--card);color:var(--ink);border-radius:24px;padding:22px 20px;max-width:460px;width:100%;margin:auto"><div style="font-size:34px;line-height:1">🎉</div><b style="display:block;font-size:22px;margin-top:8px">Novedades en Pekeron</b><div class="k" style="margin-top:4px">Sumamos cosas nuevas para que tengas más control de tu negocio.</div><div class="nvl">'+it.join('')+'</div><button class="go" id="novok">¡Entendido!</button></div>';
 document.body.appendChild(o);
@@ -621,7 +632,7 @@ return false}
 document.addEventListener('click',function(e){susClick(e)});
 // Vuelta de Mercado Pago después de confirmar la suscripción (app.html?sussid=…)
 function susVuelta(){var q;try{q=new URLSearchParams(location.search)}catch(e){return}var sid=q.get('sussid');if(!sid)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
-var n=0,go=function(){if(SID!=sid||ROLE!='admin'){if(++n<30)setTimeout(go,500);return}show('team');
+var n=0,go=function(){if(SID!=sid||ROLE!='admin'){if(++n<30)setTimeout(go,500);return}abrirAjustes('neg');
 susFetch('/sus/sync').then(function(d){alert(d.st=='authorized'?'¡Listo! Quedó activo el débito automático. Mercado Pago te va a cobrar el plan cada mes.':'Recibimos tu suscripción. En cuanto Mercado Pago la confirme, aparece como activa en tu plan.')}).catch(function(){})};
 try{if(STORES.some(function(x){return x.id==sid})&&SID!=sid)openStore(sid)}catch(e){}setTimeout(go,800)}
 function payBtn(p,mon){var st='flex-basis:100%;margin-top:8px;padding:12px;border-radius:14px;text-align:center;text-decoration:none;font-weight:800;background:var(--btn);color:var(--btnink)';
@@ -710,13 +721,13 @@ Object.keys(adm).forEach(function(k){delete emp[k]});return {admins:Object.keys(
 var SUCCAT=null;
 function catDe(id,inf){return catBase()+(inf&&inf.slug?inf.slug:'catalogo.html?t='+id)}
 function sucCatLink(id){if(!SUCCAT||!SUCCAT[id])return 'buscando catálogo…';var c=SUCCAT[id];
-if(!c.on)return 'catálogo apagado'+(id==SID?' · se activa abajo en Catálogo':' · se activa en el Equipo de esa sucursal');
+if(!c.on)return 'catálogo apagado'+(id==SID?' · se activa en Ajustes → Mi catálogo':' · se activa en Ajustes de esa sucursal');
 return '<a href="'+esc(catDe(id,c))+'" target="_blank" rel="noopener" style="color:var(--sell);font-weight:700">Ver catálogo ↗</a>'}
 function cargarSucCat(fam){SUCCAT={_for:fam.join(',')};var mine=SUCCAT;
 fam.forEach(function(id){getDoc(doc(db,'stores',id,'public','info')).then(function(sn){var d=sn.exists()?sn.data():{};mine[id]={on:!!d.enabled,slug:d.slug||''}},function(){mine[id]={on:false}}).then(function(){var e=document.querySelector('.succ[data-sc="'+id+'"]');if(e)e.innerHTML=sucCatLink(id)})})}
 function sucCard(){if(ROLE!='admin')return '';var m=mainSid(),fam=familia(),L=(ACC&&ACC.limits)||{},max=L.sucursales,es=m!=SID;
 var nm0=function(id){var s=STORES.filter(function(x){return x.id==id})[0];return s?s.name:id};
-var h='<div class="card"><b>Sucursales</b><div class="k" style="margin:4px 0 0">Cada sucursal tiene su propio stock, caja, fiado y catálogo. Las personas del plan se suman entre todas las sucursales. Para invitar a alguien a una sucursal, entrá a esa sucursal desde el selector de arriba y generá el código acá en Equipo: el código lleva solo a esa sucursal.</div>';
+var h='<div class="card"><b>Sucursales</b><div class="k" style="margin:4px 0 0">Cada sucursal tiene su propio stock, caja, fiado y catálogo. Las personas del plan se suman entre todas las sucursales. Para invitar a alguien a una sucursal, entrá a esa sucursal desde el selector de arriba y generá el código acá en Ajustes: el código lleva solo a esa sucursal.</div>';
 if(!SUCCAT||SUCCAT._for!=fam.join(','))cargarSucCat(fam);
 h+='<div class="rows" style="margin:8px 0 0">'+fam.map(function(id,i){return '<div class="r2"><span>'+esc(nm0(id))+(i==0?'<small>principal</small>':'')+'<small class="succ" data-sc="'+esc(id)+'">'+sucCatLink(id)+'</small></span><b style="font-size:14px">'+(id==SID?'estás acá':'<button class="x" data-ost="'+esc(id)+'" style="font-size:14px;text-decoration:underline">Abrir</button>')+'</b></div>'}).join('')+'</div>';
 if(es)h+='<div class="k" style="margin-top:8px">Las sucursales nuevas se abren desde la tienda principal.</div>';
@@ -733,7 +744,7 @@ if(ACC)b.set(doc(db,'stores',bsid,'billing','access'),litBuild({trialStartMs:now
 var cfg={};['tipo','biz','rub','caja'].forEach(function(k){if(CS&&CS[k]!==undefined)cfg[k]=CS[k]});
 CREATING=bsid;
 b.commit().then(function(){return Object.keys(cfg).length?setDoc(doc(db,'stores',bsid,'cfg','servicios'),cfg,{merge:true}).catch(function(){}):null}).then(function(){CREATING=null;
-try{localStorage.setItem('cv_sid',bsid)}catch(e){}openStore(bsid);alert('Listo. Abriste la sucursal '+suc+'. Ahora estás adentro: cargá su stock y generá los códigos para sus empleados en Equipo.')}).catch(function(e){CREATING=null;fail(e)})}
+try{localStorage.setItem('cv_sid',bsid)}catch(e){}openStore(bsid);alert('Listo. Abriste la sucursal '+suc+'. Ahora estás adentro: cargá su stock y generá los códigos para sus empleados en Ajustes.')}).catch(function(e){CREATING=null;fail(e)})}
 function joinStore(){
 var c=(prompt('Pegá el código (o el mensaje completo) que te dieron:')||'').trim();if(!c)return;
 var vm=c.toUpperCase().match(/[A-Z0-9]{3,10}-[A-Z0-9]{6}/);if(vm&&VD.esInvitacion(vm[0])){vendClaim(vm[0]);return}
@@ -886,12 +897,12 @@ else if(d.state=='free_timed'&&IS_OWNER)h='<div class="bn">Acceso gratuito hasta
 else if(d.state=='free_forever')h='<div class="bn">Acceso gratuito.</div>'}
 var tm=temaEfectivo(PUB,GLOB,Date.now());
 if(tm&&ROLE){var T=TEMAS[tm],f=proxima(tm,Date.now());
-h='<div class="tmb" style="background:'+T.ban.g+';color:'+T.ban.ink+'">'+adornos(tm,.6,1)+'<div><b>'+T.emoji+' '+esc(T.nombre)+'</b>'+esc(fechaLarga(f))+' · '+cuentaRegresiva(Date.now(),f)+(ROLE=='admin'?'<small>'+(!temaActivo(PUB,Date.now())?'Tema general de Pekeron App. Lo podés cambiar o quitar en Equipo.':PUB&&PUB.enabled?'Tu catálogo también tiene el tema activado.':'El tema está activo en la app de tu equipo.')+'</small>':'')+'</div></div>'+h}
+h='<div class="tmb" style="background:'+T.ban.g+';color:'+T.ban.ink+'">'+adornos(tm,.6,1)+'<div><b>'+T.emoji+' '+esc(T.nombre)+'</b>'+esc(fechaLarga(f))+' · '+cuentaRegresiva(Date.now(),f)+(ROLE=='admin'?'<small>'+(!temaActivo(PUB,Date.now())?'Tema general de Pekeron App. Lo podés cambiar o quitar en Ajustes.':PUB&&PUB.enabled?'Tu catálogo también tiene el tema activado.':'El tema está activo en la app de tu equipo.')+'</small>':'')+'</div></div>'+h}
 if(IS_OWNER&&ROLE){if(!PLL.list&&!PLL.busy)setTimeout(function(){if(!PLL.list&&!PLL.busy)loadLite()},1500);var dl=dueList();
 if(dl.length)h+='<div class="bn warn" data-t="plat" style="cursor:pointer"><b>⏰ '+dl.length+' negocio'+(dl.length==1?'':'s')+' para cobrar:</b> '+dl.slice(0,3).map(function(r){return esc(r.x.name)+' ('+dueTxt(r)+')'}).join(' · ')+(dl.length>3?' y '+(dl.length-3)+' más':'')+' <u>Ver en Empresas</u></div>'}
 if(ROLE&&SID){h+=TR.banner();if(ROLE=='admin'&&mainSid()==SID){var fl=familia();if(fl.length>1)TR.publicarFam(fl.map(function(id){var x=STORES.filter(function(y){return y.id==id})[0];return {id:id,n:x?x.name:id}}))}}
 b.innerHTML=h;drawLock()}
-// Tema de temporada: colores de la app para todo el equipo (lo elige un administrador en Equipo).
+// Tema de temporada: colores de la app para todo el equipo (lo elige un administrador en Ajustes).
 function applyTema(){var tm=SID?temaEfectivo(PUB,GLOB,Date.now()):'',r=document.documentElement;
 if(tm)r.setAttribute('data-tema',tm);else r.removeAttribute('data-tema');
 var st=$('tmcss');if(!st){st=document.createElement('style');st.id='tmcss';document.head.appendChild(st)}st.textContent=tm?cssApp(tm):'';
@@ -944,7 +955,7 @@ function setTema(t){if(ROLE!='admin')return;
 var o=t?{tema:t,temaHasta:hasta(t,Date.now()),temaOff:deleteField()}:{tema:deleteField(),temaHasta:deleteField(),temaOff:true};
 setDoc(doc(db,'stores',SID,'public','info'),o,{merge:true}).catch(fail)}
 
-var ICON={ini:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',sell:'<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8zM9 8a3 3 0 016 0"/></svg>',res:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',hist:'<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',stk:'<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>',att:'<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4zM14 7l3 3"/></svg>',svc:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',gas:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></svg>',team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3-5.5 6.5-5.5s6 2 6.5 5.5M16 4.8a3.5 3.5 0 010 6.4M18 14.8c2 .6 3.3 2.4 3.5 5.2"/></svg>'};
+var ICON={ini:'<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',add:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',sell:'<svg viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8zM9 8a3 3 0 016 0"/></svg>',res:'<svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>',hist:'<svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg>',stk:'<svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10"/></svg>',att:'<svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4zM14 7l3 3"/></svg>',svc:'<svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>',gas:'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6"/></svg>',team:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'};
 ICON.caja='<svg viewBox="0 0 24 24"><rect x="3" y="9" width="18" height="11" rx="2"/><path d="M7 9V5h10v4M7 14h2M11 14h2M15 14h2M7 17h10"/></svg>';
 ICON.agd='<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M8 14h2M12 14h2M16 14h0M8 17h2M12 17h2"/></svg>';
 ICON.fia='<svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM9 10h6M9 14h6M9 18h3"/></svg>';
@@ -955,17 +966,17 @@ function commOf(uid){var c=CS&&CS.comm&&CS.comm[uid];return c!=null?+c:((CS&&+CS
 function payPct(m){var p=(CS&&CS.pay)||{};return +p[m]||0}
 var PAYN={ef:'Efectivo',tr:'Transferencia',tj:'Tarjeta'};
 function tabsFor(){var b=biz(),t;
-if(b=='almacen'&&gasNow())t=ROLE=='admin'?[['ini','Inicio'],['caja','Caja'],['stk','Stock'],['res','Resumen'],['fia','Fiado'],['cli','Clientes'],['gas','Gastos'],['team','Equipo']]:[['ini','Inicio'],['caja','Caja'],['stk','Stock'],['fia','Fiado']];
-else if(b=='almacen')t=ROLE=='admin'?[['caja','Caja'],['fia','Fiado'],['stk','Stock'],['res','Resumen'],['cli','Clientes'],['gas','Gastos'],['team','Equipo']]:[['caja','Caja'],['fia','Fiado'],['stk','Stock']];
+if(b=='almacen'&&gasNow())t=ROLE=='admin'?[['ini','Inicio'],['caja','Caja'],['stk','Stock'],['res','Resumen'],['fia','Fiado'],['cli','Clientes'],['gas','Gastos'],['team','Ajustes']]:[['ini','Inicio'],['caja','Caja'],['stk','Stock'],['fia','Fiado']];
+else if(b=='almacen')t=ROLE=='admin'?[['caja','Caja'],['fia','Fiado'],['stk','Stock'],['res','Resumen'],['cli','Clientes'],['gas','Gastos'],['team','Ajustes']]:[['caja','Caja'],['fia','Fiado'],['stk','Stock']];
 else if(ROLE=='admin'){
-if(b=='productos')t=[['caja',CJL()],['add','Cargar'],['res','Resumen'],['hist','Historial'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Equipo']];
-else if(b=='servicios')t=[['agd','Agenda'],['att','Atender'],['res','Resumen'],['add','Compras'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Equipo']];
-else t=[['agd','Agenda'],['att','Atender'],['caja',CJL()],['add','Cargar'],['res','Resumen'],['hist','Historial'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Equipo']]}
+if(b=='productos')t=[['caja',CJL()],['add','Cargar'],['res','Resumen'],['hist','Historial'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Ajustes']];
+else if(b=='servicios')t=[['agd','Agenda'],['att','Atender'],['res','Resumen'],['add','Compras'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Ajustes']];
+else t=[['agd','Agenda'],['att','Atender'],['caja',CJL()],['add','Cargar'],['res','Resumen'],['hist','Historial'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Ajustes']]}
 else t=b=='productos'?[['caja',CJL()],['fia','Fiado'],['stk','Stock']]:b=='servicios'?[['agd','Agenda'],['att','Atender'],['fia','Fiado'],['stk','Stock']]:[['agd','Agenda'],['att','Atender'],['caja',CJL()],['fia','Fiado'],['stk','Stock']];
 if(b=='servicios'&&!(CS&&CS.caja===false)){var ip=0;t.forEach(function(x,i){if(x[0]=='att')ip=i+1});t.splice(ip,0,['caja','Caja'])}
-if(SOP)t=[['stk','Stock'],['team','Equipo']];
+if(SOP)t=[['stk','Stock'],['team','Ajustes']];
 if(IS_OWNER)t.push(['plat','Empresas']);return t}
-function show(t){if(t=='promo'&&TAB!='promo')PREVTAB=TAB;TAB=t;paintTr();Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.uimas?UIX.some(function(x){return x[0]==t}):b.dataset.t==t)});
+function show(t){if(t=='promo'&&TAB!='promo')PREVTAB=TAB;if(t!='team')EQG='';TAB=t;paintTr();Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.uimas?UIX.some(function(x){return x[0]==t}):b.dataset.t==t)});
 ['add','sell','res','hist','stk','gas','team','plat','att','svc','caja','fia','promo','agd','ini','apd','cli'].forEach(function(i){$('s-'+i).hidden=i!=t});
 if(lockState()){drawLock();return}
 if(t=='ini'&&biz()!='almacen'){iniDraw();return}
@@ -1598,7 +1609,7 @@ baseDocs(b).forEach(function(d){name=d.n;sku=d.s;bt.set(doc(db,'stores',SID,'sto
 if(tot>0){
 var pur=M.filter(function(x){return x.t=='c'&&pk(x)==b}).sort(function(a,c){return a.d.localeCompare(c.d)||a.id-c.id});
 var pl=splitPlan(pur,needs,Date.now());
-if(pl.left>0){alert('No pude repartir esas unidades. Probá recalcular el stock en Equipo y reintentá.');return}
+if(pl.left>0){alert('No pude repartir esas unidades. Probá recalcular el stock en Ajustes y reintentá.');return}
 pl.ops.forEach(function(o){if(o.op=='set')bt.set(mref(o.mov.id),o.mov);else bt.delete(mref(o.id))});
 bt.set(sref(b),{q:increment(-tot)},{merge:true});
 needs.forEach(function(n){bt.set(sref(b+'|'+key(n.z)),{n:name,s:sku,z:n.z,q:increment(n.q),pm:pm,pn:pn,mm:mm,oh:oh,cat:cat,d:dsc,pa:pa,dt:dt,nx:XCH&&XPH?XPH.length:(fieldOf(b,'nx')||0)},{merge:true})})}
@@ -1790,6 +1801,14 @@ if(b.dataset.sopm){setDoc(doc(db,'stores',SID,'members',U.uid),{sop:true,name:'S
 if(confirm('¿Quitarle el acceso al soporte de Pekeron?'))deleteDoc(doc(db,'stores',SID,'members',b.dataset.sopq)).catch(fail)});
 // Feria Pekerón: ver feria.js
 function feriaCtx(){return {db:db,sid:SID,admin:ROLE=='admin'&&!SOP,pub:PUB,biz:biz(),fail:fail,redibujar:function(){if($('s-team'))drawTeam()}}}
+// Ajustes (antes "Equipo"): primero el link del catálogo y 4 grupos; tocás uno y ves solo lo suyo.
+var EQG='';
+var EQGR=[['cat','🛍️','Mi catálogo','Link, logo, WhatsApp, horario, portada, destacados, historias y medios de pago'],
+['ven','🧾','Ventas, caja y envíos','Promociones y combos, cierre de caja y envíos a domicilio'],
+['per','👥','Personas','Empleados y administradores, códigos para entrar'],
+['neg','🏪','Mi negocio y plan','Plan, tipo de negocio, sucursales, tema de temporada y avisos en este celu']];
+function abrirAjustes(g){EQG=g||'';show('team')}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-eqg]');if(!b||!$('s-team').contains(b))return;EQG=b.dataset.eqg;drawTeam();window.scrollTo(0,0)});
 function drawTeam(){
 var h=sopCard()+'<div class="card"><b>Personas de '+esc(SNAME)+'</b>';
 MEM.filter(function(m){return !m.sop}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'')}).forEach(function(m){
@@ -1802,8 +1821,14 @@ limpiarCodigos();var USO={};MEM.forEach(function(m){if(m.code)USO[m.code]=1});va
 if(INVa.length){h+='<div class="card"><b>Códigos activos</b>';
 INVa.forEach(function(v){var c=invCode(v);h+='<div class="it"><div><span class="code">'+esc(c)+'</span><small>'+(v.re?'para que vuelva a entrar '+esc(((MEM.filter(function(m){return m.id==v.re})[0])||{}).name||''):(v.role=='admin'?'administrador':'empleado'))+' · '+esc(SNAME)+(v.exp?' · vence el '+fdate(v.exp):'')+'</small></div><div><button class="x" style="font-size:14px;text-decoration:underline" data-cp="'+esc(c)+'">Copiar</button><button class="x" style="font-size:14px;text-decoration:underline" data-send-code="'+esc(c)+'">Enviar</button><button class="x" style="font-size:14px;text-decoration:underline" data-an="'+esc(v.id)+'">Anular</button></div></div>'});
 h+='<div class="k" style="margin-top:6px">Cada código es para una sola persona. El de <b>empleado</b> no vence: es con lo que entra siempre. El de <b>administrador</b> vence a los '+CODE_DIAS+' días y se borra cuando la persona entra.</div></div>'}
-h+=(ROLE=='admin'?pushCard():'')+planCardCollapsible()+catLinkCard()+estCard()+destCard()+configCard()+PRO.card()+histCard()+swCard()+temaCard()+bizCard()+cajaCfgCard()+RP.card(month)+sucCard()+famCard()+feriaCard(feriaCtx())+catCard()+pagosCard();
-if(biz()!='almacen')h+='<div class="card"><b>Reparar stock</b><div class="k" style="margin:4px 0 0">Si el stock que ven los empleados no coincide con el tuyo, esto lo recalcula con todo el historial.</div><button class="go alt" id="fix">Recalcular stock de empleados</button></div>';
+var G={per:h,
+cat:catLinkCard()+catCard()+configCard()+estCard()+destCard()+histCard()+swCard()+pagosCard()+feriaCard(feriaCtx()),
+ven:PRO.card()+cajaCfgCard()+RP.card(month)+(biz()!='almacen'?'<div class="card"><b>Reparar stock</b><div class="k" style="margin:4px 0 0">Si el stock que ven los empleados no coincide con el tuyo, esto lo recalcula con todo el historial.</div><button class="go alt" id="fix">Recalcular stock de empleados</button></div>':''),
+neg:(ROLE=='admin'?pushCard():'')+planCardCollapsible()+bizCard()+temaCard()+sucCard()+famCard()};
+var gs=EQGR.filter(function(g){return G[g[0]]});if(gs.length==1)EQG=gs[0][0];if(EQG&&!G[EQG])EQG='';
+if(EQG){var gg=EQGR.filter(function(g){return g[0]==EQG})[0];
+h=(gs.length>1?'<div class="eqbar"><button type="button" data-eqg="" aria-label="Volver a Ajustes">‹ Ajustes</button><b>'+gg[1]+' '+gg[2]+'</b></div>':'')+'<div class="eqgv">'+G[EQG]+'</div>'}
+else h='<div class="eqhub">'+(G.cat?catLinkCard(1):'')+'<div class="eqgl">'+gs.map(function(g){return '<button type="button" class="eqg" data-eqg="'+g[0]+'"><span class="eqi">'+g[1]+'</span><span class="eqt"><b>'+g[2]+'</b><small>'+g[3]+'</small></span><span class="eqf">›</span></button>'}).join('')+'</div></div>';
 $('s-team').innerHTML=h;feriaWire($('s-team'),feriaCtx);if($('bzc'))tipoWire($('bzc'));var STm=$('s-team');if(!STm._pgt){STm._pgt=1;STm.addEventListener('toggle',function(e){if(e.target.id=='pgc')PGOPEN=e.target.open;if(e.target.id=='estc')ESTOPEN=e.target.open;if(e.target.id=='bzc')BZOPEN=e.target.open},true);STm.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-est]');if(b)estGuardar(b.dataset.est)})}}
 function catBase(){return location.origin+location.pathname.replace(/[^\/]*$/,'')}
 function catLink(){var sl=PUB&&PUB.slug;return catBase()+(sl?sl:'catalogo.html?t='+SID)}
@@ -1950,7 +1975,7 @@ pgChk('pg_mpa','Mostrar "Pagar con Mercado Pago" en el catálogo',m.on!==false).
 function mpVuelta(){var q;try{q=new URLSearchParams(location.search)}catch(e){return}var r=q.get('mp'),sid=q.get('mpsid');if(!r||!sid)return;
 try{history.replaceState(null,'',location.pathname)}catch(e){}
 var go=function(){if(SID!=sid||ROLE!='admin'){setTimeout(go,500);return}
-if(r=='ok'){var pg=((PUB||{}).pagos)||{},mpa=pg.mpa||{};setDoc(doc(db,'stores',SID,'public','info'),{pagos:{mpa:{on:true,p:+mpa.p||0}}},{merge:true}).catch(function(){});MPST.d=null;PGOPEN=true;show('team');setTimeout(function(){var c=$('pgc');if(c)c.scrollIntoView({behavior:'smooth'})},400);alert('¡Listo! Tu Mercado Pago quedó conectado. Tus clientes ya pueden pagar desde el catálogo con el monto cargado.')}
+if(r=='ok'){var pg=((PUB||{}).pagos)||{},mpa=pg.mpa||{};setDoc(doc(db,'stores',SID,'public','info'),{pagos:{mpa:{on:true,p:+mpa.p||0}}},{merge:true}).catch(function(){});MPST.d=null;PGOPEN=true;abrirAjustes('cat');setTimeout(function(){var c=$('pgc');if(c)c.scrollIntoView({behavior:'smooth'})},400);alert('¡Listo! Tu Mercado Pago quedó conectado. Tus clientes ya pueden pagar desde el catálogo con el monto cargado.')}
 else alert(r=='no'?'No se conectó Mercado Pago (cancelaste el permiso).':'No se pudo conectar Mercado Pago. Probá de nuevo.')};
 try{if(STORES.some(function(x){return x.id==sid})&&SID!=sid)openStore(sid)}catch(e){}setTimeout(go,800)}
 function catAction(a,i){
@@ -2038,12 +2063,13 @@ var l=destGroups(),i=l.findIndex(function(g){return g.k==k}),j=dir=='up'?i-1:i+1
 var t=l[i];l[i]=l[j];l[j]=t;var b=writeBatch(db);
 l.forEach(function(g,n){g.ids.forEach(function(id){b.set(doc(db,'stores',SID,'stock',id),{dt:n+1},{merge:true});var x=ST.filter(function(s){return s.id==id})[0];if(x)x.dt=n+1})});
 b.commit().catch(fail);if(TAB=='team')drawTeam()}
-function catLinkCard(){
+function catLinkCard(hub){
 var link=catLink(),p=PUB||{};
-var h='<div class="card"><b style="display:flex;justify-content:space-between;align-items:center;gap:10px">📱 Catálogo<div style="display:flex;gap:6px"><button class="go alt" data-cat="copy" style="padding:8px 14px;font-size:14px">Copiar</button><button class="go alt" data-cat="open" style="padding:8px 14px;font-size:14px">Abrir</button></div></b>';
+var h='<div class="card'+(hub?' eqcat':'')+'"><b style="display:flex;justify-content:space-between;align-items:center;gap:10px">📱 Tu catálogo<div style="display:flex;gap:6px"><button class="go alt" data-cat="copy" style="padding:8px 14px;font-size:14px">Copiar</button><button class="go alt" data-cat="open" style="padding:8px 14px;font-size:14px">Abrir</button></div></b>';
 h+='<div class="k" style="margin:8px 0 0">Compartí este link con tus clientes para que vean tu catálogo.</div>';
 h+='<div style="margin-top:10px;word-break:break-all;padding:10px;background:var(--line);border-radius:10px;font-family:monospace;font-size:14px">'+esc(link)+'</div>';
 h+='<button class="go alt" data-cat="qr" style="margin-top:10px">🔳 QR para imprimir o compartir</button>';
+if(hub)h+=(p.enabled?'':'<div class="bn warn" style="margin:10px 0 0">Tu catálogo está apagado: tus clientes no lo pueden ver. Activalo en <b>Configurar mi catálogo</b>.</div>')+'<button class="go" data-eqg="cat" style="margin-top:10px">Configurar mi catálogo</button>';
 h+='</div>';
 return h}
 // ---- Horario de atención: días + horario por renglón (ej: lunes a sábado 9 a 13 y 17 a 21, domingos 10 a 13).
@@ -2442,7 +2468,7 @@ if(d.fia=='wa'){fiaEnviarWA(cli,mvs);return}
 return}
 if(d.tmoff!==undefined){if(ROLE=='admin')setDoc(doc(db,'stores',SID,'public','info'),{temaOff:d.tmoff=='1'?true:deleteField()},{merge:true}).catch(fail);return}
 if(d.gtema!==undefined){gTema(d.gtema);return}
-if(d.tmall){TMALL=true;drawTeam();var tc=$('tmcard');if(tc)tc.scrollIntoView({block:'start'});return}
+if(d.tmall){TMALL=true;EQG='neg';drawTeam();var tc=$('tmcard');if(tc)tc.scrollIntoView({block:'start'});return}
 if(d.bz){var bzE=$('bzc');if(!bzE||!bzE._tipo){alert('Elegí el tipo de negocio.');return}var bzo=tipoCfg(bzE._tipo,bzE.querySelector('#tgamb').checked);setDoc(doc(db,'stores',SID,'cfg','servicios'),bzo,{merge:true}).then(function(){alert('Guardado.')}).catch(fail);return}
 if(d.lt){litAction(d.lt,d.sid,d.f);return}
 if(d.ed){startEdit(d.ed);return}
