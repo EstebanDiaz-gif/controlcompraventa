@@ -32,7 +32,7 @@ async function leer(env, s, c) {
 async function semEnJuego(env, s, cfg) {
   let sem = semBase(cfg, Date.now()); if (!sem) return null;
   const d = await aGet(env, 'stores/' + s + '/sorteo/' + sem).catch(() => null);
-  if (d && d.gan) sem = semSiguiente(cfg, sem);
+  if (d && (d.gan || d.ini)) sem = semSiguiente(cfg, sem); // ya se sorteó (o se está sorteando)
   return sem;
 }
 // Da `n` números consecutivos (el contador se suma en el servidor de Firebase: dos clientes a la vez no reciben el mismo).
@@ -41,9 +41,9 @@ async function darNumeros(env, s, cfg, n, quien, src) {
   const c = await aIncr(env, 'stores/' + s + '/sorteo/' + sem, 'c', n, { sem });
   const nums = []; for (let i = c - n + 1; i <= c; i++) nums.push(i);
   await aCommit(env, nums.map((x) => ({ path: 'stores/' + s + '/snum/' + sem + '-' + x, obj: { sem, num: x, k: quien.k, n: quien.n, at, src } })));
-  return { sem, nums: nums.map(fmtNum), cuando: cuandoTxt(cfg, sem), premio: cfg.premio };
+  return { sem, nums: nums.map(fmtNum), cuando: cuandoTxt(cfg, sem), premio: cfg.premioTxt };
 }
-const sorteoPublico = (cfg) => { const sem = cfg.on ? semBase(cfg, Date.now()) : null; return sem ? { on: true, titulo: tituloSorteo(cfg), premio: cfg.premio, cuando: cuandoTxt(cfg, sem), regla: reglaTxt(cfg), gratis: cfg.gratis } : { on: false }; };
+const sorteoPublico = (cfg) => { const sem = cfg.on ? semBase(cfg, Date.now()) : null; return sem ? { on: true, titulo: tituloSorteo(cfg), premio: cfg.premioTxt, cuando: cuandoTxt(cfg, sem), regla: reglaTxt(cfg), gratis: cfg.gratis } : { on: false }; };
 function datosTienda(info, origen, s) {
   const logo = /^data:image\/(png|jpeg|gif|webp);base64,/.test(String(info.logo || '')) ? origen + '/mail/logo?s=' + encodeURIComponent(s) + '&v=' + String(info.logo).length : '';
   return { tienda: limpio(info.name || 'El local', 60), color: /^#[0-9a-fA-F]{6}$/.test(info.color || '') ? info.color : '#1D4ED8', logo };
@@ -115,12 +115,12 @@ export async function gratis(env, b, origen) {
   await aSet(env, G, { num: +r.nums[0], at: Date.now() });
   return Object.assign(datosTienda(info || {}, origen, s), { ok: true, n: n, sorteo: r });
 }
-// POST /cli/nums { s, t }  → los números de ese teléfono para el sorteo en juego (para mostrarlos en el catálogo).
+// POST /cli/nums { s, t, sem? }  → los números de ese teléfono para el sorteo en juego (o el de la fecha `sem`, para el vivo) (para mostrarlos en el catálogo).
 export async function misNumeros(env, b) {
   const s = (b && b.s) || '', k = telKey(b && b.t);
   if (!sidOk(s) || !k) fail('Datos no válidos.');
   const so = cfgSorteo(await aGet(env, 'stores/' + s + '/public/sorteo').catch(() => null)); if (!so.on) return { nums: [] };
-  const sem = await semEnJuego(env, s, so); if (!sem) return { nums: [] };
+  const sem = /^\d{4}-\d{2}-\d{2}$/.test(String(b && b.sem || '')) ? b.sem : await semEnJuego(env, s, so); if (!sem) return { nums: [] };
   const l = await aQuery(env, 'stores/' + s, 'snum', [['sem', sem], ['k', k]]);
   return { nums: l.map((x) => +x.x.num).sort((a, b) => a - b).map(fmtNum), cuando: cuandoTxt(so, sem) };
 }

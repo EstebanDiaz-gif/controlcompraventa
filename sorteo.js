@@ -1,6 +1,13 @@
 // Sorteo para clientes (sin dependencias: lo usan la app, el catálogo, la página del cliente y el servidor).
 // Config en stores/{sid}/public/sorteo = { on, premio, foto, frec, dia, dm, fecha, hora 'HH:MM', regla, monto, gratis, bases,
-//   gan: [{ sem, num, n, at, foto }] (los últimos ganadores, para mostrar) }
+//   premios: [{ id, n }] (del más chico al mayor: el último es el premio mayor; sus fotos en public/sorteo_fotos { id: foto }),
+//   pres (el ganador tiene que estar presente; si no está se vuelve a sortear), aus ('num' = se descarta ese número · 'todos' = todos sus números),
+//   rep (una persona puede ganar más de un premio),
+//   gan: [{ sem, num, n, at, foto, p }] (los últimos ganadores del premio mayor, para mostrar) }
+// El resultado de cada sorteo va en stores/{sid}/sorteo/{sem}.res = [{ p (premio), num, k, n, at, st }]
+//   st: 'esp' (salió, falta ver si está) · 'ok' (ganó) · 'aus' (no estaba) · 'anul' (se volvió a sortear); .aus = [teléfonos sin sus números]
+//   .ini (empezó el sorteo: los números nuevos ya van al siguiente) y al terminar .gan/.gk/.gn (el del premio mayor).
+// Lo que se ve en vivo (la tele, el catálogo, vivo.html): public/vivo.
 // Cada cuánto se sortea (frec):
 //   'sem' = todas las semanas, el día `dia` (0=domingo…6=sábado)
 //   'mes' = todos los meses, el día `dm` (1…28; 0 = el último día del mes)
@@ -16,8 +23,13 @@ export function cfgSorteo(x) {
   const regla = ['compra', 'min', 'cada'].indexOf(c.regla) >= 0 ? c.regla : 'compra';
   const frec = ['sem', 'mes', 'una'].indexOf(c.frec) >= 0 ? c.frec : 'sem';
   const fecha = /^\d{4}-\d{2}-\d{2}$/.test(c.fecha || '') ? c.fecha : '';
+  let premios = (Array.isArray(c.premios) ? c.premios : []).filter((x) => x && String(x.n || '').trim()).slice(0, 25)
+    .map((x, i) => ({ id: /^[A-Za-z0-9]{1,12}$/.test(String(x.id || '')) ? String(x.id) : 'p' + i, n: String(x.n).trim().slice(0, 120) }));
+  if (!premios.length && String(c.premio || '').trim()) premios = [{ id: 'p0', n: String(c.premio).trim().slice(0, 120) }];
+  const mayor = premios.length ? premios[premios.length - 1].n : '';
   return {
-    on: !!c.on, premio: String(c.premio || '').slice(0, 120), foto: typeof c.foto === 'string' ? c.foto : '',
+    on: !!c.on, premios, premio: mayor, premioTxt: premios.length > 1 ? premios.length + ' premios, el mayor: ' + mayor : mayor,
+    foto: typeof c.foto === 'string' ? c.foto : '', pres: !!c.pres, aus: c.aus === 'num' ? 'num' : 'todos', rep: c.rep !== false,
     frec: frec === 'una' && !fecha ? 'sem' : frec, dia: Number.isInteger(c.dia) && c.dia >= 0 && c.dia <= 6 ? c.dia : 6,
     dm: Number.isInteger(c.dm) && c.dm >= 0 && c.dm <= 28 ? c.dm : 0, fecha,
     hora: h, regla, monto: Math.max(0, Math.round(+c.monto || 0)), gratis: c.gratis !== false, bases: String(c.bases || '').slice(0, 3000),
@@ -94,12 +106,24 @@ export function reglaTxt(cfg) {
 }
 // Bases por defecto (el negocio las puede cambiar).
 export function basesPorDefecto(cfg, tienda) {
-  return tituloSorteo(cfg) + ' de ' + (tienda || 'el local') + '. Premio: ' + (cfg.premio || 'el que se informa en el local') + '.\n' +
+  const P = cfg.premios || [], varios = P.length > 1;
+  return tituloSorteo(cfg) + ' de ' + (tienda || 'el local') + '. ' + (varios ? 'Premios (se sortean en este orden, el último es el premio mayor): ' + P.map((x, i) => (i + 1) + ') ' + x.n).join('; ') : 'Premio: ' + (cfg.premio || 'el que se informa en el local')) + '.\n' +
     'Participación sin obligación de compra: además de los números por compra, cualquier persona puede pedir un número gratis por sorteo (uno por persona).\n' +
-    'Cuándo se sortea: ' + frecTxt(cfg).replace(/^./, (x) => x.toLowerCase()) + '. Se sortea al azar entre todos los números de ese sorteo y se puede ver en el local o en sus redes.\n' +
-    'Al ganador se le avisa por WhatsApp al teléfono que dejó; tiene 15 días para retirar el premio en el local presentando su DNI.\n' +
+    'Cuándo se sortea: ' + frecTxt(cfg).replace(/^./, (x) => x.toLowerCase()) + '. Se sortea al azar entre todos los números de ese sorteo y se puede ver en el local o en vivo desde el catálogo.\n' +
+    (cfg.pres ? 'El ganador tiene que estar presente en el local al momento del sorteo. Si no está, se descarta ' + (cfg.aus === 'num' ? 'ese número' : 'ese número y los demás números de esa persona (si llega más tarde, recupera los que no salieron)') + ' y se vuelve a sortear el mismo premio.\n'
+      : 'Al ganador se le avisa por WhatsApp al teléfono que dejó; tiene 15 días para retirar el premio en el local presentando su DNI.\n') +
+    (varios ? (cfg.rep ? 'Una misma persona puede ganar más de un premio.\n' : 'Cada persona puede ganar un solo premio.\n') : '') +
     'Los datos (nombre y teléfono) se usan solo para el sorteo y los beneficios del local.';
 }
+// Los números que siguen en el bolillero: sin los que ya salieron, sin los de quienes no estaban (si se descartan todos)
+// y, si una persona puede ganar un solo premio, sin los de quienes ya ganaron.
+export function bolillero(cfg, nums, res, aus) {
+  const salio = new Set(), fuera = new Set(cfg.aus === 'todos' ? aus || [] : []);
+  (res || []).forEach((r) => { salio.add(r.num); if (!cfg.rep && r.st === 'ok') fuera.add(r.k); });
+  return (nums || []).filter((x) => !salio.has(x.num) && !(x.k && fuera.has(x.k)));
+}
+// Premio que se sortea ahora (índice) = cuántos ya se entregaron. Si es igual a la cantidad de premios, terminó.
+export const premioActual = (res) => (res || []).filter((r) => r.st === 'ok').length;
 // Número al azar entre los que participan (crypto, para que sea justo).
 export function sortear(lista) {
   if (!lista || !lista.length) return null;

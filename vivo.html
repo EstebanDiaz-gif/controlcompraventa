@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sorteo en vivo</title>
+<meta name="theme-color" content="#0B1A4F">
+<link rel="icon" href="./icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<!-- Sorteo EN VIVO de un local: lo ven los clientes desde el catálogo y se pone en la tele del local (stores/{sid}/public/vivo).
+     Si el cliente sumó compras desde este celu, ve sus números y un aviso si sale uno. -->
+<style>
+html,body{margin:0;background:#0B1A4F;color:#FFF6E9;font-family:'Archivo',system-ui,sans-serif;min-height:100%}
+.esp{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 18px;text-align:center;box-sizing:border-box}
+.esp h1{font-size:clamp(26px,5vw,44px);margin:0;line-height:1.1}
+.esp p{margin:0;color:#C9CFEA;font-size:16px;max-width:560px}
+.esp .pk{font-size:13px;font-weight:800;letter-spacing:3px;color:#FFD6AA}
+.esp ol{text-align:left;margin:6px 0 0;padding-left:22px;color:#FFF6E9;font-size:16px;line-height:1.6}
+.esp img{width:150px;height:150px;border-radius:24px;object-fit:cover}
+.esp a{color:#FFD6AA;font-weight:800}
+</style>
+</head>
+<body>
+<div id="v" class="esp"><p>Un segundo…</p></div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, getDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { firebaseConfig } from './firebase-config.js';
+import { PAGOS_URL } from './pagos-config.js';
+import { pintarVivo } from './sorteo-vivo.js';
+import { cfgSorteo, semBase, cuandoTxt, tituloSorteo, frecTxt } from './sorteo.js';
+const db = getFirestore(initializeApp(firebaseConfig));
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const S = (new URLSearchParams(location.search).get('s') || '').replace(/[^A-Za-z0-9_-]/g, '');
+const el = document.getElementById('v');
+let info = {}, cfg = null, fotos = {}, V = null, mios = [], miosSem = '';
+let yo = null; try { yo = JSON.parse(localStorage.getItem('pk_cli_' + S) || 'null'); } catch (e) { /* */ }
+const catLink = () => './catalogo.html?t=' + encodeURIComponent(S);
+// Mientras se sortea o hasta 3 horas después de terminar, se muestra el vivo; si no, cuándo es el próximo.
+const enVivo = () => V && V.at && (V.fin ? Date.now() - V.at < 3 * 3600000 : Date.now() - V.at < 12 * 3600000);
+function esperando() {
+  el.className = 'esp';
+  if (!cfg || !cfg.on) { el.innerHTML = '<h1>' + esc(info.name || 'Sorteo') + '</h1><p>Ahora no hay un sorteo activo.</p><a href="' + catLink() + '">Ver el catálogo</a>'; return; }
+  const sem = semBase(cfg, Date.now()), P = cfg.premios;
+  el.innerHTML = '<div class="pk">🍀 ' + esc(tituloSorteo(cfg).toUpperCase()) + ' · ' + esc(info.name || '') + '</div>' +
+    (cfg.foto ? '<img alt="" src="' + esc(cfg.foto) + '">' : '') +
+    '<h1>' + esc(P.length > 1 ? P.length + ' premios' : cfg.premio) + '</h1>' +
+    (P.length > 1 ? '<ol>' + P.map((x, i) => '<li>' + esc(x.n) + (i === P.length - 1 ? ' 🏆' : '') + '</li>').join('') + '</ol>' : '') +
+    '<p>' + (sem ? 'El sorteo es <b>' + esc(cuandoTxt(cfg, sem)) + '</b>. Cuando empiece, lo vas a ver acá en vivo.' : 'Este sorteo ya terminó.') + '</p>' +
+    '<p style="font-size:14px">' + esc(frecTxt(cfg)) + '</p><a href="' + catLink() + '">Ver el catálogo</a>';
+}
+function misNumeros() {
+  if (!yo || !yo.tel || !PAGOS_URL || !V || miosSem === V.sem) return;
+  miosSem = V.sem;
+  fetch(PAGOS_URL + '/cli/nums', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: S, t: yo.tel, sem: V.sem }) })
+    .then((r) => r.json()).then((d) => { mios = (d && d.nums) || []; pinta(); }).catch(() => {});
+}
+function pinta() {
+  if (!enVivo()) { esperando(); return; }
+  el.className = '';
+  pintarVivo(el, V, { fotos, foto: cfg && cfg.foto, mios });
+  document.title = (V.fin ? 'Sorteo' : '🔴 En vivo') + ' · ' + (V.tienda || info.name || '');
+}
+(async () => {
+  if (!S) { el.innerHTML = '<h1>Este link no está completo</h1>'; return; }
+  try {
+    const [i, c, f] = await Promise.all([getDoc(doc(db, 'stores', S, 'public', 'info')), getDoc(doc(db, 'stores', S, 'public', 'sorteo')), getDoc(doc(db, 'stores', S, 'public', 'sorteo_fotos')).catch(() => null)]);
+    info = i.exists() ? i.data() : {}; cfg = c.exists() ? cfgSorteo(c.data()) : null; fotos = f && f.exists() ? f.data() : {};
+  } catch (e) { el.innerHTML = '<h1>No pudimos abrir el sorteo</h1><p>Revisá la conexión y probá de nuevo.</p>'; return; }
+  document.title = 'Sorteo · ' + (info.name || '');
+  onSnapshot(doc(db, 'stores', S, 'public', 'vivo'), (sn) => { V = sn.exists() ? sn.data() : null; misNumeros(); pinta(); }, () => esperando());
+  // Por si el sorteo termina y pasa el tiempo, o empieza otro.
+  setInterval(pinta, 60000);
+})();
+</script>
+</body>
+</html>
