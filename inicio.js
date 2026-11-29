@@ -139,7 +139,7 @@ export function createInicioCom(X) {
   function draw() {
     const box = X.$('s-ini'); if (!box) return;
     if (!cssOk) { cssOk = true; const st = document.createElement('style'); st.textContent = CSS2; document.head.appendChild(st); }
-    if (!wired) { wired = true; box.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-inc]'); if (!b || !X.$('s-ini').contains(b)) return; if (b.dataset.inc === 'cupon') { X.cupon(); return; } X.show(b.dataset.inc); window.scrollTo(0, 0); }); }
+    if (!wired) { wired = true; box.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-inc]'); if (!b || !X.$('s-ini').contains(b)) return; if (b.dataset.inc === 'cupon') { X.cupon(); return; } if (b.dataset.inc === 'stkpx') { if (X.verPx) X.verPx(); return; } X.show(b.dataset.inc); window.scrollTo(0, 0); }); }
     if (X.esGas && X.esGas()) return;
     const d = X.datos(), adm = X.isAdm(), pc = !!(X.pc && X.pc());
     box.classList.toggle('pcd', pc);
@@ -159,6 +159,7 @@ export function createInicioCom(X) {
     if (d.fiado) rows.push([d.fiado, '#2563EB', I2.card, 'Deuda de clientes', '<b>' + money(d.deuda) + '</b>']);
     if (d.stockBajo !== null && d.stockBajo !== undefined) rows.push([d.stkTab || 'stk', '#D97706', I2.alert, d.stockBajo ? 'Stock bajo (' + d.stockBajo + ')' : 'Stock al día', d.stockBajo ? '<em>!</em>' : '']);
     if (d.extra) rows.push([d.extra[0], '#7C3AED', I2.cal, d.extra[1], d.extra[2] ? '<b>' + esc(d.extra[2]) + '</b>' : '']);
+    if (d.pxN) rows.push(['stkpx', '#B45309', I2.alert, d.pxN === 1 ? '1 precio cambió esta semana' : d.pxN + ' precios cambiaron esta semana', '<b style="color:var(--sell)">Ver</b>']);
     if (X.cupOn && X.cupOn()) rows.push(['cupon', '#E11D48', I2.ticket, 'Canjear cupón de promo', '']);
     if (rows.length) h += '<div class="ini-t">Resumen rápido' + (adm && d.resTab ? '<button type="button" class="x" data-inc="' + d.resTab + '" style="font-size:14px;color:var(--sell);text-decoration:none;font-weight:800">Ver más ›</button>' : '') + '</div><div class="ini-r">' +
       rows.map((r) => '<button type="button" data-inc="' + r[0] + '"><i style="background:' + r[1] + '22;color:' + r[1] + '">' + r[2] + '</i>' + esc(r[3]) + r[4] + '</button>').join('') + '</div>';
