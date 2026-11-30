@@ -19,13 +19,12 @@ try{if(window.matchMedia('(display-mode: standalone)').matches||window.navigator
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Pekeron: controlá tu negocio desde el celular">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#1D3FAF">
+<meta name="theme-color" content="#1D3FAF"><meta name="color-scheme" content="light">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192-navidad.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--azul:#1D3FAF;--azul2:#152F86;--marino:#0E1B4D;--tinta:#25304F;--mut:#5C6684;--cielo:#EAF0FF;--hielo:#F5F8FF;--borde:#DCE4F7;--card:#fff;--bg:#fff;--sol:#FFC83D;--ok:#16A34A;--sombra:0 24px 60px -24px rgba(16,36,104,.28)}
-@media(prefers-color-scheme:dark){:root{--marino:#EEF2FF;--tinta:#D5DBEE;--mut:#9AA5C4;--cielo:#16224A;--hielo:#0E1632;--borde:#24305A;--card:#121B3B;--bg:#0A1128;--sombra:0 24px 60px -24px rgba(0,0,0,.6)}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--tinta);font-family:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
 h1,h2,h3{font-family:'Outfit',system-ui,sans-serif;color:var(--marino);margin:0;letter-spacing:-.02em}
@@ -35,7 +34,6 @@ img{max-width:100%;height:auto;display:block}a{color:inherit}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:99px;padding:15px 26px;font:inherit;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer;line-height:1.1}
 .btn.p{background:var(--azul);color:#fff;box-shadow:0 10px 24px -10px rgba(29,63,175,.7)}.btn.p:hover{background:var(--azul2)}
 .btn.o{background:transparent;color:var(--azul);box-shadow:inset 0 0 0 2px var(--azul)}
-@media(prefers-color-scheme:dark){.btn.o{color:#9DB4FF;box-shadow:inset 0 0 0 2px #4F6FE0}}
 .btn.s{padding:11px 20px;font-size:15px}
 .btn svg{width:18px;height:18px;flex:none}
 /* nav */
@@ -50,11 +48,9 @@ nav .wrap{display:flex;align-items:center;gap:28px;height:74px}
 .hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:44px;align-items:center}
 @media(min-width:1240px){.dev{margin-right:-50px}}
 .pin{display:inline-flex;align-items:center;gap:8px;background:var(--cielo);color:var(--azul);font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px}
-@media(prefers-color-scheme:dark){.pin{color:#9DB4FF}}
 .pin svg{width:16px;height:16px}
 .hero h1{font-size:clamp(42px,5.6vw,72px);line-height:.98;font-weight:800;margin:20px 0 22px}
 .hero h1 span{display:block;color:var(--azul)}
-@media(prefers-color-scheme:dark){.hero h1 span,h2 span{color:#8EA8FF}}
 .hero p.l{font-size:19px;max-width:30ch;margin:0 0 28px;color:var(--tinta)}
 .cta{display:flex;flex-wrap:wrap;gap:12px}
 .mini{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14.5px;color:var(--mut);font-weight:600}.mini span{display:inline-flex;align-items:center;gap:6px}.mini svg{width:16px;height:16px;color:var(--ok)}
@@ -80,7 +76,6 @@ h2 span{display:block;color:var(--azul)}
 .rb svg.ri{width:64px;height:64px;margin:0 auto 14px;color:var(--azul)}
 .rb h3{font-size:24px;font-weight:700}.rb p{margin:6px 0 0;color:var(--mut);font-size:16px}
 .rb details{margin-top:auto;padding-top:16px;text-align:left}.rb summary{cursor:pointer;font-weight:700;color:var(--azul);font-size:15px;list-style:none;text-align:center}.rb summary::-webkit-details-marker{display:none}
-@media(prefers-color-scheme:dark){.rb summary,.rb svg.ri,.tira svg{color:#8EA8FF}}
 .rb ul{margin:12px 0 0;padding:0;list-style:none;font-size:14.5px}.rb li{padding:6px 0 6px 26px;position:relative;border-top:1px solid var(--borde)}.rb li:before{content:'';position:absolute;left:4px;top:12px;width:12px;height:7px;border-left:2.5px solid var(--ok);border-bottom:2.5px solid var(--ok);transform:rotate(-45deg)}
 @media(max-width:980px){.rub{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.rub{grid-template-columns:1fr}}
@@ -150,7 +145,6 @@ footer{padding:44px 0 90px;text-align:center;color:var(--mut);font-size:15px}foo
 @media(prefers-reduced-motion:no-preference){.lap{animation:sube .9s cubic-bezier(.2,.8,.2,1) both}.cel{animation:sube .9s .25s cubic-bezier(.2,.8,.2,1) both}@keyframes sube{from{opacity:0;transform:translateY(28px)}}}
 @media(max-width:900px){.hg{grid-template-columns:1fr}.hero{padding-top:34px}.hero p.l{max-width:none}.dev{max-width:620px}}
 @media(max-width:640px){section{padding:62px 0}.llave,.band{border-radius:24px}}
-@media(prefers-color-scheme:dark){.hero h1 span,h2 span{color:#8EA8FF}.pin svg{color:#8EA8FF}}
 </style></head><body>
 
 <nav><div class="wrap"><a class="logo" href="#"><img id="lgimg" src="./icon-192.png" alt="">Pekeron</a>
