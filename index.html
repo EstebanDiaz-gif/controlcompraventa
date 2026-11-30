@@ -105,6 +105,7 @@ html,body{overflow-x:clip}
 .vid{margin:0;text-align:center}.vid video{display:block;width:100%;aspect-ratio:9/16;border-radius:24px;background:#0b1640;box-shadow:0 24px 48px -20px rgba(16,36,104,.5)}
 .vid figcaption{margin-top:10px;font-weight:800}.vid figcaption span{display:block;color:var(--mut);font-weight:400;font-size:14px}
 @media(max-width:640px){.vids{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding:6px 20px 14px;margin:0 -20px;-webkit-overflow-scrolling:touch}.vid{flex:0 0 72%;scroll-snap-align:center}}
+.pronto{max-width:640px;margin:26px auto 0;background:var(--card);border:1.5px dashed var(--g);border-radius:22px;padding:20px 22px;text-align:center}.pronto b{display:block;font-size:19px;margin:10px 0 4px}.pronto>span:last-child{color:var(--mut);font-size:15px}
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.chips span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:15px;font-weight:600}
 .wa{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:8px;background:#1FA855;color:#fff;font-weight:800;text-decoration:none;padding:13px 18px;border-radius:99px;box-shadow:0 10px 26px rgba(0,0,0,.28);font-size:16px}
 .wa svg{width:22px;height:22px;flex:0 0 22px}
@@ -141,9 +142,9 @@ html,body{overflow-x:clip}
 <section id="negocios"><div class="wrap">
 <h2>Una app para tu tipo de negocio</h2><p class="sub">Al crear tu tienda elegís qué hace tu negocio y la app se arma con las pantallas que necesitás.</p>
 <div class="biz">
-<div class="bz"><div class="e">👟</div><h3>Ropa y calzado</h3><p>Por mayor y por menor.</p><ul><li>Stock por talle y color</li><li>Escaneá el código de la caja y sale el talle justo</li><li>Fiado en cuotas semanales</li><li>Cierre de caja con efectivo, transferencia y tarjeta</li><li>Catálogo con talles disponibles</li></ul></div>
-<div class="bz"><div class="e">🛒</div><h3>Almacén, kiosco y drugstore</h3><p>Para el comercio de barrio que vende de todo.</p><ul><li>Caja rápida: buscás, tocás y cobrás</li><li>Venta suelta por kilo: fiambre, queso, yerba</li><li>Libreta de fiado con el saldo de cada cliente</li><li>Lector de código de barras</li><li>Aumentá precios por % en un toque</li><li>Cierre de caja: ves si falta o sobra</li></ul></div>
-<div class="bz"><div class="e">🍔</div><h3>Gastronomía</h3><p>Hamburgueserías, pizzerías, rotiserías y cafés.</p><ul><li>Menú online con pedidos por WhatsApp</li><li>Delivery y retiro, con cadetes</li><li>Pedidos por QR en las mesas</li><li>Pantalla de cocina y mozos desde su celular</li><li>Clientes registrados y club de sellos</li></ul></div>
+<div class="bz"><div class="e">👟</div><h3>Ropa y calzado</h3><p>Por mayor y por menor.</p><ul><li>Stock por talle y color</li><li>Escaneá el código de la caja y sale el talle justo</li><li>Fiado en cuotas semanales</li><li>Cierre de caja con efectivo, transferencia y tarjeta</li><li>Catálogo con talles disponibles</li><li>Tus clientes pagan online con Mercado Pago</li><li>Caja de mostrador en la compu, con lector</li></ul></div>
+<div class="bz"><div class="e">🛒</div><h3>Almacén, kiosco y drugstore</h3><p>Para el comercio de barrio que vende de todo.</p><ul><li>Caja rápida: buscás, tocás y cobrás</li><li>Venta suelta por kilo: fiambre, queso, yerba</li><li>Libreta de fiado con el saldo de cada cliente</li><li>Lector de código de barras</li><li>Aumentá precios por % en un toque</li><li>Cierre de caja: ves si falta o sobra</li><li>Ticket impreso o por WhatsApp</li><li>Envases retornables: sabés quién se llevó cada uno</li><li>“Armá tu sánguche” en el catálogo</li></ul></div>
+<div class="bz"><div class="e">🍔</div><h3>Gastronomía</h3><p>Hamburgueserías, pizzerías, rotiserías y cafés.</p><ul><li>Menú online con pedidos por WhatsApp</li><li>Delivery y retiro, con cadetes</li><li>Pedidos por QR en las mesas</li><li>Pantalla de cocina y mozos desde su celular</li><li>Clientes registrados y club de sellos</li><li>Ventas de PedidosYa, Uber Eats y Rappi con lo que te deben</li><li>Comanda impresa en la tiketera</li></ul></div>
 <div class="bz"><div class="e">💄</div><h3>Servicios</h3><p>Peluquerías, barberías, estéticas, uñas.</p><ul><li>Turnos online desde tu catálogo</li><li>Atenciones y precios por forma de pago</li><li>Comisión de cada empleada</li><li>Insumos que se descuentan solos</li><li>Cierre de caja del día</li></ul></div>
 </div></div></section>
 
@@ -182,9 +183,22 @@ html,body{overflow-x:clip}
 <div class="note" style="margin-top:18px;text-align:center"><b>Un consejo que vale para cualquier negocio:</b> cerrá la caja todos los días, aunque sea con poco movimiento. Una diferencia chica que se repite cada día es la que más plata se lleva a fin de mes.</div>
 </div></section>
 
+<section id="clientes" style="background:var(--soft);padding:46px 0"><div class="wrap">
+<span class="pill" style="display:table;margin:0 auto 10px">Nuevo</span>
+<h2>Que te vuelvan a comprar</h2><p class="sub">Vender una vez es fácil. Lo difícil es que vuelvan. Estas herramientas trabajan solas mientras atendés (en almacenes, kioscos y gastronomía).</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
+<div class="f"><div class="ic">📲</div><b>Tu lista de clientes, sola</b><span>Al pagar, el cliente escanea un QR con su celu y deja su nombre y teléfono. Ves quién compra más, cada cuánto viene y quién dejó de venir.</span></div>
+<div class="f"><div class="ic">🍀</div><b>Sorteos que se arman solos</b><span>Cada compra le da un número. Elegís si sorteás cada semana, cada mes o una sola vez, y el que no compra también puede pedir su número gratis.</span></div>
+<div class="f"><div class="ic">🔴</div><b>Sorteo en vivo</b><span>Varios premios, del más chico a la moto. Se ve en grande en la tele del local y en el celu de tus clientes. Si el ganador no está, se vuelve a sortear.</span></div>
+<div class="f"><div class="ic">💬</div><b>Ticket por WhatsApp</b><span>Después de cobrar, la compra le llega al cliente con el nombre de tu local y el link de tu catálogo para que te pida la próxima.</span></div>
+<div class="f"><div class="ic">🎟️</div><b>Club de sellos</b><span>Cada compra suma un sello. Cuando completa la tarjeta se lleva su premio, y vos ves cuánto le falta a cada uno.</span></div>
+<div class="f"><div class="ic">✉️</div><b>Promos por email con cupón</b><span>Mandás una promo a tus clientes con un cupón QR que se canjea en el local. Sin pagar publicidad.</span></div>
+</div></div></section>
+
 <section id="funciones" style="padding-top:10px"><div class="wrap">
 <h2>Y además</h2><p class="sub">Todo en la misma app, sin planillas ni cuadernos.</p>
-<div class="chips"><span>🛒 Compras a proveedores</span><span>🧾 Gastos del local</span><span>👥 Empleados con código, sin email</span><span>🔐 Solo vos ves costos y ganancias</span><span>📶 Funciona sin internet</span><span>🏬 Varias sucursales</span><span>🛵 Envíos y repartidores</span><span>📄 Informes en PDF</span></div>
+<div class="chips"><span>🛒 Compras a proveedores</span><span>🧾 Gastos del local</span><span>👥 Empleados con código, sin email</span><span>🔐 Solo vos ves costos y ganancias</span><span>📶 Funciona sin internet</span><span>🏬 Varias sucursales</span><span>🛵 Envíos y repartidores</span><span>📄 Informes en PDF</span><span>💻 Versión para la compu</span><span>🌗 Modo claro u oscuro</span><span>🧾 Tiketera de 58 y 80 mm</span><span>💳 Cobro online con Mercado Pago</span><span>🏷️ Aviso de precios que cambiaron</span><span>📊 Dónde está tu ganancia</span><span>🕒 Horarios por día en el catálogo</span></div>
+<div class="pronto"><span class="pill">Muy pronto</span><b>Publicá en los grandes marketplaces con un botón</b><span>Desde tu stock, con las fotos, los talles y el precio que ya cargaste. Sin volver a escribir nada.</span></div>
 </div></section>
 
 <section><div class="wrap"><h2>Empezás en 3 pasos</h2><p class="sub">En unos minutos ya estás cargando tu primera venta.</p>
