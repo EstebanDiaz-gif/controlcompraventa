@@ -40,10 +40,10 @@ export function createML(X) {
   function card() {
     if (!X.isAdm()) return '';
     const d = ESTSID === X.sid() ? EST : null;
-    if (!d) { estado().then(() => { const c = document.getElementById('mlc'); if (c) c.outerHTML = card(); }, () => { const c = document.getElementById('mlc'); if (c) c.innerHTML = '<b>🟡 MercadoLibre</b><div class="k" style="margin-top:4px">No pude ver la conexión. Revisá internet y volvé a entrar.</div>'; }); }
+    // En pausa hasta que MercadoLibre apruebe la aplicación de Pekeron: sin los secretos en el servidor (listo=false) no se muestra nada.
+    if (!d) { estado().then(() => { const c = document.getElementById('mlc'); if (c) c.outerHTML = card(); }, () => {}); return '<div id="mlc" hidden></div>'; }
+    if (!d.listo) return '<div id="mlc" hidden></div>';
     let h = '<div class="card" id="mlc"><b style="display:flex;align-items:center;gap:8px"><span style="width:26px;height:26px;border-radius:8px;background:#FFE600;display:inline-flex;align-items:center;justify-content:center">🤝</span>MercadoLibre</b>';
-    if (!d) return h + '<div class="k" style="margin-top:6px">Cargando…</div></div>';
-    if (!d.listo) return h + '<div class="k" style="margin-top:6px">Muy pronto vas a poder publicar tus productos en MercadoLibre con un botón, desde tu stock.</div></div>';
     if (!d.on) return h + '<div class="k" style="margin:6px 0 0">Conectá tu cuenta de MercadoLibre y publicá tus productos desde tu stock con un botón: se arma la publicación con el nombre, las fotos, el precio y los talles que ya cargaste.</div><button class="go" data-ml="conectar" style="margin-top:12px;background:#FFE600;color:#2D3277">Conectar MercadoLibre</button></div>';
     const n = Object.keys(d.pubs || {}).length;
     return h + '<div class="bn ok" style="margin:10px 0 0">Conectada como <b>' + esc(d.nick || 'tu cuenta') + '</b>' + (n ? ' · ' + n + (n === 1 ? ' producto publicado' : ' productos publicados') : '') + '</div>' +
