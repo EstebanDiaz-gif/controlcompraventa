@@ -22,210 +22,297 @@ try{if(window.matchMedia('(display-mode: standalone)').matches||window.navigator
 <meta name="theme-color" content="#1D3FAF">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon-192-navidad.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--g:#1D3FAF;--g2:#152A7A;--ink:#102468;--mut:#5b6862;--bg:#FFF6E9;--card:#fff;--line:#dfe7e2;--soft:#E8F0FF}
-@media(prefers-color-scheme:dark){:root{--ink:#eaf2ee;--mut:#9db0a7;--bg:#0f1512;--card:#17201b;--line:#25312a;--soft:#1a2847}}
-*{box-sizing:border-box}[hidden]{display:none!important}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:17px;line-height:1.5}
-a{color:inherit}.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;justify-content:space-between;height:62px}
-.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.02em;text-decoration:none}
-.logo img{width:34px;height:34px;border-radius:9px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:14px 22px;border-radius:14px;border:0;font:inherit;font-weight:800;text-decoration:none;cursor:pointer}
-.btn.p{background:var(--g);color:#fff}.btn.p:hover{background:var(--g2)}
-.btn.o{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
-.btn.s{padding:10px 16px;font-size:15px}
-.hero{padding:44px 0 30px;display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
-@media(max-width:820px){.hero{grid-template-columns:1fr;text-align:center}.hero .cta{justify-content:center}}
-.pill{display:inline-block;background:var(--soft);color:var(--g);font-weight:800;font-size:14px;padding:6px 12px;border-radius:99px}
-@media(prefers-color-scheme:dark){.pill{color:#5B8FFF}}
-h1{font-size:clamp(32px,5.4vw,52px);line-height:1.08;letter-spacing:-.02em;margin:14px 0}
-.lead{color:var(--mut);font-size:19px;max-width:520px}
-@media(max-width:820px){.lead{margin:0 auto}}
-.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
-.note{color:var(--mut);font-size:14px;margin-top:12px}
-.phone{width:260px;margin:0 auto;background:#111;border-radius:36px;padding:10px;box-shadow:0 30px 60px rgba(0,0,0,.25)}
-.scr{background:var(--bg);border-radius:28px;overflow:hidden;padding:14px;min-height:430px}
-.scr .hd{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:10px}
-.scr .tabs{display:flex;gap:6px;margin-bottom:12px}.scr .tabs i{font-style:normal;font-size:11px;font-weight:700;padding:5px 9px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
-.scr .tabs i.on{background:var(--g);color:#fff;border-color:var(--g)}
-.mc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
-.mc>b{font-size:13px;color:var(--mut)}.mc div{font-size:24px;font-weight:800}
-.mc .mr{font-size:13px;font-weight:400}
-.mr{display:flex;justify-content:space-between;font-size:13px;padding:7px 0;border-bottom:1px solid var(--line)}.mr:last-child{border:0}
-section{padding:46px 0}
-h2{font-size:clamp(26px,4vw,36px);letter-spacing:-.01em;margin:0 0 8px;text-align:center}
-.sub{text-align:center;color:var(--mut);max-width:620px;margin:0 auto 28px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
-.f{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px}
-.biz{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.bz{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:22px}
-.bz .e{font-size:34px}.bz h3{margin:6px 0 4px;font-size:21px}.bz p{color:var(--mut);margin:0 0 10px;font-size:15px}
-.bz ul{list-style:none;padding:0;margin:0}.bz li{padding:4px 0 4px 24px;position:relative;font-size:15px}.bz li::before{content:"✓";position:absolute;left:0;color:var(--g);font-weight:800}
-.f .new,.bz .new{color:#fff!important;font-size:11px!important;line-height:1.6;margin-top:0}
-.new{display:inline-block;background:var(--g);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;vertical-align:middle;margin-left:6px}
-.f .ic{width:44px;height:44px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:10px}
-.f b{display:block;font-size:18px;margin-bottom:4px}.f span{color:var(--mut);font-size:15px}
-.steps{counter-reset:s;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
-.st{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 20px 20px 72px;position:relative}
-.st::before{counter-increment:s;content:counter(s);position:absolute;left:20px;top:18px;width:40px;height:40px;border-radius:50%;background:var(--g);color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:18px}
-.st b{display:block;margin-bottom:2px}.st span{color:var(--mut);font-size:15px}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;align-items:stretch}
-.mons{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:99px;background:var(--card);border:1.5px solid var(--line);margin:0 auto 18px;max-width:420px}.mons button{border:0;background:none;color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:9px 14px;border-radius:99px;cursor:pointer}.mons button.on{background:var(--ink);color:var(--bg)}
-.pl{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;position:relative}
-.pl.hot{border-color:var(--g);box-shadow:0 12px 34px rgba(15,122,85,.18)}
-.pl .tg{position:absolute;top:-12px;left:50%;transform:translateX(-50%);background:var(--g);color:#fff;font-size:12px;font-weight:800;padding:4px 12px;border-radius:99px}
-.pl h3{margin:0;font-size:22px}.pl .pr{font-size:34px;font-weight:800;margin:8px 0 2px;letter-spacing:-.02em}.pl .pr small{font-size:15px;font-weight:600;color:var(--mut)}
-.pl ul{list-style:none;padding:0;margin:14px 0 20px;flex:1}.pl li{padding:5px 0 5px 26px;position:relative;font-size:15px}
-.pl li::before{content:"✓";position:absolute;left:0;color:var(--g);font-weight:800}
-details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:10px}
-summary{font-weight:800;cursor:pointer}details p{color:var(--mut);margin:10px 0 0;font-size:16px}
-.band{background:var(--g);color:#fff;border-radius:28px;padding:40px 24px;text-align:center}
-.band h2{color:#fff}.band p{opacity:.9;margin:0 0 20px}
-.band .btn.p{background:#fff;color:var(--g)}
-footer{padding:30px 0 50px;text-align:center;color:var(--mut);font-size:14px}
-.dlg{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;display:flex;align-items:center;justify-content:center;padding:20px}
-.dlg>div{background:var(--card);border-radius:22px;padding:22px;max-width:420px;width:100%}
-.dlg li{margin:8px 0}
-.phs{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:26px}
-.ph{margin:0;text-align:center}.ph .fr{background:#111;border-radius:38px;padding:24px 9px 12px;box-shadow:0 24px 48px -20px rgba(16,36,104,.45),0 2px 0 rgba(255,255,255,.08) inset;position:relative}
-.ph .fr:before{content:'';position:absolute;top:9px;left:50%;transform:translateX(-50%);width:26%;height:7px;border-radius:99px;background:#2a2a2a;z-index:2}
-.ph img{display:block;width:100%;height:auto;border-radius:22px;background:#fff}
-.ph figcaption{margin-top:14px}.ph figcaption b{display:block;font-size:16px}.ph figcaption span{display:block;color:var(--mut);font-size:13.5px;line-height:1.4;margin-top:3px}
-@media(max-width:860px){.phs{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding:6px 20px 14px;margin:22px -20px 0;-webkit-overflow-scrolling:touch}.ph{flex:0 0 68%;scroll-snap-align:center}}
-.llv{display:grid;grid-template-columns:1.4fr .6fr;gap:26px;align-items:center;background:var(--card);border:1.5px solid var(--line);border-radius:28px;padding:32px}
-.llv h2{text-align:left;margin:12px 0 8px}.llu{margin:14px 0 22px;padding:0;list-style:none}.llu li{padding:7px 0 7px 30px;position:relative;font-size:15.5px}.llu li:before{content:'✓';position:absolute;left:4px;color:var(--g);font-weight:900}
-.lli{font-size:140px;text-align:center;line-height:1;filter:drop-shadow(0 18px 24px rgba(16,36,104,.25))}
-@media(max-width:700px){.llv{grid-template-columns:1fr;padding:24px}.lli{display:none}}
-html,body{overflow-x:clip}
-
-.vids{display:grid;grid-template-columns:repeat(2,minmax(0,300px));justify-content:center;gap:26px;margin-top:8px}
-.vid{margin:0;text-align:center}.vid video{display:block;width:100%;aspect-ratio:9/16;border-radius:24px;background:#0b1640;box-shadow:0 24px 48px -20px rgba(16,36,104,.5)}
-.vid figcaption{margin-top:10px;font-weight:800}.vid figcaption span{display:block;color:var(--mut);font-weight:400;font-size:14px}
-@media(max-width:640px){.vids{display:flex;justify-content:flex-start;overflow-x:auto;scroll-snap-type:x mandatory;gap:16px;padding:6px 20px 14px;margin:0 -20px;-webkit-overflow-scrolling:touch}.vid{flex:0 0 72%;scroll-snap-align:center}}
-.pronto{max-width:640px;margin:26px auto 0;background:var(--card);border:1.5px dashed var(--g);border-radius:22px;padding:20px 22px;text-align:center}.pronto b{display:block;font-size:19px;margin:10px 0 4px}.pronto>span:last-child{color:var(--mut);font-size:15px}
-.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:22px}.chips span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:8px 14px;font-size:15px;font-weight:600}
-.wa{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:8px;background:#1FA855;color:#fff;font-weight:800;text-decoration:none;padding:13px 18px;border-radius:99px;box-shadow:0 10px 26px rgba(0,0,0,.28);font-size:16px}
-.wa svg{width:22px;height:22px;flex:0 0 22px}
-@media(max-width:480px){.wa{padding:12px 15px;font-size:15px}}
+:root{--azul:#1D3FAF;--azul2:#152F86;--marino:#0E1B4D;--tinta:#25304F;--mut:#5C6684;--cielo:#EAF0FF;--hielo:#F5F8FF;--borde:#DCE4F7;--card:#fff;--bg:#fff;--sol:#FFC83D;--ok:#16A34A;--sombra:0 24px 60px -24px rgba(16,36,104,.28)}
+@media(prefers-color-scheme:dark){:root{--marino:#EEF2FF;--tinta:#D5DBEE;--mut:#9AA5C4;--cielo:#16224A;--hielo:#0E1632;--borde:#24305A;--card:#121B3B;--bg:#0A1128;--sombra:0 24px 60px -24px rgba(0,0,0,.6)}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tinta);font-family:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Outfit',system-ui,sans-serif;color:var(--marino);margin:0;letter-spacing:-.02em}
+img{max-width:100%;height:auto;display:block}a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+:focus-visible{outline:3px solid var(--sol);outline-offset:3px;border-radius:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:99px;padding:15px 26px;font:inherit;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer;line-height:1.1}
+.btn.p{background:var(--azul);color:#fff;box-shadow:0 10px 24px -10px rgba(29,63,175,.7)}.btn.p:hover{background:var(--azul2)}
+.btn.o{background:transparent;color:var(--azul);box-shadow:inset 0 0 0 2px var(--azul)}
+@media(prefers-color-scheme:dark){.btn.o{color:#9DB4FF;box-shadow:inset 0 0 0 2px #4F6FE0}}
+.btn.s{padding:11px 20px;font-size:15px}
+.btn svg{width:18px;height:18px;flex:none}
+/* nav */
+nav{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--borde)}
+nav .wrap{display:flex;align-items:center;gap:28px;height:74px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:'Outfit',sans-serif;font-weight:800;font-size:25px;color:var(--marino);letter-spacing:-.02em}.logo img{width:40px;height:40px;border-radius:11px}
+.nl{display:flex;gap:26px;margin-left:auto;font-weight:600;font-size:15.5px}.nl a{text-decoration:none;color:var(--tinta)}.nl a:hover{color:var(--azul)}
+@media(max-width:900px){.nl{display:none}nav .btn{margin-left:auto}}
+/* hero */
+.hero{position:relative;overflow:hidden;padding:56px 0 40px}
+.hero:before{content:'';position:absolute;right:-12%;top:-10%;width:62%;height:120%;background:radial-gradient(closest-side,var(--cielo),transparent);z-index:-1}
+.hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:44px;align-items:center}
+@media(min-width:1240px){.dev{margin-right:-50px}}
+.pin{display:inline-flex;align-items:center;gap:8px;background:var(--cielo);color:var(--azul);font-weight:700;font-size:14px;padding:8px 14px;border-radius:99px}
+@media(prefers-color-scheme:dark){.pin{color:#9DB4FF}}
+.pin svg{width:16px;height:16px}
+.hero h1{font-size:clamp(42px,5.6vw,72px);line-height:.98;font-weight:800;margin:20px 0 22px}
+.hero h1 span{display:block;color:var(--azul)}
+@media(prefers-color-scheme:dark){.hero h1 span,h2 span{color:#8EA8FF}}
+.hero p.l{font-size:19px;max-width:30ch;margin:0 0 28px;color:var(--tinta)}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.mini{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;font-size:14.5px;color:var(--mut);font-weight:600}.mini span{display:inline-flex;align-items:center;gap:6px}.mini svg{width:16px;height:16px;color:var(--ok)}
+/* compu + celu */
+.dev{position:relative;padding:0 6% 8% 0}
+.lap{position:relative;background:#1B2236;border-radius:18px 18px 6px 6px;padding:12px 12px 14px;box-shadow:var(--sombra)}
+.lap:after{content:'';position:absolute;left:-6%;right:-6%;bottom:-14px;height:16px;background:linear-gradient(#C9CFDD,#9AA2B5);border-radius:0 0 18px 18px}
+.lap img{border-radius:6px;width:100%;aspect-ratio:1440/820;object-fit:cover;object-position:top}
+.cel{position:absolute;right:0;bottom:0;width:27%;background:#1B2236;border-radius:30px;padding:8px;box-shadow:var(--sombra)}
+.cel img{border-radius:23px;width:100%}
+/* tira */
+.tira{margin:34px auto 0;max-width:1100px;background:var(--hielo);border:1px solid var(--borde);border-radius:99px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 0;padding:14px 18px}
+.tira span{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:16.5px;color:var(--marino);padding:4px 22px}.tira span+span{border-left:1.5px solid var(--borde)}
+.tira svg{width:24px;height:24px;color:var(--azul)}
+@media(max-width:720px){.tira{border-radius:22px}.tira span{padding:6px 12px;font-size:15px}.tira span+span{border:0}}
+section{padding:84px 0}
+h2{font-size:clamp(32px,4vw,50px);line-height:1.04;font-weight:800;text-align:center}
+h2 span{display:block;color:var(--azul)}
+.sub{text-align:center;color:var(--mut);max-width:58ch;margin:16px auto 0;font-size:18px}
+/* rubros */
+.rub{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:44px}
+.rb{background:var(--card);border:1px solid var(--borde);border-radius:22px;padding:28px 22px 22px;text-align:center;display:flex;flex-direction:column}
+.rb svg.ri{width:64px;height:64px;margin:0 auto 14px;color:var(--azul)}
+.rb h3{font-size:24px;font-weight:700}.rb p{margin:6px 0 0;color:var(--mut);font-size:16px}
+.rb details{margin-top:auto;padding-top:16px;text-align:left}.rb summary{cursor:pointer;font-weight:700;color:var(--azul);font-size:15px;list-style:none;text-align:center}.rb summary::-webkit-details-marker{display:none}
+@media(prefers-color-scheme:dark){.rb summary,.rb svg.ri,.tira svg{color:#8EA8FF}}
+.rb ul{margin:12px 0 0;padding:0;list-style:none;font-size:14.5px}.rb li{padding:6px 0 6px 26px;position:relative;border-top:1px solid var(--borde)}.rb li:before{content:'';position:absolute;left:4px;top:12px;width:12px;height:7px;border-left:2.5px solid var(--ok);border-bottom:2.5px solid var(--ok);transform:rotate(-45deg)}
+@media(max-width:980px){.rub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.rub{grid-template-columns:1fr}}
+/* bloques con pantalla */
+.bl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px;align-items:center}
+.bl.r{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.bl.r .sc{order:2}
+.fondo{background:var(--hielo)}
+.sc{position:relative}
+.scr{background:#1B2236;border-radius:16px;padding:10px;box-shadow:var(--sombra)}
+.scr img{border-radius:8px;width:100%}
+.sc .dos{position:absolute;right:-4%;bottom:-12%;width:58%}
+.bt h2{text-align:left}.bt p.l{color:var(--mut);font-size:18px;margin:18px 0 0;max-width:42ch}
+.ck{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:14px}
+.ck li{display:grid;grid-template-columns:26px 1fr;gap:12px;font-size:17px}.ck li b{display:block;color:var(--marino)}.ck li small{display:block;color:var(--mut);font-size:15px;line-height:1.45;margin-top:2px}
+.ck svg{width:26px;height:26px;color:var(--ok)}
+@media(max-width:900px){.bl,.bl.r{grid-template-columns:1fr;gap:34px}.bl.r .sc{order:0}.sc .dos{position:relative;right:auto;bottom:auto;width:100%;margin-top:14px}}
+/* tele del sorteo */
+.tv{background:#0F1B4D;border-radius:18px;padding:12px;box-shadow:var(--sombra);position:relative}
+.tv img{border-radius:8px}
+.tv:after{content:'';display:block;width:26%;height:12px;margin:10px auto -24px;background:#2A3560;border-radius:0 0 12px 12px}
+/* catálogos */
+.phs{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:40px 4px 16px;scrollbar-width:none}.phs::-webkit-scrollbar{display:none}
+.ph{flex:none;width:230px;margin:0;scroll-snap-align:center}.ph .fr{background:#1B2236;border-radius:30px;padding:8px;box-shadow:var(--sombra)}.ph img{border-radius:23px;width:100%;height:auto}
+.ph figcaption{margin-top:14px;text-align:center}.ph b{display:block;color:var(--marino)}.ph span{color:var(--mut);font-size:14.5px}
+@media(min-width:1240px){.phs{justify-content:center}}
+.note{color:var(--mut);font-size:15px;text-align:center}
+/* videos */
+.vids{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin:40px auto 0;max-width:640px}.vids video{width:100%;border-radius:20px;background:#000;box-shadow:var(--sombra)}.vids b{display:block;margin-top:12px;color:var(--marino)}.vids span{color:var(--mut);font-size:15px}
+@media(max-width:760px){.vids{grid-template-columns:1fr}}
+/* llave en mano */
+.llave{background:var(--azul);color:#fff;border-radius:32px;padding:48px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:30px;align-items:center}
+.llave h2{color:#fff;text-align:left}.llave p{color:#DCE5FF;font-size:18px;margin:16px 0 0}
+.llave ul{list-style:none;margin:22px 0 28px;padding:0;display:grid;gap:10px}.llave li{display:grid;grid-template-columns:24px 1fr;gap:10px}.llave li svg{width:22px;height:22px;color:var(--sol)}
+.llave .btn{background:var(--sol);color:#2A1F00}
+.llave .k{font-size:140px;line-height:1;text-align:center}
+@media(max-width:820px){.llave{grid-template-columns:1fr;padding:34px 24px}.llave .k{display:none}}
+/* y además */
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:34px}.chips span{background:var(--card);border:1px solid var(--borde);border-radius:99px;padding:9px 16px;font-size:15px;font-weight:600}
+.pronto{max-width:660px;margin:34px auto 0;border:2px dashed var(--azul);border-radius:22px;padding:22px;text-align:center}.pronto em{font-style:normal;display:inline-block;background:var(--sol);color:#2A1F00;font-weight:800;font-size:13.5px;padding:5px 12px;border-radius:99px}.pronto b{display:block;font-size:20px;margin:10px 0 4px;color:var(--marino)}.pronto span{color:var(--mut);font-size:15.5px}
+/* pasos */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:40px;counter-reset:p}
+.st{background:var(--card);border:1px solid var(--borde);border-radius:22px;padding:26px}.st:before{counter-increment:p;content:counter(p);display:flex;width:42px;height:42px;border-radius:50%;background:var(--azul);color:#fff;font-weight:800;align-items:center;justify-content:center;margin-bottom:14px;font-family:'Outfit',sans-serif;font-size:20px}
+.st b{display:block;color:var(--marino);font-size:19px}.st span{color:var(--mut);font-size:15.5px}
+@media(max-width:760px){.steps{grid-template-columns:1fr}}
+/* planes (los dibuja el script) */
+.mons{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:99px;background:var(--hielo);border:1px solid var(--borde);margin:0 auto 14px;max-width:420px}.mons button{border:0;background:none;color:var(--tinta);font:inherit;font-size:15px;font-weight:700;padding:10px 14px;border-radius:99px;cursor:pointer}.mons button.on{background:var(--azul);color:#fff}
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:26px;align-items:stretch}
+.pl{position:relative;background:var(--card);border:1px solid var(--borde);border-radius:24px;padding:28px 24px;display:flex;flex-direction:column}
+.pl.hot{border:2px solid var(--azul);box-shadow:var(--sombra)}.pl .tg{position:absolute;top:-14px;left:50%;transform:translateX(-50%);background:var(--sol);color:#2A1F00;font-weight:800;font-size:13px;padding:5px 12px;border-radius:99px;white-space:nowrap}
+.pl h3{font-size:22px}.pl .pr{font-family:'Outfit',sans-serif;font-size:38px;font-weight:800;color:var(--marino);margin:8px 0 4px;letter-spacing:-.02em}.pl .pr small{font-size:16px;color:var(--mut);font-weight:600}
+.pl ul{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:8px;font-size:15.5px}.pl li{padding-left:24px;position:relative}.pl li:before{content:'';position:absolute;left:3px;top:7px;width:11px;height:6px;border-left:2.5px solid var(--ok);border-bottom:2.5px solid var(--ok);transform:rotate(-45deg)}
+.pl .btn{margin-top:auto}
+@media(max-width:900px){.plans{grid-template-columns:1fr;max-width:460px;margin-left:auto;margin-right:auto}}
+/* preguntas */
+.faq{max-width:780px;margin:36px auto 0}
+details.q{background:var(--card);border:1px solid var(--borde);border-radius:18px;margin-bottom:10px;padding:0 20px}
+details.q summary{cursor:pointer;list-style:none;font-weight:700;color:var(--marino);padding:18px 30px 18px 0;position:relative}details.q summary::-webkit-details-marker{display:none}
+details.q summary:after{content:'+';position:absolute;right:0;top:12px;font-size:26px;color:var(--azul);font-weight:500}details.q[open] summary:after{content:'–'}
+details.q p{margin:0 0 18px;color:var(--mut)}
+/* cierre */
+.band{background:linear-gradient(135deg,#1D3FAF,#0E1B4D);color:#fff;border-radius:32px;padding:56px 28px;text-align:center}
+.band h2{color:#fff}.band p{color:#DCE5FF;font-size:18px;margin:14px auto 26px;max-width:46ch}.band .cta{justify-content:center}.band .btn.o{color:#fff;box-shadow:inset 0 0 0 2px rgba(255,255,255,.6)}
+footer{padding:44px 0 90px;text-align:center;color:var(--mut);font-size:15px}footer a{color:var(--mut)}
+.wa{position:fixed;right:18px;bottom:18px;z-index:40;display:flex;align-items:center;gap:8px;background:#25D366;color:#fff;font-weight:800;text-decoration:none;border-radius:99px;padding:13px 18px;box-shadow:0 10px 24px -8px rgba(0,0,0,.4)}.wa svg{width:22px;height:22px}
+.dlg{position:fixed;inset:0;z-index:60;background:rgba(8,14,40,.55);display:flex;align-items:center;justify-content:center;padding:16px}.dlg[hidden]{display:none}.dlg>div{background:var(--card);border-radius:24px;padding:24px;max-width:440px;width:100%}.dlg ol{padding-left:20px}
+/* una sola entrada: la compu y el celu suben al cargar */
+@media(prefers-reduced-motion:no-preference){.lap{animation:sube .9s cubic-bezier(.2,.8,.2,1) both}.cel{animation:sube .9s .25s cubic-bezier(.2,.8,.2,1) both}@keyframes sube{from{opacity:0;transform:translateY(28px)}}}
+@media(max-width:900px){.hg{grid-template-columns:1fr}.hero{padding-top:34px}.hero p.l{max-width:none}.dev{max-width:620px}}
+@media(max-width:640px){section{padding:62px 0}.llave,.band{border-radius:24px}}
+@media(prefers-color-scheme:dark){.hero h1 span,h2 span{color:#8EA8FF}.pin svg{color:#8EA8FF}}
 </style></head><body>
-<nav><div class="wrap"><a class="logo" href="#"><img id="lgimg" src="./icon-192.png" alt=""><span>PEKERON</span></a><a class="btn p s" href="./app.html?app=1">Abrir la app</a></div></nav>
 
-<div class="wrap">
-<div class="hero">
+<nav><div class="wrap"><a class="logo" href="#"><img id="lgimg" src="./icon-192.png" alt="">Pekeron</a>
+<div class="nl"><a href="#funciones">Funciones</a><a href="#rubros">Rubros</a><a href="#planes">Planes</a><a href="#preguntas">Preguntas frecuentes</a></div>
+<a class="btn p s" href="./app.html?app=1">Abrir la app</a></div></nav>
+
+<header class="hero"><div class="wrap hg">
 <div>
-<span class="pill">Hecha en Tucumán · para comercios de barrio</span>
-<h1>Controlá tu negocio desde el celular</h1>
-<p class="lead"><b>Olvídate de cuadernos, planillas y cajas confusas.</b> Una app que te muestra en tiempo real qué estás vendiendo, qué ganás, qué debes y qué necesitás reponer. Para almacenes, kioscos, ropa, gastronomía y servicios. <b>Funciona sin internet.</b></p>
-<div class="cta"><button class="btn p" id="inst">⬇ Descargar la app</button><a class="btn o" href="./app.html?app=1">Entrar desde el navegador</a></div>
-<div class="note">✓ Se instala en segundos · ✓ Android, iPhone y computadora · ✓ Catálogo online incluido</div>
+<span class="pin"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Hecha en Tucumán, para comercios de barrio</span>
+<h1>Tu negocio, bajo control. <span>Desde el celu o la compu.</span></h1>
+<p class="l">Caja, stock, fiado, pedidos y ganancias en una sola app. Simple para vos y para tu equipo.</p>
+<div class="cta"><button class="btn p" id="inst">Descargar la app</button><a class="btn o" href="#funciones"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg>Ver cómo funciona</a></div>
+<div class="mini"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Funciona sin internet</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Android, iPhone y compu</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Catálogo online incluido</span></div>
 </div>
-<div class="phone"><div class="scr">
-<div class="hd"><span>Mi tienda</span><span style="font-size:12px;color:var(--g)">● En línea</span></div>
-<div class="tabs"><i class="on">Resumen</i><i>Stock</i><i>Gastos</i></div>
-<div class="mc"><b>Ganancia del mes</b><div style="color:var(--g)">$ 482.500</div></div>
-<div class="mc"><div class="mr"><span>Ventas</span><b style="color:var(--ink);font-size:13px">$ 1.250.000</b></div><div class="mr"><span>Costo de lo vendido</span><b style="color:var(--ink);font-size:13px">$ 610.000</b></div><div class="mr"><span>Gastos</span><b style="color:var(--ink);font-size:13px">$ 157.500</b></div></div>
-<div class="mc"><b>Stock bajo</b><div class="mr" style="margin-top:6px"><span>Zapatilla running · 40</span><b style="color:#c0392b">1 u.</b></div><div class="mr"><span>Remera negra · M</span><b style="color:#c0392b">2 u.</b></div></div>
+<div class="dev">
+<div class="lap"><img src="img/app-inicio.webp" alt="Inicio de Pekeron en la compu: lo vendido hoy, pedidos, mesas, cocina y caja de una hamburguesería" width="1440" height="820" fetchpriority="high"></div>
+<div class="cel"><img src="img/cel-inicio.webp" alt="La misma app en el celular" width="780" height="1560"></div>
+</div>
+</div>
+<div class="wrap"><div class="tira" role="list">
+<span role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M7 7V4h10v3M7 12h2M11 12h2M15 12h2M7 16h10"/></svg>Caja</span>
+<span role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>Stock</span>
+<span role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg>Fiado</span>
+<span role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M5 16l4-5 4 3 6-8M15 6h4v4"/></svg>Ganancias</span>
+<span role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h12L22 7H6.2"/></svg>Catálogo online</span>
+<span role="listitem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2"/></svg>Pedidos</span>
 </div></div>
-</div>
-</div>
+</header>
 
-<section id="videos" style="background:var(--soft);padding:46px 0;"><div class="wrap">
-<h2>Mirá cómo funciona</h2><p class="sub">Dos videos cortos con la app real: el catálogo online con pedidos por WhatsApp y el control de un almacén o kiosco.</p>
-<div class="vids">
-<figure class="vid"><video controls playsinline preload="none" poster="img/poster-general.jpg" src="img/video-general.mp4"></video><figcaption>Para cualquier negocio<span>Catálogo online, pedidos y rubros · 28 s</span></figcaption></figure>
-<figure class="vid"><video controls playsinline preload="none" poster="img/poster-kioscos.jpg" src="img/video-kioscos.mp4"></video><figcaption>Almacén, kiosco y drugstore<span>Caja, stock, fiado y ganancia · 1 min</span></figcaption></figure>
+<section id="rubros"><div class="wrap">
+<h2>Todo lo que tu negocio necesita, <span>en un solo lugar</span></h2>
+<p class="sub">Al crear tu tienda elegís qué hace tu negocio, y la app se arma con las pantallas que necesitás.</p>
+<div class="rub">
+<div class="rb"><svg class="ri" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M8 26h48M10 26l4-14h36l4 14"/><path d="M10 26c0 4 3 6 6.5 6S23 30 23 26c0 4 3 6 6.5 6S36 30 36 26c0 4 3 6 6.5 6S49 30 49 26c0 4 2.7 6 5 6"/><path d="M12 32v22h40V32M26 54V40h12v14"/></svg>
+<h3>Almacén y kiosco</h3><p>Para el comercio de barrio que vende de todo.</p>
+<details><summary>Ver qué trae</summary><ul><li>Caja rápida: buscás, tocás y cobrás</li><li>Venta suelta por kilo</li><li>Libreta de fiado con el saldo de cada cliente</li><li>Lector de código de barras</li><li>Aumentá precios por % en un toque</li><li>Ticket impreso o por WhatsApp</li><li>Envases retornables</li><li>“Armá tu sánguche” en el catálogo</li></ul></details></div>
+<div class="rb"><svg class="ri" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M27 18a5 5 0 1 1 7 4.6c-1.2.5-2 1.6-2 2.9V28L6 44c-2 1.2-1.2 4 1 4h50c2.2 0 3-2.8 1-4L32 28"/></svg>
+<h3>Ropa y calzado</h3><p>Por mayor y por menor, con talles.</p>
+<details><summary>Ver qué trae</summary><ul><li>Stock por talle y color</li><li>Escaneás la caja y sale el talle justo</li><li>Fiado en cuotas semanales</li><li>Precio mayorista y minorista</li><li>Catálogo con talles disponibles</li><li>Tus clientes pagan online con Mercado Pago</li></ul></details></div>
+<div class="rb"><svg class="ri" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 46h48M12 46a20 20 0 0 1 40 0M32 22v-4M28 18h8M6 52h52"/></svg>
+<h3>Gastronomía</h3><p>Hamburgueserías, pizzerías, rotiserías y cafés.</p>
+<details><summary>Ver qué trae</summary><ul><li>Menú online con pedidos por WhatsApp</li><li>Pedidos por QR en las mesas</li><li>Pantalla de cocina y mapa de mesas</li><li>Delivery y retiro, con cadetes</li><li>PedidosYa, Uber Eats y Rappi con lo que te deben</li><li>Comanda impresa en la tiketera</li></ul></details></div>
+<div class="rb"><svg class="ri" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="48" r="7"/><circle cx="47" cy="48" r="7"/><path d="M22 43L48 8M42 43L16 8"/></svg>
+<h3>Servicios</h3><p>Peluquerías, barberías, estéticas y uñas.</p>
+<details><summary>Ver qué trae</summary><ul><li>Turnos online desde tu catálogo</li><li>Precios por forma de pago</li><li>Comisión de cada empleada</li><li>Insumos que se descuentan solos</li><li>Cierre de caja del día</li></ul></details></div>
 </div></div></section>
 
-<section id="negocios"><div class="wrap">
-<h2>Una app para tu tipo de negocio</h2><p class="sub">Al crear tu tienda elegís qué hace tu negocio y la app se arma con las pantallas que necesitás.</p>
-<div class="biz">
-<div class="bz"><div class="e">👟</div><h3>Ropa y calzado</h3><p>Por mayor y por menor.</p><ul><li>Stock por talle y color</li><li>Escaneá el código de la caja y sale el talle justo</li><li>Fiado en cuotas semanales</li><li>Cierre de caja con efectivo, transferencia y tarjeta</li><li>Catálogo con talles disponibles</li><li>Tus clientes pagan online con Mercado Pago</li><li>Caja de mostrador en la compu, con lector</li></ul></div>
-<div class="bz"><div class="e">🛒</div><h3>Almacén, kiosco y drugstore</h3><p>Para el comercio de barrio que vende de todo.</p><ul><li>Caja rápida: buscás, tocás y cobrás</li><li>Venta suelta por kilo: fiambre, queso, yerba</li><li>Libreta de fiado con el saldo de cada cliente</li><li>Lector de código de barras</li><li>Aumentá precios por % en un toque</li><li>Cierre de caja: ves si falta o sobra</li><li>Ticket impreso o por WhatsApp</li><li>Envases retornables: sabés quién se llevó cada uno</li><li>“Armá tu sánguche” en el catálogo</li></ul></div>
-<div class="bz"><div class="e">🍔</div><h3>Gastronomía</h3><p>Hamburgueserías, pizzerías, rotiserías y cafés.</p><ul><li>Menú online con pedidos por WhatsApp</li><li>Delivery y retiro, con cadetes</li><li>Pedidos por QR en las mesas</li><li>Pantalla de cocina y mozos desde su celular</li><li>Clientes registrados y club de sellos</li><li>Ventas de PedidosYa, Uber Eats y Rappi con lo que te deben</li><li>Comanda impresa en la tiketera</li></ul></div>
-<div class="bz"><div class="e">💄</div><h3>Servicios</h3><p>Peluquerías, barberías, estéticas, uñas.</p><ul><li>Turnos online desde tu catálogo</li><li>Atenciones y precios por forma de pago</li><li>Comisión de cada empleada</li><li>Insumos que se descuentan solos</li><li>Cierre de caja del día</li></ul></div>
-</div></div></section>
+<section id="funciones" class="fondo"><div class="wrap bl">
+<div class="sc"><div class="scr"><img src="img/app-caja.webp" alt="Caja de mostrador en la compu: productos con foto a la izquierda y el ticket con el total a la derecha" width="1440" height="880" loading="lazy"></div></div>
+<div class="bt"><h2>La caja cierra. <span>Y sabés por qué.</span></h2>
+<p class="l">El problema de muchos negocios no es vender poco: es no saber dónde se va la plata.</p>
+<ul class="ck">
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Cierre de caja en todos los rubros</b><small>Cada venta suma sola según cómo pagó, y al cerrar te dice si falta o sobra.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Control entre turnos</b><small>El que abre cuenta la plata sin saber cuánto dejó el anterior. Si no coincide, sabés en qué turno faltó.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Cada peso que sale, con motivo</b><small>Cuánto, para qué, a qué hora y quién.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Escaneá en lugar de buscar</b><small>Con la cámara del celu o una lectora en la compu.</small></span></li>
+</ul></div>
+</div></section>
 
+<section><div class="wrap bl r">
+<div class="sc"><div class="scr"><img src="img/app-pedidos.webp" alt="Pedidos en columnas: nuevos, en curso, listos y entregados, con mesa, retiro y delivery" width="1440" height="620" loading="lazy"></div>
+<div class="scr dos"><img src="img/app-cocina.webp" alt="Pantalla de cocina con las comandas grandes y el botón Listo" width="1440" height="560" loading="lazy"></div></div>
+<div class="bt"><h2>Pedidos y cocina, <span>sin papelitos.</span></h2>
+<p class="l">Los pedidos del menú online, de las mesas con QR y del mostrador entran a la misma pantalla. La cocina ve solo lo que tiene que preparar.</p>
+<ul class="ck">
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Aviso con sonido cuando entra un pedido</b><small>Lo aceptás con el tiempo de demora y la comanda sale en la tiketera.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Pantalla de cocina en una tele o tablet</b><small>Comandas grandes, sin precios, con el reloj de cada una.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Mozos y cadetes desde su celu</b><small>Al mozo le suena cuando el pedido de su mesa está listo. El cadete recibe la dirección con el mapa.</small></span></li>
+</ul></div>
+</div></section>
 
-<section id="catalogos" style="background:var(--soft);padding:46px 0;overflow:hidden"><div class="wrap">
-<h2>Así se ve tu catálogo online</h2><p class="sub">Cada rubro tiene su propio diseño. Tus clientes ven tus productos o servicios, eligen y te mandan el pedido (o reservan su turno) por WhatsApp.</p>
+<section class="fondo"><div class="wrap bl">
+<div class="sc"><div class="scr"><img src="img/app-resumen.webp" alt="Resumen del mes: ganancia, lo vendido, el costo, los gastos y cómo te pagaron" width="1440" height="900" loading="lazy"></div></div>
+<div class="bt"><h2>Dejá de adivinar. <span>Conocé tus números.</span></h2>
+<p class="l">Lo que vendiste, lo que te costó, los gastos y lo que te quedó de verdad, al día.</p>
+<ul class="ck">
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Ganancia del mes, sin planillas</b><small>Y si no está en la caja, te muestra si quedó en mercadería.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Stock bajo y lo que más se vende</b><small>Sabés qué reponer antes de que te lo pidan.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Solo vos ves costos y ganancias</b><small>Tus empleados venden, pero no ven lo que ganás.</small></span></li>
+</ul></div>
+</div></section>
+
+<section id="clientes"><div class="wrap bl r">
+<div class="sc"><div class="tv"><img src="img/app-sorteo.webp" alt="Sorteo en vivo en la tele del local: salió el número 0027 para la moto" width="1440" height="810" loading="lazy"></div></div>
+<div class="bt"><h2>Que te vuelvan <span>a comprar.</span></h2>
+<p class="l">Herramientas para almacenes, kioscos y gastronomía que trabajan solas mientras atendés.</p>
+<ul class="ck">
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Sorteos en vivo</b><small>Cada compra da un número. Varios premios, del más chico a la moto, en la tele del local y en el celu de tus clientes.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Tu lista de clientes, sola</b><small>Al pagar escanean un QR y dejan su nombre y teléfono. Ves quién compra más y quién dejó de venir.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Ticket por WhatsApp</b><small>La compra le llega al cliente con el nombre de tu local y el link de tu catálogo.</small></span></li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg><span><b>Club de sellos y promos con cupón</b><small>Cada compra suma un sello, y las promos por email traen un cupón QR para canjear en el local.</small></span></li>
+</ul></div>
+</div></section>
+
+<section class="fondo" id="catalogos"><div class="wrap">
+<h2>Tu catálogo online, <span>con tu nombre y tu link.</span></h2>
+<p class="sub">Cada rubro tiene su propio diseño. Tus clientes eligen y te mandan el pedido, o reservan su turno, por WhatsApp.</p>
 <div class="phs">
-<figure class="ph"><div class="fr"><img src="img/prev-ropa.webp" alt="Vista previa del catálogo de una tienda de ropa y zapatillas" loading="lazy" width="585" height="1266"></div><figcaption><b>Ropa y calzado</b><span>Vidriera de destacados que gira sola, talles y precio mayorista</span></figcaption></figure>
-<figure class="ph"><div class="fr"><img src="img/prev-almacen.webp" alt="Vista previa del catálogo de un almacén" loading="lazy" width="585" height="1266"></div><figcaption><b>Almacén, kiosco y drugstore</b><span>Estilo supermercado: categorías, ofertas y carrito rápido</span></figcaption></figure>
-<figure class="ph"><div class="fr"><img src="img/prev-gastro.webp" alt="Vista previa del menú online de una hamburguesería" loading="lazy" width="585" height="1266"></div><figcaption><b>Gastronomía</b><span>Menú con fotos y opciones, envío o retiro</span></figcaption></figure>
-<figure class="ph"><div class="fr"><img src="img/prev-barberia.webp" alt="Vista previa del catálogo de una barbería" loading="lazy" width="585" height="1266"></div><figcaption><b>Barbería</b><span>Servicios con foto, precio y duración, y reserva de turno online</span></figcaption></figure>
-<figure class="ph"><div class="fr"><img src="img/prev-estetica.webp" alt="Vista previa del catálogo de una estética" loading="lazy" width="585" height="1266"></div><figcaption><b>Estética y uñas</b><span>Colores suaves, servicios, productos y turnos</span></figcaption></figure>
+<figure class="ph"><div class="fr"><img src="img/prev-ropa.webp" alt="Catálogo de una tienda de ropa y zapatillas" loading="lazy" width="585" height="1266"></div><figcaption><b>Ropa y calzado</b><span>Vidriera de destacados y talles</span></figcaption></figure>
+<figure class="ph"><div class="fr"><img src="img/prev-almacen.webp" alt="Catálogo de un almacén" loading="lazy" width="585" height="1266"></div><figcaption><b>Almacén y kiosco</b><span>Categorías, ofertas y carrito rápido</span></figcaption></figure>
+<figure class="ph"><div class="fr"><img src="img/prev-gastro.webp" alt="Menú online de una hamburguesería" loading="lazy" width="585" height="1266"></div><figcaption><b>Gastronomía</b><span>Menú con fotos, envío o retiro</span></figcaption></figure>
+<figure class="ph"><div class="fr"><img src="img/prev-barberia.webp" alt="Catálogo de una barbería" loading="lazy" width="585" height="1266"></div><figcaption><b>Barbería</b><span>Servicios y turnos online</span></figcaption></figure>
+<figure class="ph"><div class="fr"><img src="img/prev-estetica.webp" alt="Catálogo de una estética" loading="lazy" width="585" height="1266"></div><figcaption><b>Estética y uñas</b><span>Servicios, productos y turnos</span></figcaption></figure>
 </div>
-<p class="note" style="text-align:center">Ejemplos con negocios inventados. Tu catálogo lleva tu nombre, tu logo, tus fotos y tus precios, y tiene su propio link para compartir.</p>
+<p class="note">Ejemplos con negocios inventados.</p>
 </div></section>
 
-<section id="llave"><div class="wrap"><div class="llv"><div class="llt"><span class="pill">Llave en mano</span>
-<h2>¿No tenés tiempo de cargar todo? Te lo dejamos listo.</h2>
-<p class="sub" style="text-align:left;margin-left:0">Con el servicio <b>Llave en mano</b> vamos a tu negocio (o lo hacemos a distancia) y dejamos la app funcionando para que vos solo te ocupes de vender.</p>
-<ul class="llu"><li>Cargamos tus productos o servicios con fotos, precios y stock</li><li>Armamos tu catálogo online con tu logo y tu link</li><li>Sumamos a tu equipo con sus códigos y configuramos la caja</li><li>Te enseñamos a usarla a vos y a tus empleados</li></ul>
-<a class="btn p" target="_blank" rel="noopener" href="https://wa.me/5493816031467?text=Hola%2C%20quiero%20consultar%20por%20el%20servicio%20Llave%20en%20mano%20de%20Pekeron%20App">Consultar por WhatsApp</a></div>
-<div class="lli" aria-hidden="true">🔑</div></div></div></section>
-
-<section id="control"><div class="wrap">
-<h2>La caja cierra. Y sabés por qué.</h2><p class="sub">El problema de muchos negocios no es vender poco: es no saber dónde se va la plata. Esto es lo que te da Pekeron para tener el control, aunque no estés en el local.</p>
-<div class="grid">
-<div class="f"><div class="ic">🧮</div><b>Cierre de caja en todos los rubros</b><span>Se abre con el cambio del día, cada venta suma sola según cómo pagó y al cerrar te dice al instante si falta o sobra.</span></div>
-<div class="f"><div class="ic">🔁</div><b>Control entre turnos</b><span>El que abre la caja cuenta la plata sin saber cuánto dejó el anterior. Si no coincide, queda marcado con los dos nombres: sabés en qué turno faltó.</span></div>
-<div class="f"><div class="ic">📝</div><b>Cada peso que sale, con motivo</b><span>¿Sacaron plata para un flete o para el proveedor? Queda anotado: cuánto, para qué, a qué hora y quién.</span></div>
-<div class="f"><div class="ic">📷</div><b>Escaneá en lugar de buscar</b><span>Con la cámara del celu o con una pistola lectora en la compu. Las cajas de zapatillas traen un código por talle: lo escaneás y sale ese talle.</span></div>
-<div class="f"><div class="ic">📅</div><b>Fiado en cuotas que se cobra</b><span>Lo fiado se divide solo en cuotas semanales. Ves a quién le toca pagar esta semana, quién está atrasado y le mandás el aviso por WhatsApp.</span></div>
-<div class="f"><div class="ic">🏬</div><b>Sucursales</b><span>Cada sucursal con su stock, su caja y su fiado. Cada empleado entra a la suya con un código de 4 letras.</span></div>
-<div class="f"><div class="ic">🚚</div><b>Mercadería entre sucursales</b><span>Escaneás lo que mandás, queda "en camino" y la otra sucursal confirma lo que llegó. Si falta algo, queda registrado quién despachó y quién recibió.</span></div>
-<div class="f"><div class="ic">🛵</div><b>Envíos y repartidores</b><span>Cobrás el envío con la venta, a cada repartidor se le anota lo que le debés y le pagás cuando quieras. Tus clientes también eligen envío en el catálogo.</span></div>
-</div>
-<div class="note" style="margin-top:18px;text-align:center"><b>Un consejo que vale para cualquier negocio:</b> cerrá la caja todos los días, aunque sea con poco movimiento. Una diferencia chica que se repite cada día es la que más plata se lleva a fin de mes.</div>
-</div></section>
-
-<section id="clientes" style="background:var(--soft);padding:46px 0"><div class="wrap">
-<span class="pill" style="display:table;margin:0 auto 10px">Nuevo</span>
-<h2>Que te vuelvan a comprar</h2><p class="sub">Vender una vez es fácil. Lo difícil es que vuelvan. Estas herramientas trabajan solas mientras atendés (en almacenes, kioscos y gastronomía).</p>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
-<div class="f"><div class="ic">📲</div><b>Tu lista de clientes, sola</b><span>Al pagar, el cliente escanea un QR con su celu y deja su nombre y teléfono. Ves quién compra más, cada cuánto viene y quién dejó de venir.</span></div>
-<div class="f"><div class="ic">🍀</div><b>Sorteos que se arman solos</b><span>Cada compra le da un número. Elegís si sorteás cada semana, cada mes o una sola vez, y el que no compra también puede pedir su número gratis.</span></div>
-<div class="f"><div class="ic">🔴</div><b>Sorteo en vivo</b><span>Varios premios, del más chico a la moto. Se ve en grande en la tele del local y en el celu de tus clientes. Si el ganador no está, se vuelve a sortear.</span></div>
-<div class="f"><div class="ic">💬</div><b>Ticket por WhatsApp</b><span>Después de cobrar, la compra le llega al cliente con el nombre de tu local y el link de tu catálogo para que te pida la próxima.</span></div>
-<div class="f"><div class="ic">🎟️</div><b>Club de sellos</b><span>Cada compra suma un sello. Cuando completa la tarjeta se lleva su premio, y vos ves cuánto le falta a cada uno.</span></div>
-<div class="f"><div class="ic">✉️</div><b>Promos por email con cupón</b><span>Mandás una promo a tus clientes con un cupón QR que se canjea en el local. Sin pagar publicidad.</span></div>
+<section id="videos"><div class="wrap">
+<h2>Mirala funcionando</h2>
+<p class="sub">Dos videos cortos con la app real.</p>
+<div class="vids">
+<div><video controls preload="none" playsinline poster="img/poster-general.jpg" src="img/video-general.mp4"></video><b>Catálogo online y pedidos</b><span>Para cualquier negocio · 28 s</span></div>
+<div><video controls preload="none" playsinline poster="img/poster-kioscos.jpg" src="img/video-kioscos.mp4"></video><b>Almacén y kiosco</b><span>Caja, stock, fiado y ganancia · 1 min</span></div>
 </div></div></section>
 
-<section id="funciones" style="padding-top:10px"><div class="wrap">
-<h2>Y además</h2><p class="sub">Todo en la misma app, sin planillas ni cuadernos.</p>
-<div class="chips"><span>🛒 Compras a proveedores</span><span>🧾 Gastos del local</span><span>👥 Empleados con código, sin email</span><span>🔐 Solo vos ves costos y ganancias</span><span>📶 Funciona sin internet</span><span>🏬 Varias sucursales</span><span>🛵 Envíos y repartidores</span><span>📄 Informes en PDF</span><span>💻 Versión para la compu</span><span>🌗 Modo claro u oscuro</span><span>🧾 Tiketera de 58 y 80 mm</span><span>💳 Cobro online con Mercado Pago</span><span>🏷️ Aviso de precios que cambiaron</span><span>📊 Dónde está tu ganancia</span><span>🕒 Horarios por día en el catálogo</span></div>
-<div class="pronto"><span class="pill">Muy pronto</span><b>Publicá en los grandes marketplaces con un botón</b><span>Desde tu stock, con las fotos, los talles y el precio que ya cargaste. Sin volver a escribir nada.</span></div>
+<section style="padding-top:0"><div class="wrap"><div class="llave">
+<div><h2>¿No tenés tiempo de cargar todo? <span style="color:var(--sol)">Te lo dejamos listo.</span></h2>
+<p>Con el servicio Llave en mano vamos a tu negocio, o lo hacemos a distancia, y dejamos la app funcionando.</p>
+<ul>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>Cargamos tus productos con fotos, precios y stock</li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>Armamos tu catálogo con tu logo y tu link</li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>Sumamos a tu equipo y configuramos la caja</li>
+<li><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.2 14.2-4-4 1.4-1.4 2.6 2.6 5.6-5.6 1.4 1.4z"/></svg>Te enseñamos a usarla a vos y a tus empleados</li>
+</ul>
+<a class="btn" target="_blank" rel="noopener" href="https://wa.me/5493816031467?text=Hola%2C%20quiero%20consultar%20por%20el%20servicio%20Llave%20en%20mano%20de%20Pekeron%20App">Consultar por WhatsApp</a></div>
+<div class="k" aria-hidden="true">🔑</div>
+</div></div></section>
+
+<section style="padding-top:0"><div class="wrap">
+<h2>Y además</h2>
+<p class="sub">Todo en la misma app, sin planillas ni cuadernos.</p>
+<div class="chips"><span>🛒 Compras a proveedores</span><span>🧾 Gastos del local</span><span>👥 Empleados con código, sin email</span><span>📶 Funciona sin internet</span><span>🏬 Varias sucursales</span><span>🚚 Mercadería entre sucursales</span><span>🛵 Envíos y repartidores</span><span>📄 Informes en PDF</span><span>💻 Versión para la compu</span><span>🌗 Modo claro u oscuro</span><span>🧾 Tiketera de 58 y 80 mm</span><span>💳 Cobro online con Mercado Pago</span><span>🏷️ Aviso de precios que cambiaron</span><span>🕒 Horarios por día en el catálogo</span></div>
+<div class="pronto"><em>Muy pronto</em><b>Publicá en los grandes marketplaces con un botón</b><span>Desde tu stock, con las fotos, los talles y el precio que ya cargaste.</span></div>
 </div></section>
 
-<section><div class="wrap"><h2>Empezás en 3 pasos</h2><p class="sub">En unos minutos ya estás cargando tu primera venta.</p>
-<div class="steps"><div class="st"><b>Instalá la app</b><span>Un toque en “Descargar la app” y queda en tu pantalla de inicio.</span></div><div class="st"><b>Creá tu tienda</b><span>Elegí qué hace tu negocio (almacén, ropa, gastronomía o servicios) y el plan.</span></div><div class="st"><b>Cargá y vendé</b><span>Cargá tus productos o servicios y sumá a tu equipo con un código.</span></div></div></div></section>
+<section class="fondo"><div class="wrap"><h2>Empezás en 3 pasos</h2><p class="sub">En unos minutos ya estás cargando tu primera venta.</p>
+<div class="steps"><div class="st"><b>Instalá la app</b><span>Un toque en “Descargar la app” y queda en tu pantalla de inicio.</span></div><div class="st"><b>Creá tu tienda</b><span>Elegí qué hace tu negocio y el plan.</span></div><div class="st"><b>Cargá y vendé</b><span>Cargá tus productos o servicios y sumá a tu equipo con un código.</span></div></div></div></section>
 
 <section id="planes"><div class="wrap"><h2>Planes simples</h2><p class="sub">Elegís el plan al registrarte y lo cambiás cuando quieras.</p>
+<div style="height:26px"></div>
 <div class="mons" id="mons"><button data-m="ARS">🇦🇷 Argentina</button><button data-m="USD">🌎 Otros países</button></div>
 <div class="mons" id="rubs"><button data-r="com">🛍️ Comercios</button><button data-r="gas">🍔 Gastronomía</button></div>
 <div class="plans" id="plans"></div>
-<p class="note" id="pnote" style="text-align:center">Pagás con Mercado Pago. Podés cambiar de plan cuando quieras.</p></div></section>
+<p class="note" id="pnote" style="margin-top:20px">Pagás con Mercado Pago. Podés cambiar de plan cuando quieras.</p></div></section>
 
-<section style="background:var(--soft);margin:0 -20px;padding:46px 0;"><div class="wrap" style="max-width:760px"><h2>Preguntas frecuentes</h2><div style="height:18px"></div>
-<details><summary>¿Por qué Pekeron y no Excel o cuadernos?</summary><p>Excel y cuadernos NO te dicen en tiempo real cuánto ganás. Con Pekeron ves al instante: ventas, costos, gastos, ganancia. Además, tus empleados no necesitan cuadernos: carguen desde el celular y vos ves todo. Cero papeles, cero confusiones.</p></details>
-<details><summary>¿Cómo empiezo?</summary><p>Escribinos por WhatsApp y te mostramos la app funcionando con tu tipo de negocio. Si preferís, te la dejamos lista con el servicio Llave en mano.</p></details>
-<details><summary>¿Mis empleados también pagan?</summary><p>No. Quien se une con el código de invitación usa la app dentro de tu plan. Cada plan incluye una cantidad de administradores y empleados. Vos pagas por uno, ellos trabajan sin costo adicional.</p></details>
-<details><summary>¿Qué pasa si dejo de pagar?</summary><p>Tus datos no se pierden. La app queda en pausa hasta que renueves, y cuando renovás seguís exactamente donde estabas. Sin borrar nada.</p></details>
-<details><summary>¿Funciona sin internet?</summary><p>Sí. Podés seguir cargando ventas sin señal y se sincronizan solas cuando vuelve la conexión. Perfecto para negocios con mala señal.</p></details>
-<details><summary>¿Se instala desde una tienda de apps?</summary><p>No hace falta. Se instala directo desde esta página, en segundos, y no ocupa casi espacio (2 MB). Sin App Store, sin colas.</p></details>
-<details><summary>¿Es seguro confiarle mis datos del negocio?</summary><p>Tus datos se guardan en servidores de Google (Firebase) y viajan siempre por conexión cifrada. Solo vos y las personas que sumás a tu equipo ven la información de tu negocio, y tus empleados no ven costos ni ganancias. Podés leer cómo los cuidamos en la <a href="./privacidad.html#privacidad">Política de privacidad</a>.</p></details>
-<details><summary>¿Me pueden cargar los productos?</summary><p>Sí. Con el servicio Llave en mano cargamos tus productos o servicios con fotos y precios, armamos tu catálogo, sumamos a tu equipo y te enseñamos a usar la app. Escribinos por WhatsApp y te contamos cómo es.</p></details>
-<details><summary>¿Cómo controlo la caja si no estoy en el local?</summary><p>Cada día se abre la caja con el cambio y se cierra contando la plata. Las ventas suman solas según cómo pagó cada cliente, y si alguien saca plata tiene que anotar para qué. Al cerrar, vos ves desde tu celular cuánto debería haber, cuánto contaron y si faltó o sobró. Y en cada cambio de turno, el que abre cuenta sin saber cuánto dejó el anterior: si no coincide, queda marcado con los dos nombres.</p></details>
-<details><summary>¿Puedo tener más de una sucursal?</summary><p>Sí. Cada sucursal tiene su propio stock, caja, fiado y catálogo, y vos las ves todas desde tu cuenta. Cada empleado entra a su sucursal con su código. Las personas del plan se cuentan sumando todas las sucursales.</p></details>
-<details><summary>¿Sirve para gastronomía?</summary><p>Sí. Hamburgueserías, pizzerías, rotiserías y cafés tienen su menú online con fotos y opciones, pedidos por WhatsApp con envío o retiro, pedidos por QR en las mesas, pantalla de cocina, mozos y cadetes desde su celular, y club de sellos para que tus clientes vuelvan.</p></details>
-<details><summary>¿Sirve para mi almacén o minimercado?</summary><p>Sí. Al crear la tienda elegís tu rubro (almacén, kiosco, drugstore, minimercado, carnicería, farmacia, ferretería…): tenés caja rápida, venta por kilo, libreta de fiado, aumento de precios por categoría. Tus empleados cobran desde su celular y vos ves la ganancia real del mes.</p></details>
-</div></section>
+<section class="fondo" id="preguntas"><div class="wrap"><h2>Preguntas frecuentes</h2>
+<div class="faq">
+<details class="q"><summary>¿Por qué Pekeron y no Excel o cuadernos?</summary><p>Excel y cuadernos NO te dicen en tiempo real cuánto ganás. Con Pekeron ves al instante: ventas, costos, gastos, ganancia. Además, tus empleados no necesitan cuadernos: carguen desde el celular y vos ves todo. Cero papeles, cero confusiones.</p></details>
+<details class="q"><summary>¿Cómo empiezo?</summary><p>Escribinos por WhatsApp y te mostramos la app funcionando con tu tipo de negocio. Si preferís, te la dejamos lista con el servicio Llave en mano.</p></details>
+<details class="q"><summary>¿Mis empleados también pagan?</summary><p>No. Quien se une con el código de invitación usa la app dentro de tu plan. Cada plan incluye una cantidad de administradores y empleados. Vos pagas por uno, ellos trabajan sin costo adicional.</p></details>
+<details class="q"><summary>¿Qué pasa si dejo de pagar?</summary><p>Tus datos no se pierden. La app queda en pausa hasta que renueves, y cuando renovás seguís exactamente donde estabas. Sin borrar nada.</p></details>
+<details class="q"><summary>¿Funciona sin internet?</summary><p>Sí. Podés seguir cargando ventas sin señal y se sincronizan solas cuando vuelve la conexión. Perfecto para negocios con mala señal.</p></details>
+<details class="q"><summary>¿Se instala desde una tienda de apps?</summary><p>No hace falta. Se instala directo desde esta página, en segundos, y no ocupa casi espacio (2 MB). Sin App Store, sin colas.</p></details>
+<details class="q"><summary>¿Es seguro confiarle mis datos del negocio?</summary><p>Tus datos se guardan en servidores de Google (Firebase) y viajan siempre por conexión cifrada. Solo vos y las personas que sumás a tu equipo ven la información de tu negocio, y tus empleados no ven costos ni ganancias. Podés leer cómo los cuidamos en la <a href="./privacidad.html#privacidad">Política de privacidad</a>.</p></details>
+<details class="q"><summary>¿Me pueden cargar los productos?</summary><p>Sí. Con el servicio Llave en mano cargamos tus productos o servicios con fotos y precios, armamos tu catálogo, sumamos a tu equipo y te enseñamos a usar la app. Escribinos por WhatsApp y te contamos cómo es.</p></details>
+<details class="q"><summary>¿Cómo controlo la caja si no estoy en el local?</summary><p>Cada día se abre la caja con el cambio y se cierra contando la plata. Las ventas suman solas según cómo pagó cada cliente, y si alguien saca plata tiene que anotar para qué. Al cerrar, vos ves desde tu celular cuánto debería haber, cuánto contaron y si faltó o sobró. Y en cada cambio de turno, el que abre cuenta sin saber cuánto dejó el anterior: si no coincide, queda marcado con los dos nombres.</p></details>
+<details class="q"><summary>¿Puedo tener más de una sucursal?</summary><p>Sí. Cada sucursal tiene su propio stock, caja, fiado y catálogo, y vos las ves todas desde tu cuenta. Cada empleado entra a su sucursal con su código. Las personas del plan se cuentan sumando todas las sucursales.</p></details>
+<details class="q"><summary>¿Sirve para gastronomía?</summary><p>Sí. Hamburgueserías, pizzerías, rotiserías y cafés tienen su menú online con fotos y opciones, pedidos por WhatsApp con envío o retiro, pedidos por QR en las mesas, pantalla de cocina, mozos y cadetes desde su celular, y club de sellos para que tus clientes vuelvan.</p></details>
+<details class="q"><summary>¿Sirve para mi almacén o minimercado?</summary><p>Sí. Al crear la tienda elegís tu rubro (almacén, kiosco, drugstore, minimercado, carnicería, farmacia, ferretería…): tenés caja rápida, venta por kilo, libreta de fiado, aumento de precios por categoría. Tus empleados cobran desde su celular y vos ves la ganancia real del mes.</p></details>
+</div></div></section>
 
-<div class="wrap"><div class="band"><h2>Descubrí cuánto ganás realmente</h2><p>Te mostramos la app funcionando con tu tipo de negocio, sin compromiso.</p><div class="cta" style="justify-content:center;margin-top:0"><a class="btn p wademo" target="_blank" rel="noopener" href="https://wa.me/5493816031467">💬 Pedí una demo por WhatsApp</a><button class="btn o" id="inst2" style="color:#fff;border-color:rgba(255,255,255,.55)">⬇ Descargar la app</button></div></div></div>
+<section><div class="wrap"><div class="band"><h2>Descubrí cuánto ganás realmente</h2><p>Te mostramos la app funcionando con tu tipo de negocio, sin compromiso.</p><div class="cta"><a class="btn p wademo" style="background:#fff;color:var(--azul)" target="_blank" rel="noopener" href="https://wa.me/5493816031467">Pedí una demo por WhatsApp</a><button class="btn o" id="inst2">Descargar la app</button></div></div></div></section>
 <footer><div class="wrap">© Pekeron · Hecha en Tucumán, Argentina<br>Desarrollada por <b>Impulso Digital</b><br><a href="./privacidad.html#terminos">Términos y condiciones</a> · <a href="./privacidad.html#privacidad">Política de privacidad</a></div></footer>
 
 <a class="wa wademo" target="_blank" rel="noopener" href="https://wa.me/5493816031467" aria-label="Pedí una demo por WhatsApp"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.2-.2-.4-.3z"/></svg>Pedí una demo</a>
