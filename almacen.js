@@ -13,6 +13,7 @@ import { collection, doc, setDoc, getDoc, getDocs, deleteDoc, updateDoc, onSnaps
 import { fotoId, makePhotos } from './fotos.js';
 import { abrirInsta } from './insta.js';
 import { tkConfig, imprimirTicket, abrirTiketera } from './ticket.js';
+import { cfgWt, textoTicket, waNumero, numeroOk } from './wa-ticket.js';
 import { calcular as sanCalc, limpiarCfg as sanCfg, activo as sanActivo } from './sanguche.js';
 import { abrirSueltos } from './sueltos.js';
 import { limpiarOps, calcOps, tocarOps, selInicial, reglaOps, MODELOS_OPS, MAX_GRUPOS, MAX_OPCIONES, selDe } from './opciones.js';
@@ -761,11 +762,11 @@ export function createAlmacen(X) {
     if (!S.cart.length) S.envDec = null;
     if (e.parentNode && e.parentNode.classList.contains('pcr')) e.parentNode.classList.toggle('lleno', S.cart.length > 0 || !!S.qrv);
     if (S.cart.length && S.qrv) { if (S.qrv.st === 'esp') aviso('⚠️ El cliente anterior no escaneó el QR'); S.qrv = null; off('qr'); }
-    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + lastSo() + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') : '') +
+    if (!S.cart.length && X.pc && X.pc()) { e.innerHTML = qrHtml() + '<div class="card">' + (S.last ? '<div class="tot" style="color:var(--sell);font-size:16px;margin:0 0 4px">' + S.last + '</div>' + lastSo() + (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' + waBtn() : '') : '') +
       '<div class="pcvac"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg><b>Venta nueva</b>Tocá un producto o escanealo. El ticket se arma acá.</div>' +
       '<div class="pckb"><span><kbd>Enter</kbd> agregar</span><span><kbd>F2</kbd> buscar</span><span><kbd>F10</kbd> cobrar</span><span><kbd>Esc</kbd> limpiar búsqueda</span></div></div>'; return; }
     if (!S.cart.length) { e.innerHTML = qrHtml() + (S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' + lastSo() +
-      (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' : '') + '</div>' : ''); return; }
+      (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' + waBtn() : '') + '</div>' : ''); return; }
     const EF = efectivo(), tot = cartTotals(EF.lines).tot + envCob();
     let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Venta en curso</b><button class="x" data-al="clear" style="font-size:14px;text-decoration:underline">Vaciar</button></div>';
     const pbq = (X.pub && X.pub()) || {};
@@ -964,6 +965,8 @@ export function createAlmacen(X) {
     const id = uid();
     const v = { id, d, m, h: now(), it, tot, cost, pay: S.pay, by: u.uid, bn: X.nm() };
     if (APP) { v.ap = APP.id; v.apn = APP.n; }
+    // Quién compró (si lo eligieron o escaneó el QR): queda en la venta para poder mandarle el ticket por WhatsApp después.
+    if (!APP && S.cliV && S.cliV.tel) { v.ct = String(S.cliV.tel).slice(0, 20); v.cn = String(S.cliV.n || '').slice(0, 60); }
     if (S.pay === 'mix') { const ef = Math.round(+S.mixEf); v.pp = { ef, [S.mixO]: tot - ef }; }
     if (S.caja) v.cj = S.caja.id;
     if (EF.dsc) v.dsc = EF.dsc;
@@ -976,7 +979,7 @@ export function createAlmacen(X) {
     if (S.pay === 'fi' || fiMix) {
       // Dividido con fiado: paga una parte en efectivo y el resto queda en su libreta (v.fa = lo fiado).
       const c = cli(S.cli), fid = uid(), fa = fiMix ? (v.pp.fi || 0) : tot;
-      v.cli = c.id; v.cn = c.n; v.fid = fid; if (fiMix) v.fa = fa;
+      v.cli = c.id; v.cn = c.n; v.fid = fid; if (fiMix) v.fa = fa; if (c.tel) v.ct = String(c.tel).slice(0, 20);
       escr.push(['fiado', doc(db, 'stores', sid, 'fiado', fid), { id: fid, cid: c.id, t: 'f', a: fa, d, m, vid: id, det: it.map((x) => x.n + (x.w ? ' ' + fq(x.q, 1) : (x.q > 1 ? ' x' + n3(x.q) : ''))).join(', ').slice(0, 300), by: u.uid, bn: X.nm() }, false]);
       escr.push(['cliente', doc(db, 'stores', sid, 'clientes', c.id), Object.assign({ s: increment(fa), u: Date.now() }, c.s <= 0 ? { fd: X.today() } : {}), true]);
     }
@@ -1017,6 +1020,7 @@ export function createAlmacen(X) {
     // Base de clientes: si se sabe quién compra, se suma a su ficha; si no (y está activado), aparece el QR para que lo escanee.
     const pbc = (X.pub && X.pub()) || {}, cf = S.pay === 'fi' || fiMix ? cli(S.cli) : null, quien = S.cliV || (cf && cf.tel ? { tel: cf.tel, n: cf.n } : null);
     S.qrv = null; off('qr');
+    if (quien && quien.tel) S.lastTk.wtel = quien.tel, S.lastTk.wn = quien.n || '';
     if (!APP && quien) sumarPedido(db, sid, { tel: quien.tel, cl: quien.n, it: it.filter((x) => !x.env) }, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), pbc).catch((e) => console.warn('ficha cliente', e && e.code));
     else if (!APP && pbc.cq) crearQr(sid, tot - (ENV && ENV.cob > 0 ? ENV.cob : 0), it);
     S.cliV = null; S.lastSo = null;
@@ -1123,6 +1127,7 @@ export function createAlmacen(X) {
     return l.map((v) => '<div class="it"><div><b>' + money(v.tot) + '</b> <em class="tag">' + esc(payLabel(v)) + '</em>' + (v.cn ? '<span class="sku">' + esc(v.cn) + '</span>' : '') +
       '<small>' + (v.h || '') + (v.d !== X.today() ? ' · ' + dmy(v.d) : '') + ' · ' + (v.it || []).map((x) => esc(x.n) + (x.w ? ' ' + fq(x.q, 1) : (x.q !== 1 ? ' x' + n3(x.q) : ''))).join(', ') + (adm() && v.bn ? ' · ' + esc(v.bn) : '') + '</small></div>' +
       '<div style="display:flex;gap:4px;align-items:center;flex:none"><button class="x" data-al="tkv" data-id="' + esc(v.id) + '" aria-label="Imprimir ticket" title="Imprimir ticket" style="font-size:18px;text-decoration:none">🧾</button>' +
+      (cfgWt(X.pub()).on ? '<button class="x" data-al="wav" data-id="' + esc(v.id) + '" aria-label="Mandar el ticket por WhatsApp" title="Mandar por WhatsApp" style="font-size:18px;text-decoration:none">💬</button>' : '') +
       (canDel ? '<button class="x" data-al="delv" data-id="' + esc(v.id) + '" aria-label="Anular venta">×</button>' : '') + '</div></div>').join('');
   }
   // ---------- Impresión desde el celu en la tiketera de la compu ----------
@@ -1167,6 +1172,33 @@ export function createAlmacen(X) {
       clearTimeout(S.impT); S.impT = setTimeout(syncPuesto, 20000);
     });
   }
+  // ---------- Ticket por WhatsApp ----------
+  function waBtn() {
+    if (!cfgWt(X.pub()).on || !S.lastTk) return '';
+    const t = S.lastTk.wtel;
+    return '<button class="go" data-al="tkwa" style="margin:8px 0 0;background:#1FAF55;color:#fff">💬 Mandar por WhatsApp' + (t ? ' a ' + esc(String(S.lastTk.wn || '').split(' ')[0] || 'el cliente') : '') + '</button>';
+  }
+  function waAbrir(tel, t, nombre) {
+    const c = cfgWt(X.pub()), link = c.cat && (X.pub() || {}).enabled && X.catLink ? X.catLink() : '';
+    window.open('https://wa.me/' + waNumero(tel) + '?text=' + encodeURIComponent(textoTicket(t, { pie: c.pie, link, nombre })), '_blank');
+  }
+  // Si ya se sabe el teléfono (eligió quién compra o escaneó el QR), se abre directo; si no, se pide.
+  function waMandar(t) {
+    if (!t) return;
+    if (t.wtel) { waAbrir(t.wtel, t, t.wn); return; }
+    const o = modal('<b style="font-size:18px">💬 Mandar el ticket por WhatsApp</b><div class="k" style="margin:6px 0 12px">' + money(t.tot) + ' · ' + esc((t.lineas || []).map((l) => l.n).slice(0, 3).join(', ')) + ((t.lineas || []).length > 3 ? '…' : '') + '</div>' +
+      '<label class="k" style="display:block;margin:0 0 4px">Celular del cliente</label><input id="wa_tel" type="tel" inputmode="tel" placeholder="Ej: 381 555 1234" autocomplete="off">' +
+      '<label class="k" style="display:block;margin:10px 0 4px">Nombre (opcional)</label><input id="wa_n" placeholder="Para saludarlo" autocomplete="off">' +
+      '<div class="k" id="wa_err" style="color:#b3261e;margin-top:8px"></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="go alt" data-close="1" style="margin:0;flex:1">Cancelar</button><button class="go" id="wa_ok" style="margin:0;flex:1.4;background:#1FAF55;color:#fff">Abrir WhatsApp</button></div>');
+    const inp = o.querySelector('#wa_tel'); setTimeout(() => inp.focus(), 50);
+    const ok = () => {
+      const tel = inp.value; if (!numeroOk(tel)) { o.querySelector('#wa_err').textContent = 'Revisá el número: con la característica, sin 0 ni 15. Ej: 381 555 1234'; inp.focus(); return; }
+      waAbrir(tel, t, o.querySelector('#wa_n').value.trim()); o.remove();
+    };
+    o.querySelector('#wa_ok').onclick = ok;
+    o.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); ok(); } });
+  }
   // Ticket de una venta ya hecha (para reimprimir). Los combos van en una línea; el envío aparte.
   function ticketDeVenta(v) {
     const lineas = [], combos = {};
@@ -1177,7 +1209,7 @@ export function createAlmacen(X) {
     });
     const env = (v.it || []).filter((x) => x.env).reduce((a, x) => a + Math.round(x.q * x.u), 0);
     const f = v.d ? new Date(v.d + 'T' + (/^\d{1,2}:\d{2}$/.test(v.h || '') ? ('0' + v.h).slice(-5) : '12:00') + ':00') : new Date();
-    return { tienda: X.sname(), dir: (X.pub() || {}).addr || '', fecha: f, atendio: v.bn || '', cliente: v.cn || '', lineas, env, tot: v.tot, pago: payLabel(v) };
+    return { tienda: X.sname(), dir: (X.pub() || {}).addr || '', fecha: f, atendio: v.bn || '', cliente: v.cn || '', lineas, env, tot: v.tot, pago: payLabel(v), wtel: v.ct || '', wn: v.cn || '' };
   }
   // Productos con control de stock (los marcados "sin control" no suben ni bajan con las ventas).
   function ctl(id) { const p = prod(id); return !!p && !p.ns; }
@@ -2787,6 +2819,8 @@ export function createAlmacen(X) {
     else if (a === 'aphist') apHist(el.dataset.id);
     else if (a === 'paga') { S.paga = el.dataset.v; renderCart(); }
     else if (a === 'tkpr') { if (S.lastTk) imprimir(S.lastTk); }
+    else if (a === 'tkwa') waMandar(S.lastTk);
+    else if (a === 'wav') { const v = S.hoy.concat(S.dayV || []).find((x) => String(x.id) === String(el.dataset.id)); if (v) waMandar(ticketDeVenta(v)); }
     else if (a === 'tkv') { const v = S.hoy.concat(S.dayV || []).find((x) => String(x.id) === String(el.dataset.id)); if (v) imprimir(ticketDeVenta(v)); }
     else if (a === 'tkcfg') abrirTiketera(S.lastTk || { tienda: X.sname(), dir: (X.pub() || {}).addr || '', atendio: X.nm(), lineas: [{ n: 'Yerba mate 1 kg', q: 2, u: 4500 }, { n: 'Queso cremoso', q: 0.35, u: 9800, w: true }], tot: 12430, pago: 'Efectivo', paga: 15000, vuelto: 2570 }, (cf, ej) => { syncPuesto(); if (ej) imprimir(ej); renderHoy(); });
     else if (a === 'pickcli') { S.cli = id || ''; renderCart(); }

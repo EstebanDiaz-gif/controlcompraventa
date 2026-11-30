@@ -285,6 +285,7 @@ import {createPedidos} from './pedidos.js';
 import {createInicio,createInicioCom} from './inicio.js';
 import {createClientes} from './clientes.js';
 import {createSorteo} from './sorteo-ui.js';
+import {cfgWt,textoTicket,PIE_WT} from './wa-ticket.js';
 import {abrirCanje} from './cupones.js';
 import {uiModo,uiAplicar,uiTabs,masBoton,abrirMas,elegirUI,uiGuardar,uiEligio} from './ui.js';
 import {pcOn,pcAncho,pcElegido,pcAplicar,pcCartel,pcGuardar,pcMenuExtra,pcAlCambiar,pcAchicar} from './escritorio.js';
@@ -440,7 +441,7 @@ var srv=biz()=='servicios',low=null;try{low=stkRows().filter(function(g){return 
 return {ganMes:sell-cost+envc+(sv?sv.net:0)-gTotal(m),ventasMes:sell,ventasPrev:ROLE=='admin'?vp:null,ventasHoy:vh,nHoy:nh,unidHoy:uh,deudores:deudores,deuda:deuda,cajaEf:null,
 stockBajo:srv?null:low,stkTab:'stk',venta:srv?['att','Atender a un cliente']:['caja','Nueva venta'],stock:srv?(isAgBiz()?['agd','Ver la agenda']:null):['stk','Gestionar stock'],fiado:'fia',resTab:ROLE=='admin'?'res':''}}
 function pedSync(){var p=PUB||{};if(SID&&ROLE&&!SOP&&biz()=='almacen'&&p.enabled&&p.ped&&p.ped.on){PD.start(SID);funAbrir()}else PD.stop()}
-var ALM=createAlmacen({sorteo:SO,pc:function(){return pcOn()},show:function(t){show(t);window.scrollTo(0,0)},cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
+var ALM=createAlmacen({catLink:function(){return catLink()},sorteo:SO,pc:function(){return pcOn()},show:function(t){show(t);window.scrollTo(0,0)},cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
 fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},nm:function(){return nm()},
 readPhoto:function(f,cb){readPhoto(f,cb)},gTotal:function(m){return gTotal(m)},
 sid:function(){return SID},pub:function(){return PUB},role:function(){return ROLE},user:function(){return U},st:function(){return ST},sname:function(){return SNAME},tab:function(){return TAB},
@@ -1738,6 +1739,18 @@ bt.commit().then(function(){newSvd();drawSvc()}).catch(fail);return}
 if(a=='cfg'){var num=function(i){var v=+$(i).value;return isNaN(v)?0:v},cm={};
 Array.prototype.forEach.call(document.querySelectorAll('#s-svc .cf-u'),function(e){cm[e.dataset.uid]=e.value===''?deleteField():Math.max(0,Math.min(100,+e.value||0))});
 setDoc(doc(db,'stores',SID,'cfg','servicios'),{pay:{ef:num('cf_ef'),tr:num('cf_tr'),tj:num('cf_tj')},commDefault:Math.max(0,Math.min(100,num('cf_cd'))),comm:cm},{merge:true}).then(function(){alert('Guardado.')}).catch(fail)}}
+// 💬 Ticket por WhatsApp (caja del almacén y gastronomía): se guarda en public/info.wtk
+function wtkEj(pie,cat){var c=cfgWt(PUB);return textoTicket({tienda:SNAME,fecha:new Date(),lineas:[{n:'Producto de ejemplo',q:2,u:1500},{n:'Otro producto',q:1,u:2000}],tot:5000,pago:'Efectivo'},{pie:pie!=null?pie:c.pie,link:(cat!=null?cat:c.cat)&&PUB&&PUB.enabled?catLink():'',nombre:'Ana'})}
+function wtkCard(){if(biz()!='almacen'||ROLE!='admin')return '';var c=cfgWt(PUB),catOn=!!(PUB&&PUB.enabled);
+var lb='display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600';
+return '<div class="card" id="wtkc"><b>💬 Ticket por WhatsApp</b><div class="k" style="margin:4px 0 0">Después de cobrar aparece el botón <b>Mandar por WhatsApp</b>: se abre WhatsApp con la compra lista y el nombre de tu local, y la persona de la caja la manda. Si eligieron quién compra (o escaneó el QR), va directo a su número; si no, se lo pide. También está en cada venta de hoy (💬).</div>'+
+'<label style="'+lb+'"><input type="checkbox" id="wt_on" style="width:auto;margin-top:3px"'+(c.on?' checked':'')+'><span>Mostrar el botón “Mandar por WhatsApp”</span></label>'+
+(c.on?'<label style="'+lb+'"><input type="checkbox" id="wt_cat" style="width:auto;margin-top:3px"'+(c.cat?' checked':'')+'><span>Sumar el link de mi catálogo al final<small style="display:block;font-weight:400;color:var(--mut);margin-top:2px">'+(catOn?'Así el cliente lo tiene a mano para pedirte la próxima.':'Tu catálogo está apagado: hasta que lo actives no se suma.')+'</small></span></label>'+
+'<label class="k" style="display:block;margin:12px 0 4px">Mensaje de despedida</label><textarea id="wt_pie" rows="2" maxlength="300" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px 12px;border-radius:14px" placeholder="'+esc(PIE_WT)+'">'+esc(c.pie)+'</textarea>'+
+'<div style="display:flex;gap:8px;margin-top:8px"><button class="go alt" id="wt_save" style="margin:0;flex:1">Guardar mensaje</button></div>'+
+'<div class="k" style="margin:14px 0 6px">Así le llega al cliente:</div><div id="wt_ej" style="white-space:pre-wrap;background:#E7FFDB;color:#111;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.45">'+esc(wtkEj())+'</div>':'')+'</div>'}
+document.addEventListener('click',function(e){if(e.target.id!='wt_save')return;var b=e.target,t=$('wt_pie');b.disabled=true;wtkGuardar({pie:(t?t.value:'').trim().slice(0,300)}).then(function(){b.textContent='Guardado ✓';setTimeout(function(){if(b.isConnected){b.textContent='Guardar mensaje';b.disabled=false}},1800)}).catch(function(x){b.disabled=false;fail(x)})});
+function wtkGuardar(o){var c=cfgWt(PUB);return setDoc(doc(db,'stores',SID,'public','info'),{wtk:Object.assign({on:c.on,cat:c.cat,pie:c.pie},o)},{merge:true})}
 function cajaCfgCard(){if(biz()=='almacen')return '<div class="card"><b>Cierre de caja</b><label style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600"><input type="checkbox" id="cjv" style="width:auto;margin-top:3px"'+(CS&&CS.cjv===false?'':' checked')+'><span>Los empleados ven cuánto debería haber<small style="display:block;font-weight:400;color:var(--mut);margin-top:2px">Así controlan su caja mientras trabajan y al cerrar. Si lo desactivás, cuentan a ciegas (no ven el monto esperado): la diferencia la ves solo vos. Un cierre ya hecho lo podés corregir solo vos.</small></span></label></div>';var on=!(CS&&CS.caja===false);
 return '<div class="card"><b>Cierre de caja</b><div class="k" style="margin:4px 0 0">Abrís la caja con el efectivo del día, cada '+(biz()=='servicios'?'cobro':'venta')+' suma según cómo pagó, y al cerrar contás la plata y ves si falta o sobra. Los cierres quedan en el Resumen.</div>'+
 '<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:600"><input type="checkbox" id="cjon" style="width:auto"'+(on?' checked':'')+'> Usar cierre de caja</label>'+
@@ -1823,7 +1836,7 @@ INVa.forEach(function(v){var c=invCode(v);h+='<div class="it"><div><span class="
 h+='<div class="k" style="margin-top:6px">Cada código es para una sola persona. El de <b>empleado</b> no vence: es con lo que entra siempre. El de <b>administrador</b> vence a los '+CODE_DIAS+' días y se borra cuando la persona entra.</div></div>'}
 var G={per:h,
 cat:catLinkCard()+catCard()+configCard()+estCard()+destCard()+histCard()+swCard()+pagosCard()+feriaCard(feriaCtx()),
-ven:PRO.card()+cajaCfgCard()+RP.card(month)+(biz()!='almacen'?'<div class="card"><b>Reparar stock</b><div class="k" style="margin:4px 0 0">Si el stock que ven los empleados no coincide con el tuyo, esto lo recalcula con todo el historial.</div><button class="go alt" id="fix">Recalcular stock de empleados</button></div>':''),
+ven:PRO.card()+wtkCard()+cajaCfgCard()+RP.card(month)+(biz()!='almacen'?'<div class="card"><b>Reparar stock</b><div class="k" style="margin:4px 0 0">Si el stock que ven los empleados no coincide con el tuyo, esto lo recalcula con todo el historial.</div><button class="go alt" id="fix">Recalcular stock de empleados</button></div>':''),
 neg:(ROLE=='admin'?pushCard():'')+planCardCollapsible()+bizCard()+temaCard()+sucCard()+famCard()};
 var gs=EQGR.filter(function(g){return G[g[0]]});if(gs.length==1)EQG=gs[0][0];if(EQG&&!G[EQG])EQG='';
 if(EQG){var gg=EQGR.filter(function(g){return g[0]==EQG})[0];
@@ -2479,7 +2492,7 @@ if(d.pa){platAction(d.pa);return}
 if(d.pd){openDetail(d.pd);return}
 if(d.pr){revoke(d.pr);return}
 if(e.target.id=='fix')fixStock()});
-document.addEventListener('input',function(e){var t=e.target;if(!t.classList)return;
+document.addEventListener('input',function(e){var t=e.target;if(t.id=='wt_pie'){var ej=$('wt_ej');if(ej)ej.textContent=wtkEj(t.value);return}if(!t.classList)return;
 if(t.classList.contains('sz-z')&&SZ[+t.dataset.i])SZ[+t.dataset.i].z=t.value;
 else if(t.classList.contains('sz-q')&&SZ[+t.dataset.i]){SZ[+t.dataset.i].q=t.value;sumSizes()}
 else if(t.classList.contains('ez-z')&&ESZ[+t.dataset.i])ESZ[+t.dataset.i].z=t.value;
@@ -2490,7 +2503,7 @@ else if(t.id=='sv_p'&&SVD)SVD.p=t.value;
 else if(t.id=='sv_d'&&SVD)SVD.d=t.value;
 else if(t.classList.contains('svi-q')&&SVD&&SVD.ins[+t.dataset.i])SVD.ins[+t.dataset.i].q=t.value;
 else if(t.classList.contains('ez-q')&&ESZ[+t.dataset.i]){ESZ[+t.dataset.i].q=t.value;sumEd()}});
-document.addEventListener('change',function(e){if(RP.change(e))return;if(IS_OWNER&&VD.change(e))return;if(e.target.id=='cjv'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{cjv:e.target.checked},{merge:true}).catch(fail);return}if(e.target.id=='cjon'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{caja:e.target.checked},{merge:true}).catch(fail);return}if(e.target.id=='bz'&&$('bzrw'))$('bzrw').hidden=['productos','ambos'].indexOf(e.target.value)<0;if(e.target.classList&&e.target.classList.contains('svi-s')&&SVD&&SVD.ins[+e.target.dataset.i])SVD.ins[+e.target.dataset.i].id=e.target.value;
+document.addEventListener('change',function(e){if(RP.change(e))return;if(e.target.id=='wt_on'||e.target.id=='wt_cat'){var o={};o[e.target.id=='wt_on'?'on':'cat']=e.target.checked;wtkGuardar(o).catch(fail);return}if(IS_OWNER&&VD.change(e))return;if(e.target.id=='cjv'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{cjv:e.target.checked},{merge:true}).catch(fail);return}if(e.target.id=='cjon'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{caja:e.target.checked},{merge:true}).catch(fail);return}if(e.target.id=='bz'&&$('bzrw'))$('bzrw').hidden=['productos','ambos'].indexOf(e.target.value)<0;if(e.target.classList&&e.target.classList.contains('svi-s')&&SVD&&SVD.ins[+e.target.dataset.i])SVD.ins[+e.target.dataset.i].id=e.target.value;
 if(e.target.dataset&&e.target.dataset.fun!==undefined&&!SOP){var fo={};fo[e.target.dataset.fun]=e.target.value;setDoc(doc(db,'stores',SID,'cfg','servicios'),{fun:fo},{merge:true}).catch(fail)}
 if(e.target.dataset&&e.target.dataset.mz&&!SOP){var mo={};mo[e.target.dataset.mz]=e.target.value.trim().slice(0,60);setDoc(doc(db,'stores',SID,'cfg','servicios'),{mozos:mo},{merge:true}).catch(fail)}
 if(e.target.dataset&&e.target.dataset.mcp){var mt=e.target;setDoc(doc(db,'stores',SID,'members',mt.dataset.mcp),{cp:mt.checked},{merge:true}).catch(function(er){mt.checked=!mt.checked;fail(er)})}
