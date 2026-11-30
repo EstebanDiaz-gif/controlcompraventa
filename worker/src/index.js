@@ -6,7 +6,7 @@
 //
 // Variables (wrangler.toml): FB_PROJECT, FB_API_KEY, ORIGINS (orígenes permitidos, separados por coma), OWNER_UIDS
 // Secretos: MP_CLIENT_ID, MP_CLIENT_SECRET (conexión de cuentas), MP_ACCESS_TOKEN (cuenta de Pekeron: suscripciones),
-//   FB_SA (cuenta de servicio de Firebase: extender abonos)
+//   FB_SA (cuenta de servicio de Firebase: extender abonos), ML_CLIENT_ID, ML_CLIENT_SECRET (publicar en MercadoLibre: ver ml.js)
 // KV: MP  →  tok:{sid} = {at, rt, exp, mpuid, nick, conn}   st:{state} = {sid, uid, vuelta}   cfg:fee = {pct}
 import { calcularPedido, gruposStock, gruposLista } from '../../pedido.js';
 import { limpiarCfg } from '../../sanguche.js';
@@ -15,6 +15,7 @@ import * as AV from './avisos.js';
 import * as PUSH from './push.js';
 import * as MAIL from './mail.js';
 import * as CLI from './cli.js';
+import * as ML from './ml.js';
 import { verificar } from './auth.js';
 import { aGet, aSet, aQuery, aFaltantes } from './admin.js';
 
@@ -375,7 +376,7 @@ export default {
     const path = new URL(req.url).pathname;
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(req, env) });
     try {
-      if (path === '/' ) return json(req, env, { ok: true, servicio: 'pagos pekeron', sus: !!(env.MP_ACCESS_TOKEN && env.FB_SA), mp: !!(env.MP_CLIENT_ID && env.MP_CLIENT_SECRET), fotos: !!(env.PIXABAY_KEY || env.PEXELS_KEY), mail: !!(env.BREVO_KEY && env.MAIL_FROM) });
+      if (path === '/' ) return json(req, env, { ok: true, servicio: 'pagos pekeron', sus: !!(env.MP_ACCESS_TOKEN && env.FB_SA), mp: !!(env.MP_CLIENT_ID && env.MP_CLIENT_SECRET), ml: !!(env.ML_CLIENT_ID && env.ML_CLIENT_SECRET), fotos: !!(env.PIXABAY_KEY || env.PEXELS_KEY), mail: !!(env.BREVO_KEY && env.MAIL_FROM) });
       if (path === '/mp/vuelta' && req.method === 'GET') return await vuelta(req, env);
       if (path === '/mp/comision') return await comision(req, env);
       if (path === '/mp/webhook') return await webhook(req, env);
@@ -390,6 +391,8 @@ export default {
       if (path === '/cli/nums' && req.method === 'POST') return await cliRuta(req, env, async () => CLI.misNumeros(env, await req.json().catch(() => ({}))));
       if (path === '/cli/gratis' && req.method === 'POST') return await cliRuta(req, env, async () => CLI.gratis(env, await req.json().catch(() => ({})), new URL(req.url).origin));
       if (path === '/cli/reclamar' && req.method === 'POST') return await cliRuta(req, env, async () => CLI.reclamar(env, await req.json().catch(() => ({})), new URL(req.url).origin));
+      // MercadoLibre: conectar la cuenta del negocio y publicar productos (ml.js).
+      if (path.startsWith('/ml/')) return await ML.ruta(req, env, path, { json, err, esAdmin, tokenDe, urlPermitida, azar, con });
       if (req.method !== 'POST') return err(req, env, 'Método no permitido.', 405);
       if (path === '/mp/conectar') return await conectar(req, env);
       if (path === '/mp/estado') return await estado(req, env);

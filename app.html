@@ -286,6 +286,7 @@ import {createInicio,createInicioCom} from './inicio.js';
 import {createClientes} from './clientes.js';
 import {createSorteo} from './sorteo-ui.js';
 import {cfgWt,textoTicket,PIE_WT} from './wa-ticket.js';
+import {createML} from './ml-ui.js';
 import {abrirCanje} from './cupones.js';
 import {uiModo,uiAplicar,uiTabs,masBoton,abrirMas,elegirUI,uiGuardar,uiEligio} from './ui.js';
 import {pcOn,pcAncho,pcElegido,pcAplicar,pcCartel,pcGuardar,pcMenuExtra,pcAlCambiar,pcAchicar} from './escritorio.js';
@@ -631,6 +632,7 @@ if(a=='baja'){if(!confirm('¿Dar de baja el débito automático? Tu plan sigue a
 susFetch('/sus/cancelar').then(function(){alert('Listo, el débito automático quedó dado de baja.')}).catch(function(x){alert(x.message)});return true}
 return false}
 document.addEventListener('click',function(e){susClick(e)});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ml="publicar"]');if(!b||!EDK)return;var p=mlProd(EDK);if(p)ML.publicar(p)});
 // Vuelta de Mercado Pago después de confirmar la suscripción (app.html?sussid=…)
 function susVuelta(){var q;try{q=new URLSearchParams(location.search)}catch(e){return}var sid=q.get('sussid');if(!sid)return;try{history.replaceState(null,'',location.pathname)}catch(e){}
 var n=0,go=function(){if(SID!=sid||ROLE!='admin'){if(++n<30)setTimeout(go,500);return}abrirAjustes('neg');
@@ -771,7 +773,7 @@ if(r.sid!=SID&&STORES.some(function(x){return x.id==r.sid}))openStore(r.sid)}).c
 onAuthStateChanged(auth,function(u){
 stopStore();stop('stores');stop('owner');stop('cfg');stop('glob');stop('vend');VEND='';GLOB=null;U=u;STORES=[];SID=null;ROLE=null;IS_OWNER=false;ACC=null;PL={q:'',list:null,detail:null};
 if(!u){if(!JOINING)gate('auth');return}
-window.__pk='tiendas';gate('load');if(ECOD&&!JOINING)setTimeout(codigoDelLink,1200);vendWatch(u);mpVuelta();susVuelta();setTimeout(pushRefrescar,4000);
+window.__pk='tiendas';gate('load');if(ECOD&&!JOINING)setTimeout(codigoDelLink,1200);vendWatch(u);mpVuelta();ML.vuelta(function(){abrirAjustes('cat')});susVuelta();setTimeout(pushRefrescar,4000);
 IS_OWNER=OWNER_UIDS.indexOf(u.uid)>=0;un.owner=onSnapshot(doc(db,'platform_owners',u.uid),function(sn){var v=sn.exists()||OWNER_UIDS.indexOf(u.uid)>=0;if(v!=IS_OWNER){IS_OWNER=v;if(ROLE)buildTabs()}},function(){});
 un.glob=onSnapshot(doc(db,'platform','tema'),function(sn){GLOB=sn.exists()?sn.data():null;applyTema();if(TAB=='team')drawTeam();if(TAB=='plat')drawPlat()},function(){});
 un.cfg=onSnapshot(doc(db,'platform','config'),function(sn){CFG=mergeConfig(sn.exists()?sn.data():null);if(TAB=='team')redrawData()},function(){});
@@ -1538,6 +1540,7 @@ else h+='<div class="k" style="margin-top:14px">Este producto no tiene unidades 
 var ml=M.filter(function(x){return key(x.s||x.p)==b}).sort(function(a,c){return c.d.localeCompare(a.d)||c.id-a.id});
 if(ml.length){h+='<div style="margin-top:20px"><b>Compras y ventas de este producto</b></div><div class="k" style="margin:2px 0 6px">Si cargaste mal una cantidad, un precio o un talle, tocá Corregir.</div>';
 ml.forEach(function(x){h+='<div class="it"><div><b>'+tipoTxt(x)+(x.z?' · talle '+esc(x.z):'')+'</b><small>'+x.d.split('-').reverse().join('/')+' · '+x.q+' × '+money(x.u)+'</small></div><span style="white-space:nowrap"><button class="x" data-em="'+esc(x.id)+'" style="font-size:14px;text-decoration:underline">Corregir</button> <button class="x" data-emd="'+esc(x.id)+'" style="font-size:14px;text-decoration:underline;color:var(--buy)">Borrar</button></span></div>'})}
+if(ROLE=='admin')h+=ML.botonProducto(b);
 h+='<button class="go" data-edx="save">Guardar cambios</button><button class="go alt" data-edx="cancel">Cancelar</button><button class="x" data-edx="delprod" style="display:block;margin:18px auto 0;font-size:14px;text-decoration:underline;color:var(--buy)">Eliminar este producto</button></div>';
 $('s-stk').innerHTML=h;sumEd()}
 function afterDel(){setTimeout(function(){if(!EDK)return;var b=EDK;if(M.some(function(x){return key(x.s||x.p)==b}))drawEdit();else closeEdit()},350)}
@@ -1835,7 +1838,7 @@ if(INVa.length){h+='<div class="card"><b>Códigos activos</b>';
 INVa.forEach(function(v){var c=invCode(v);h+='<div class="it"><div><span class="code">'+esc(c)+'</span><small>'+(v.re?'para que vuelva a entrar '+esc(((MEM.filter(function(m){return m.id==v.re})[0])||{}).name||''):(v.role=='admin'?'administrador':'empleado'))+' · '+esc(SNAME)+(v.exp?' · vence el '+fdate(v.exp):'')+'</small></div><div><button class="x" style="font-size:14px;text-decoration:underline" data-cp="'+esc(c)+'">Copiar</button><button class="x" style="font-size:14px;text-decoration:underline" data-send-code="'+esc(c)+'">Enviar</button><button class="x" style="font-size:14px;text-decoration:underline" data-an="'+esc(v.id)+'">Anular</button></div></div>'});
 h+='<div class="k" style="margin-top:6px">Cada código es para una sola persona. El de <b>empleado</b> no vence: es con lo que entra siempre. El de <b>administrador</b> vence a los '+CODE_DIAS+' días y se borra cuando la persona entra.</div></div>'}
 var G={per:h,
-cat:catLinkCard()+catCard()+configCard()+estCard()+destCard()+histCard()+swCard()+pagosCard()+feriaCard(feriaCtx()),
+cat:catLinkCard()+catCard()+configCard()+estCard()+destCard()+histCard()+swCard()+pagosCard()+feriaCard(feriaCtx())+(biz()!='almacen'?ML.card():''),
 ven:PRO.card()+wtkCard()+cajaCfgCard()+RP.card(month)+(biz()!='almacen'?'<div class="card"><b>Reparar stock</b><div class="k" style="margin:4px 0 0">Si el stock que ven los empleados no coincide con el tuyo, esto lo recalcula con todo el historial.</div><button class="go alt" id="fix">Recalcular stock de empleados</button></div>':''),
 neg:(ROLE=='admin'?pushCard():'')+planCardCollapsible()+bizCard()+temaCard()+sucCard()+famCard()};
 var gs=EQGR.filter(function(g){return G[g[0]]});if(gs.length==1)EQG=gs[0][0];if(EQG&&!G[EQG])EQG='';
@@ -1973,6 +1976,14 @@ return '<div class="card"><b>💙 Comisión por ventas online</b><div class="k" 
 document.addEventListener('click',function(e){if(!e.target.closest||!e.target.closest('#mpfeeok'))return;var v=+$('mpfee').value||0;if(v<0||v>10){alert('Poné un número entre 0 y 10.');return}
 if(v>0&&!confirm('¿Cobrar '+v+'% de cada venta online de tus clientes?\n\nAvisales antes: lo van a ver en el detalle de cada cobro de Mercado Pago.'))return;
 auth.currentUser.getIdToken().then(function(t){return fetch(PAGOS_URL+'/mp/comision',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({pct:v})})}).then(function(r){return r.json()}).then(function(d){if(d.error)throw new Error(d.error);MPFEE=d.pct;alert('Guardado: '+d.pct+'%.');drawPlatLite()}).catch(function(e){alert(e.message||'No se pudo guardar.')})});
+// MercadoLibre: conectar la cuenta y publicar productos del stock (ml-ui.js + worker/src/ml.js).
+var ML=createML({fetch:function(p,b){return mpFetch(p,b)},sid:function(){return SID},sname:function(){return SNAME},isAdm:function(){return ROLE=='admin'},esc:esc,money:money,
+vuelta:function(){return location.origin+location.pathname+'?mlsid='+encodeURIComponent(SID)},alCambiar:function(){if(TAB=='team')drawTeam();else if(EDK&&TAB=='stk')drawEdit()}});
+// Lo que el borrador de MercadoLibre necesita de un producto: nombre, código, precio, talles con su stock y las fotos (la grande y las extra).
+function mlProd(b){var g=null;stkRows().forEach(function(x){if(x.b==b)g=x});if(!g)return null;
+var fotos=getDoc(fref(b)).then(function(sn){return sn.exists()&&sn.data().f||photoOf(b)},function(){return photoOf(b)}).then(function(f0){var n=fieldOf(b,'nx')||0;
+return Promise.all(Array.from({length:n},function(_,i){return getDoc(xref(b,i+1)).then(function(s){return s.exists()?s.data().f||s.data().t||'':''},function(){return ''})})).then(function(l){return [f0].concat(l).filter(Boolean)})});
+return {clave:b,n:g.n,s:g.s||'',cat:g.cat||'',d:fieldOf(b,'d')||'',pn:g.pn||g.pm||0,talles:g.sz.filter(function(z){return z.z}).map(function(z){return {z:z.z,q:z.q}}),stock:g.sz.length?0:stock(b),fotos:fotos}}
 function mpFetch(path,body){return auth.currentUser.getIdToken().then(function(t){return fetch(PAGOS_URL+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify(body||{})})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.error||'Error');return d})})}
 function mpEstado(force){if(!PAGOS_URL||ROLE!='admin')return;if(MPST.busy||(!force&&MPST.sid==SID&&MPST.d))return;MPST.busy=true;var sid=SID;
 mpFetch('/mp/estado',{sid:sid}).then(function(d){MPST={sid:sid,busy:false,d:d};var e=$('mpon');if(e)e.outerHTML=mpOnlineHtml(((PUB||{}).pagos||{}).mpa||{})},function(){MPST={sid:sid,busy:false,d:{err:1}};var e=$('mpon');if(e)e.outerHTML=mpOnlineHtml(((PUB||{}).pagos||{}).mpa||{})})}
