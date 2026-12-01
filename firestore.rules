@@ -7,6 +7,8 @@ service cloud.firestore {
       return /databases/$(database)/documents/stores/$(sid)/members/$(request.auth.uid);
     }
     function isMember(sid) { return signedIn() && exists(memberPath(sid)); }
+    // Empleado sin acceso a la caja (repositor): members/{uid}.scj == true. No registra ventas, cajas ni fiado.
+    function conCaja(sid) { return get(memberPath(sid)).data.get('scj', false) != true; }
     function isAdmin(sid) { return isMember(sid) && get(memberPath(sid)).data.role == 'admin'; }
     // Puede cargar productos: administrador, o empleado al que el dueño le activó "cp" en Equipo.
     function canLoad(sid) { return isMember(sid) && (get(memberPath(sid)).data.role == 'admin' || get(memberPath(sid)).data.get('cp', false) == true); }
@@ -398,7 +400,7 @@ service cloud.firestore {
       // Ventas de la caja: el empleado ve solo las suyas; el administrador ve todas y es el único que anula.
       match /ventas/{id} {
         allow read: if isAdmin(sid) || (isMember(sid) && resource.data.by == request.auth.uid);
-        allow create: if accessOk(sid) && isMember(sid) && request.resource.data.by == request.auth.uid;
+        allow create: if accessOk(sid) && isMember(sid) && conCaja(sid) && request.resource.data.by == request.auth.uid;
         // El administrador solo puede corregir el costo (cuando un costo estimado pasa a ser el real).
         allow update: if isAdmin(sid) && accessOk(sid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['it', 'cost']);
         allow delete: if isAdmin(sid) && accessOk(sid);
@@ -512,14 +514,14 @@ service cloud.firestore {
         allow create: if isMember(sid) && accessOk(sid) && request.resource.data.by == request.auth.uid;
       }
       match /cajas/{id} {
-        allow read: if isMember(sid);
-        allow create: if isMember(sid) && accessOk(sid);
+        allow read: if isMember(sid) && conCaja(sid);
+        allow create: if isMember(sid) && accessOk(sid) && conCaja(sid);
         allow update: if isMember(sid) && accessOk(sid) && (resource.data.get('st', '') == 'open' || isAdmin(sid));
         allow delete: if isAdmin(sid);
       }
       match /fiado/{id} {
         allow read: if isMember(sid);
-        allow create: if accessOk(sid) && isMember(sid) && request.resource.data.by == request.auth.uid;
+        allow create: if accessOk(sid) && isMember(sid) && conCaja(sid) && request.resource.data.by == request.auth.uid;
         allow delete: if isAdmin(sid);
       }
     }
