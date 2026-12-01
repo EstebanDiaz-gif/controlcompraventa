@@ -835,14 +835,14 @@ ALM.stop();
 if(ROLE=='admin'&&!un.movs)un.movs=onSnapshot(collection(db,'stores',SID,'movs'),function(sn){M=[];sn.forEach(function(d){M.push(d.data())});redrawData()},function(){})}
 function sdErr(e){if(String((e&&e.code)||'').indexOf('permission')<0||SDTRY>=3||!ROLE)return;SDTRY++;clearTimeout(SDT);SDT=setTimeout(function(){if(ROLE&&SID)startData()},1500*SDTRY)}
 function startData(){
-setTimeout(pushInvitar,4000);
+setTimeout(function(){var d=dstate();if(vtoPronto(d))vtoAviso();else pushInvitar()},4000);
 ['stock','movs','mem','inv','acc','gas','pub','cfs','svc','att','prm'].forEach(stop);ALM.stop();AG.stop();CLIE.stop();SO.stop();ATPRE=null;PRM=[];PUB=null;applyTema();CS=null;CSOK=false;SV=[];AT=[];GA=[];GAERR=false;M=[];ST=[];MEM=[];INV=[];
 costosEscuchar();un.stock=onSnapshot(collection(db,'stores',SID,'stock'),function(sn){ST=[];sn.forEach(function(d){var x=d.data();ST.push({id:d.id,n:x.n||'',s:x.s||'',s2:Array.isArray(x.s2)?x.s2.filter(function(c){return typeof c=='string'&&c}):[],z:x.z||'',q:x.q||0,pm:x.pm||0,pn:x.pn||0,img:x.img||'',mm:x.mm||0,oh:!!x.oh,c:x.c||0,cat:x.cat||'',w:!!x.w,min:x.min||0,hd:!!x.hd,d:x.d||'',pa:x.pa||0,dt:x.dt||false,ce:!!x.ce,ns:!!x.ns,op:Array.isArray(x.op)&&x.op.length?x.op:null,nx:x.nx||0,demo:!!x.demo,cb:x.cb||'',bf:!!x.bf,px:x.px||0,pxt:x.pxt||0,pxn:x.pxn||'',pxu:x.pxu||'',rt:!!x.rt})});if(biz()=='almacen')ALM.publishSoon();costosMover();redrawData()},sdErr);
 un.cfs=onSnapshot(doc(db,'stores',SID,'cfg','servicios'),function(sn){var ob=biz(),oc=!(CS&&CS.caja===false),og=gasNow();var cs1=!CSOK;CS=sn.exists()?sn.data():null;CSOK=true;if(window.PD&&PD.on()&&!SOP){PD.start(SID);funAbrir()}syncBiz();if(cs1||biz()!=ob)costosEscuchar();syncCatRubro();if(CJ.enUso())CJ.listen();else CJ.stop();if(biz()!=ob||og!=gasNow()){TAB='';buildTabs()}else if(oc!=!(CS&&CS.caja===false)){buildTabs()}else redrawData()},function(e){if(!CSOK){CSOK=true;costosEscuchar()}syncBiz();sdErr(e)});
 un.svc=onSnapshot(collection(db,'stores',SID,'servicios'),function(sn){SV=[];sn.forEach(function(d){var x=d.data();x.id=d.id;SV.push(x)});redrawData()},sdErr);
 un.att=onSnapshot(ROLE=='admin'?collection(db,'stores',SID,'atenciones'):query(collection(db,'stores',SID,'atenciones'),where('by','==',U.uid)),function(sn){AT=[];sn.forEach(function(d){AT.push(d.data())});redrawData()},function(){});
 SUS=null;un.sus=onSnapshot(doc(db,'stores',SID,'billing','sus'),function(sn){SUS=sn.exists()?sn.data():null;if(TAB=='team'){var e=$('susbox');if(e)e.outerHTML=susHtml()}},function(){SUS=null});
-un.acc=onSnapshot(doc(db,'stores',SID,'billing','access'),function(sn){var w=canWrite();ACC=sn.exists()?sn.data():null;drawBanner();if(w!=canWrite()){if(TAB=='add')drawAdd();else if(TAB=='sell')drawSell()}redrawData()},function(e){ACC=null;drawBanner();sdErr(e)});
+un.acc=onSnapshot(doc(db,'stores',SID,'billing','access'),function(sn){var w=canWrite();ACC=sn.exists()?sn.data():null;drawBanner();setTimeout(vtoAviso,2500);if(w!=canWrite()){if(TAB=='add')drawAdd();else if(TAB=='sell')drawSell()}redrawData()},function(e){ACC=null;drawBanner();sdErr(e)});
 un.prm=onSnapshot(doc(db,'stores',SID,'public','promos'),function(sn){PRM=(sn.exists()&&sn.data().list)||[];if(TAB=='promo'&&!PRO.editing())PRO.draw();else if(TAB=='team')drawTeam();else redrawData()},function(){PRM=[]});
 un.pub=onSnapshot(doc(db,'stores',SID,'public','info'),function(sn){PUB=sn.exists()?sn.data():null;pedSync();if((biz()=='almacen'||biz()=='productos')&&!SOP)SO.start(function(){if(TAB=='cli')CLIE.draw()});applyTema();autoActivateTema();syncCatRubro();if(TAB=='team')drawTeam();if(ROLE=='admin'&&biz()=='almacen')ALM.publishSoon()},function(){PUB=null;applyTema()});
 if(ROLE=='admin'){
@@ -907,11 +907,26 @@ if(u==null)return;if(t!='Vencido'&&u-now>W)return;if(t=='Vencido'&&now-u>30*8640
 out.push({x:x,u:u,t:t,dias:Math.ceil((u-now)/86400000)})});
 return out.sort(function(a,b){return a.u-b.u})}
 function dueTxt(r){return r.dias<0?'venció hace '+(-r.dias)+' día'+(r.dias==-1?'':'s'):r.dias==0?'vence hoy':r.dias==1?'vence mañana':'vence en '+r.dias+' días'}
+// Aviso de vencimiento para los administradores: faltan 3 días o menos y no tiene débito automático.
+function vtoPronto(d){return !!(d&&ROLE=='admin'&&!SOP&&['trial','paid','free_timed'].indexOf(d.state)>=0&&d.daysLeft!=null&&d.daysLeft<=3&&!(ACC&&(ACC.life||ACC.unlimited))&&!(SUS&&SUS.st=='authorized'))}
+function vtoTxt(d){var pr=d.state=='trial'?'Tu prueba gratis termina':d.state=='free_timed'?'Tu acceso gratis termina':'Tu plan vence';return pr+' '+(d.daysLeft<=0?'hoy':d.daysLeft==1?'mañana':'en '+d.daysLeft+' días')+(d.untilMs?' ('+fdate(d.untilMs)+')':'')}
+function vtoBanner(d){return '<div class="bn warn" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><span><b>⏰ '+vtoTxt(d)+'.</b> '+(d.state=='trial'?'Elegí un plan para seguir usando la app y el catálogo.':'Renovalo para no cortar el uso de la app ni del catálogo.')+'</span><button class="go" data-vto="1" style="width:auto;margin:0;padding:8px 16px;flex:none">Ver planes</button></div>'}
+// Una vez por día, al entrar, también como ventana.
+function vtoAviso(){var d=dstate();if(!vtoPronto(d)||!U||$('vtoav'))return;var k='pk_vtoav_'+SID,hoy=today();if(pushLS(k)==hoy)return;pushLS(k,hoy);
+var w=document.createElement('div');w.id='vtoav';w.setAttribute('role','dialog');w.setAttribute('aria-modal','true');w.setAttribute('aria-labelledby','vtoavt');
+w.style.cssText='position:fixed;inset:0;z-index:9999;background:rgba(10,20,50,.45);display:flex;align-items:flex-end;justify-content:center;padding:16px';
+w.innerHTML='<div style="background:var(--card,#fff);color:var(--ink);border-radius:24px;max-width:460px;width:100%;padding:24px 22px;box-shadow:0 20px 60px rgba(0,0,0,.25)"><div style="font-size:40px;line-height:1">⏰</div><b id="vtoavt" style="display:block;font-size:20px;margin-top:10px">'+esc(vtoTxt(d))+'</b>'+
+'<div class="k" style="margin-top:8px;font-size:15px">'+(d.state=='trial'?'Elegí un plan para seguir usando Pekeron y el catálogo de '+esc(SNAME)+' sin cortes.':'Renová el plan de '+esc(SNAME)+' para no cortar el uso de la app ni del catálogo.')+' Con el débito automático de Mercado Pago no te tenés que acordar más.</div>'+
+'<button class="go" data-vto="1" style="margin-top:16px">Ver planes</button><button class="x" data-vtox="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Más tarde</button></div>';
+document.body.appendChild(w)}
+document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;if(t.closest('[data-vtox]')){var w=$('vtoav');if(w)w.remove();return}
+if(t.closest('[data-vto]')){var w2=$('vtoav');if(w2)w2.remove();abrirAjustes('neg');setTimeout(function(){var pd=$('plan-details');if(pd){pd.style.display='block';pd.scrollIntoView({block:'start'})}},400)}});
 function drawBanner(){
 var b=$('banner'),d=dstate(),h='';
 if(d&&ROLE){
 if(d.state=='expired')h='<div class="bn bad"><b>El acceso de esta tienda venció.</b> Tus datos están a salvo y podés consultarlos, pero no se pueden cargar movimientos nuevos hasta renovar.'+(ROLE=='admin'?'':' Avisale a un administrador.')+'</div>';
 else if(d.state=='grace')h='<div class="bn warn"><b>El acceso venció.</b> Tenés '+(d.daysLeft<=1?'1 día':d.daysLeft+' días')+' de gracia para renovar. Después solo vas a poder consultar tus datos.</div>';
+else if(vtoPronto(d))h=vtoBanner(d);
 else if(d.state=='trial'&&IS_OWNER)h='<div class="bn'+(d.daysLeft<=3?' warn':'')+'"><b>Prueba gratuita:</b> '+(d.daysLeft<=1?'te queda 1 día':'te quedan '+d.daysLeft+' días')+'.</div>';
 else if(d.state=='free_timed'&&IS_OWNER)h='<div class="bn">Acceso gratuito hasta el '+fdate(d.untilMs)+'.</div>';
 else if(d.state=='free_forever')h='<div class="bn">Acceso gratuito.</div>'}
