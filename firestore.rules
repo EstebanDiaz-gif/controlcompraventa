@@ -190,6 +190,11 @@ service cloud.firestore {
 
     // Tema de temporada general (para todas las tiendas). Lo lee cualquiera, también el catálogo.
     // Solo el propietario de la plataforma lo activa o lo quita.
+    // Planes y precios (los edita el propietario desde Empresas): los lee la web y la app, sin sesión.
+    match /platform/config {
+      allow get: if true;
+      allow create, update: if isPlatformOwner();
+    }
     match /platform/tema {
       allow get: if true;
       allow create, update: if isPlatformOwner() && request.resource.data.keys().hasOnly(['tema', 'hasta', 'at', 'off']);
