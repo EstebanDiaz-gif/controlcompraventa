@@ -5,6 +5,7 @@
 // Las ventas y cobros suman con increment en una escritura aparte, así una caja cerrada en otro celular nunca frena una venta.
 import { doc, setDoc, getDocs, onSnapshot, increment, query, where, collection } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { PAY, esperado } from './almacen-calc.js';
+import { cfgEntrega, entregaHtml, entregaWire, corregirEntrega } from './caja-entrega.js';
 import { cantidad as cantCajas, miCaja, elegirCaja, deEsteEquipo, ultimoDe, nombre as nombreCaja, selectorHtml as selCajas, ponerCss as cssCajas } from './multicaja.js';
 
 export const PAGOS = [['ef', 'Efectivo'], ['tr', 'Transferencia'], ['tj', 'Tarjeta'], ['qr', 'QR / Mercado Pago']];
@@ -154,16 +155,18 @@ export function createCaja(X) {
     const o = modal('<b style="font-size:19px">Cerrar ' + deCaja(c) + '</b><div class="k" style="margin-top:4px">Abierta a las ' + hm(c.ab) + (c.d !== X.today() ? ' del ' + dmy(c.d) : '') + ' por ' + esc(c.bn || '') + ' · ' + ventasTxt(c) + '</div>' +
       (A ? filas(c) : '<div class="k" style="margin-top:10px">Contá todo el efectivo de la caja (billetes y monedas) y escribí el total.</div>') +
       '<label>¿Cuánto efectivo contaste?</label><input id="ccn" type="number" inputmode="decimal" min="0" placeholder="0"><div id="ccd" style="margin-top:8px;font-size:18px"></div>' +
-      '<div class="k" style="margin-top:6px">Lo que contás es lo que queda en la caja y lo recibe el próximo turno. Si el dueño se lleva la recaudación, anotala antes con “Sacar / poner”.</div>' +
+      entregaHtml(cfgEntrega(X.cs()), esc) +
       '<label>Nota (opcional)</label><input id="ccx" maxlength="120" autocomplete="off" placeholder="Ej: di mal un vuelto">' +
       '<button class="go" id="ccok">Cerrar caja</button><button class="x" data-close="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Cancelar</button>');
     const cn = o.querySelector('#ccn');
     if (A) cn.oninput = () => { o.querySelector('#ccd').innerHTML = cn.value === '' ? '' : difHtml(Math.round(+cn.value) - esp); };
+    const ent = entregaWire(o, cfgEntrega(X.cs()), cn, money, esc);
     o.querySelector('#ccok').onclick = () => {
       if (cn.value === '') { alert('Escribí cuánto efectivo contaste (si no hay nada, poné 0).'); cn.focus(); return; }
-      const cnt = Math.round(+cn.value || 0), deja = cnt, nota = o.querySelector('#ccx').value.trim().slice(0, 120), u = X.user();
+      const cnt = Math.round(+cn.value || 0), en = ent(), deja = en.deja, nota = o.querySelector('#ccx').value.trim().slice(0, 120), u = X.user();
       if (cnt < 0) { alert('El monto no puede ser negativo.'); return; }
       const fin = { st: 'closed', ci: Date.now(), cb: u.uid, cbn: X.nm(), cnt, esp, dif: cnt - esp, deja, nota };
+      if (en.ent > 0) { fin.ent = en.ent; if (en.entA) fin.entA = en.entA; }
       setDoc(ref(c.id), fin, { merge: true }).catch(failW);
       lsSet(dejaKey(), String(deja || ''));
       o.remove(); ver(Object.assign({}, c, fin), true);
@@ -179,6 +182,7 @@ export function createCaja(X) {
     if (c.ret) l.push('Saqué plata: ' + money(c.ret));
     l.push('Debería haber: ' + money(c.esp != null ? c.esp : esperado(c)), 'Contado: ' + money(c.cnt || 0), (c.dif === 0 ? 'Diferencia: justo ✓' : c.dif < 0 ? 'Faltan: ' + money(-c.dif) : 'Sobran: ' + money(c.dif)));
     ['tr', 'tj', 'qr', 'fi', 'ap'].forEach((k) => { const v = (p[k] || 0) + (cb[k] || 0); if (v) l.push((k === 'fi' ? 'Quedó fiado' : PAY[k]) + ': ' + money(v)); });
+    if (c.ent > 0) l.push('Entregado' + (c.entA ? ' a ' + c.entA : '') + ': ' + money(c.ent));
     if (c.cnt != null) l.push('Queda en la caja para el próximo turno: ' + money(c.deja != null ? c.deja : c.cnt));
     if (c.nota) l.push('Nota: ' + c.nota);
     return l.join('\n');
@@ -187,7 +191,7 @@ export function createCaja(X) {
     return modal('<b style="font-size:19px">' + (recien ? (c.nc ? 'Caja ' + c.nc + ' cerrada ✓' : 'Caja cerrada ✓') : 'Cierre de ' + deCaja(c) + ' del ' + dmy(c.d)) + '</b><div class="k" style="margin-top:4px">' + hm(c.ab) + ' a ' + (c.ci ? hm(c.ci) : '…') + ' · abrió ' + esc(c.bn || '') + (c.cbn && c.cbn !== c.bn ? ' · cerró ' + esc(c.cbn) : '') + ' · ' + ventasTxt(c) + '</div>' +
       (c.st === 'closed' ? '<div style="margin:14px 0 0;padding:14px 16px;border-radius:16px;background:var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Contado <b>' + money(c.cnt || 0) + '</b></span><span style="font-size:20px">' + difHtml(c.dif || 0) + '</span></div>' : '') +
       (c.corr ? '<div class="k" style="margin-top:8px">Corregido por ' + esc(c.corr.bn || '') + ' el ' + dmy(new Date(c.corr.at).toISOString().slice(0, 10)) + ' (antes: contado ' + money(c.corr.cnt0 || 0) + ')</div>' : '') +
-      (veEsp() ? filas(c) : '') + (c.st === 'closed' && c.deja != null && c.deja !== c.cnt ? '<div class="k" style="margin-top:10px">Quedó en la caja para el próximo turno: <b>' + money(c.deja) + '</b></div>' : '') + (c.nota ? '<div class="k" style="margin-top:6px">Nota: ' + esc(c.nota) + '</div>' : '') +
+      (veEsp() ? filas(c) : '') + (c.st === 'closed' && c.ent > 0 ? '<div class="k" style="margin-top:10px">Entregó <b>' + money(c.ent) + '</b>' + (c.entA ? ' a ' + esc(c.entA) : '') + '</div>' : '') + (c.st === 'closed' && c.deja != null && c.deja !== c.cnt ? '<div class="k" style="margin-top:10px">Quedó en la caja para el próximo turno: <b>' + money(c.deja) + '</b></div>' : '') + (c.nota ? '<div class="k" style="margin-top:6px">Nota: ' + esc(c.nota) + '</div>' : '') +
       (c.st === 'closed' ? '<a class="go" style="display:block;text-align:center;text-decoration:none;margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(texto(c)) + '">Mandar el resumen por WhatsApp</a>' : '') +
       (X.adm() && c.st === 'closed' ? '<button class="go alt" data-cjfix="' + esc(c.id) + '">Corregir este cierre</button>' : '') +
       '<button class="go alt" data-close="1">Listo</button>');
@@ -201,7 +205,7 @@ export function createCaja(X) {
     o.querySelector('#cfok').onclick = () => {
       const cnt = Math.round(+o.querySelector('#cfc').value || 0), nota = o.querySelector('#cfn').value.trim().slice(0, 120);
       if (cnt < 0) { alert('El monto no puede ser negativo.'); return; }
-      setDoc(ref(c.id), { cnt, deja: cnt, dif: cnt - (c.esp || 0), nota, corr: { at: Date.now(), bn: X.nm(), cnt0: c.cnt || 0 } }, { merge: true }).catch(failW);
+      setDoc(ref(c.id), Object.assign({ cnt, dif: cnt - (c.esp || 0), nota }, corregirEntrega(c, cnt), { corr: { at: Date.now(), bn: X.nm(), cnt0: c.cnt || 0 } }), { merge: true }).catch(failW);
       o.remove();
     };
   }
@@ -213,6 +217,8 @@ export function createCaja(X) {
     if (!l.length) return h + '<div class="k" style="margin-top:6px">Todavía no hay cierres este mes. La caja se abre y se cierra arriba de la pantalla de ' + X.donde() + '.</div></div>';
     let fal = 0, sob = 0, v = 0, ef = 0; l.forEach((c) => { v += c.v || 0; ef += (c.p || {}).ef || 0; if (c.st === 'closed') { if (c.dif < 0) fal += -c.dif; else sob += c.dif || 0; } });
     const nC = l.filter((c) => c.st === 'closed').length;
+    let entM = 0; l.forEach((c) => { if (c.st === 'closed' && c.ent > 0) entM += c.ent; });
+    if (entM) h += '<div class="k" style="margin:4px 0 8px">Entregaron a administración <b>' + money(entM) + '</b> en el mes.</div>';
     h += '<div class="cjs"><div><small>Cajas cerradas</small><b>' + nC + '</b></div><div><small>Vendido</small><b>' + money(v) + '</b></div><div><small>Faltó</small><b style="color:' + (fal ? '#b3261e' : 'inherit') + '">' + money(fal) + '</b></div><div><small>Sobró</small><b>' + money(sob) + '</b></div></div>';
     const ab = S.ab.slice().sort((a, b) => (a.nc || 1) - (b.nc || 1));
     if (NCJ() > 1 && ab.length) {
@@ -220,7 +226,7 @@ export function createCaja(X) {
       h += '<div style="margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--line)"><b>Ahora: ' + ab.length + ' de ' + NCJ() + ' cajas abiertas</b><small style="display:block;color:var(--mut)">Vendieron ' + money(vt) + ' · efectivo en las cajas ' + money(efa) + '</small>' +
         ab.map((c) => '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:14px"><span><span class="mcjn">Caja ' + (c.nc || 1) + '</span>' + esc(c.bn || '') + ' · ' + ventasTxt(c) + '</span><b>' + money(c.v || 0) + '</b></div>').join('') + '</div>';
     }
-    h += l.slice(0, 40).map((c) => '<button class="pl" data-cj="ver" data-id="' + esc(c.id) + '"><span><b>' + (NCJ() > 1 ? '<span class="mcjn">Caja ' + (c.nc || 1) + '</span>' : '') + dmy(c.d) + ' · ' + hm(c.ab) + (c.ci ? '–' + hm(c.ci) : '') + '</b><small>' + esc(c.cbn || c.bn || '') + ' · ' + ventasTxt(c) + (c.prev != null && c.prev !== c.ini ? '<span style="display:block;color:#b3261e">⚠️ Al abrir ' + (c.ini < c.prev ? 'faltaban ' : 'sobraban ') + money(Math.abs(c.ini - c.prev)) + ' de lo que dejó ' + esc(c.prevBn || 'el turno anterior') + '</span>' : '') + '</small></span>' +
+    h += l.slice(0, 40).map((c) => '<button class="pl" data-cj="ver" data-id="' + esc(c.id) + '"><span><b>' + (NCJ() > 1 ? '<span class="mcjn">Caja ' + (c.nc || 1) + '</span>' : '') + dmy(c.d) + ' · ' + hm(c.ab) + (c.ci ? '–' + hm(c.ci) : '') + '</b><small>' + esc(c.cbn || c.bn || '') + ' · ' + ventasTxt(c) + (c.ent > 0 ? ' · entregó ' + money(c.ent) : '') + (c.prev != null && c.prev !== c.ini ? '<span style="display:block;color:#b3261e">⚠️ Al abrir ' + (c.ini < c.prev ? 'faltaban ' : 'sobraban ') + money(Math.abs(c.ini - c.prev)) + ' de lo que dejó ' + esc(c.prevBn || 'el turno anterior') + '</span>' : '') + '</small></span>' +
       (c.st === 'open' ? '<b style="color:#1a8f4c">Abierta</b>' : difHtml(c.dif || 0)) + '</button>').join('');
     return h + '</div>';
   }

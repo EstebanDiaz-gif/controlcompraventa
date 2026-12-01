@@ -27,6 +27,7 @@ import { numerosPara } from './sorteo.js';
 import { openScanner, scanButton, findByCode, codigosDe, beep, canScan } from './scanner.js';
 import { esQrCupon } from './cupones.js';
 import { qrCanvas } from './qr.js';
+import { cfgEntrega, entregaHtml, entregaWire, corregirEntrega } from './caja-entrega.js';
 import { cantidad as cantCajas, miCaja, elegirCaja, deEsteEquipo, ultimoDe, nombre as nombreCaja, selectorHtml as selCajas, ponerCss as cssCajas } from './multicaja.js';
 // Computadora (mouse, sin pantalla táctil): ahí se usa la pistola lectora en vez de la cámara.
 const PC = (() => { try { return matchMedia('(hover: hover) and (pointer: fine)').matches && !matchMedia('(any-pointer: coarse)').matches; } catch (e) { return false; } })();
@@ -343,16 +344,18 @@ export function createAlmacen(X) {
     const o = modal('<b style="font-size:19px">Cerrar ' + (c.nc ? 'la Caja ' + c.nc : 'caja') + '</b><div class="k" style="margin-top:4px">Abierta a las ' + hm(c.ab) + (c.d !== X.today() ? ' del ' + dmy(c.d) : '') + ' por ' + esc(c.bn || '') + ' · ' + (c.n || 0) + ' venta' + (c.n === 1 ? '' : 's') + ' por ' + money(c.v || 0) + '</div>' +
       (A ? cajaRows(c) : '<div class="k" style="margin-top:10px">Contá todo el efectivo del cajón (billetes y monedas) y escribí el total.</div>') +
       '<label>¿Cuánto efectivo contaste?</label><input id="ccn" type="number" inputmode="decimal" min="0" placeholder="0"><div id="ccd" style="margin-top:8px;font-size:18px"></div>' +
-      '<div class="k" style="margin-top:6px">Lo que contás es lo que queda en la caja y lo recibe el próximo turno. Si el dueño se lleva la recaudación, anotala antes con “Sacar / poner”.</div>' +
+      entregaHtml(cfgEntrega(X.cs && X.cs()), esc) +
       '<label>Nota (opcional)</label><input id="ccx" maxlength="120" autocomplete="off" placeholder="Ej: di mal un vuelto">' +
       '<button class="go" id="ccok">Cerrar caja</button><button class="x" data-close="1" style="display:block;margin:12px auto 0;font-size:14px;text-decoration:underline">Cancelar</button>');
     const cn = o.querySelector('#ccn');
     if (A) cn.oninput = () => { o.querySelector('#ccd').innerHTML = cn.value === '' ? '' : difHtml(Math.round(+cn.value) - esp); };
+    const ent = entregaWire(o, cfgEntrega(X.cs && X.cs()), cn, money, esc);
     o.querySelector('#ccok').onclick = () => {
       if (cn.value === '') { alert('Escribí cuánto efectivo contaste (si no hay nada, poné 0).'); cn.focus(); return; }
-      const cnt = Math.round(+cn.value || 0), deja = cnt, nota = o.querySelector('#ccx').value.trim().slice(0, 120), u = X.user();
+      const cnt = Math.round(+cn.value || 0), en = ent(), deja = en.deja, nota = o.querySelector('#ccx').value.trim().slice(0, 120), u = X.user();
       if (cnt < 0) { alert('El monto no puede ser negativo.'); return; }
       const fin = { st: 'closed', ci: Date.now(), cb: u.uid, cbn: X.nm(), cnt, esp, dif: cnt - esp, deja, nota };
+      if (en.ent > 0) { fin.ent = en.ent; if (en.entA) fin.entA = en.entA; }
       setDoc(ref('cajas', c.id), fin, { merge: true }).catch(failW);
       lsSet(dejaKey(), String(deja || ''));
       o.remove(); cajaVer(Object.assign({}, c, fin), true);
@@ -368,6 +371,7 @@ export function createAlmacen(X) {
     if (c.ret) l.push('Saqué plata: ' + money(c.ret));
     l.push('Debería haber: ' + money(c.esp != null ? c.esp : esperado(c)), 'Contado: ' + money(c.cnt || 0), (c.dif === 0 ? 'Diferencia: justo ✓' : c.dif < 0 ? 'Faltan: ' + money(-c.dif) : 'Sobran: ' + money(c.dif)));
     ['tr', 'tj', 'qr', 'fi', 'ap'].forEach((k) => { const v = (p[k] || 0) + (cb[k] || 0); if (v) l.push(PAY[k] + ': ' + money(v)); });
+    if (c.ent > 0) l.push('Entregado' + (c.entA ? ' a ' + c.entA : '') + ': ' + money(c.ent));
     if (c.cnt != null) l.push('Queda en la caja para el próximo turno: ' + money(c.deja != null ? c.deja : c.cnt));
     if (c.nota) l.push('Nota: ' + c.nota);
     return l.join('\n');
@@ -376,7 +380,7 @@ export function createAlmacen(X) {
     const o = modal('<b style="font-size:19px">' + (recien ? (c.nc ? 'Caja ' + c.nc + ' cerrada ✓' : 'Caja cerrada ✓') : 'Cierre de ' + (c.nc ? 'la Caja ' + c.nc : 'caja') + ' del ' + dmy(c.d)) + '</b><div class="k" style="margin-top:4px">' + hm(c.ab) + ' a ' + (c.ci ? hm(c.ci) : '…') + ' · abrió ' + esc(c.bn || '') + (c.cbn && c.cbn !== c.bn ? ' · cerró ' + esc(c.cbn) : '') + ' · ' + (c.n || 0) + ' ventas por ' + money(c.v || 0) + '</div>' +
       '<div style="margin:14px 0 0;padding:14px 16px;border-radius:16px;background:var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px"><span>Contado <b>' + money(c.cnt || 0) + '</b></span><span style="font-size:20px">' + difHtml(c.dif || 0) + '</span></div>' +
       (c.corr ? '<div class="k" style="margin-top:8px">Corregido por ' + esc(c.corr.bn || '') + ' (antes: contado ' + money(c.corr.cnt0 || 0) + ')</div>' : '') +
-      (veEsp() ? cajaRows(c) : '') + (c.st === 'closed' && c.deja != null && c.deja !== c.cnt ? '<div class="k" style="margin-top:10px">Quedó en la caja para el próximo turno: <b>' + money(c.deja) + '</b></div>' : '') + (c.nota ? '<div class="k" style="margin-top:6px">Nota: ' + esc(c.nota) + '</div>' : '') +
+      (veEsp() ? cajaRows(c) : '') + (c.st === 'closed' && c.ent > 0 ? '<div class="k" style="margin-top:10px">Entregó <b>' + money(c.ent) + '</b>' + (c.entA ? ' a ' + esc(c.entA) : '') + '</div>' : '') + (c.st === 'closed' && c.deja != null && c.deja !== c.cnt ? '<div class="k" style="margin-top:10px">Quedó en la caja para el próximo turno: <b>' + money(c.deja) + '</b></div>' : '') + (c.nota ? '<div class="k" style="margin-top:6px">Nota: ' + esc(c.nota) + '</div>' : '') +
       '<a class="go" style="display:block;text-align:center;text-decoration:none;margin-top:14px" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(cajaTxt(c)) + '">Mandar el resumen por WhatsApp</a>' +
       (adm() && c.st === 'closed' ? '<button class="go alt" data-al="cjfix" data-id="' + esc(c.id) + '">Corregir este cierre</button>' : '') +
       '<button class="go alt" data-close="1">Listo</button>');
@@ -390,7 +394,7 @@ export function createAlmacen(X) {
     o.querySelector('#cfok').onclick = () => {
       const cnt = Math.round(+o.querySelector('#cfc').value || 0), nota = o.querySelector('#cfn').value.trim().slice(0, 120);
       if (cnt < 0) { alert('El monto no puede ser negativo.'); return; }
-      setDoc(ref('cajas', c.id), { cnt, deja: cnt, dif: cnt - (c.esp || 0), nota, corr: { at: Date.now(), bn: X.nm(), cnt0: c.cnt || 0 } }, { merge: true }).catch(failW);
+      setDoc(ref('cajas', c.id), Object.assign({ cnt, dif: cnt - (c.esp || 0), nota }, corregirEntrega(c, cnt), { corr: { at: Date.now(), bn: X.nm(), cnt0: c.cnt || 0 } }), { merge: true }).catch(failW);
       o.remove();
     };
   }
@@ -401,13 +405,15 @@ export function createAlmacen(X) {
     if (!l.length) return h + '<div class="k" style="margin-top:6px">Todavía no hay cierres este mes. Se abre y se cierra la caja desde la Caja.</div></div>';
     let fal = 0; l.forEach((c) => { if (c.st === 'closed' && c.dif < 0) fal += -c.dif; });
     if (fal) h += '<div class="k" style="margin-top:4px">En el mes faltaron <b style="color:#b3261e">' + money(fal) + '</b> en total.</div>';
+    let entM = 0; l.forEach((c) => { if (c.st === 'closed' && c.ent > 0) entM += c.ent; });
+    if (entM) h += '<div class="k" style="margin-top:4px">Entregaron a administración <b>' + money(entM) + '</b> en el mes.</div>';
     const ab = (S.cajasAb || []).slice().sort((a, b) => (a.nc || 1) - (b.nc || 1));
     if (NCJ() > 1 && ab.length) {
       let ef = 0, vt = 0; ab.forEach((c) => { ef += esperado(c); vt += c.v || 0; });
       h += '<div style="margin:10px 0 4px;padding:12px 14px;border-radius:14px;background:var(--line)"><b>Ahora: ' + ab.length + ' de ' + NCJ() + ' cajas abiertas</b><small style="display:block;color:var(--mut)">Vendieron ' + money(vt) + ' · efectivo en los cajones ' + money(ef) + '</small>' +
         ab.map((c) => '<div style="display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:14px"><span><span class="mcjn">' + etq(c) + '</span>' + esc(c.bn || '') + ' · ' + (c.n || 0) + ' ventas</span><b>' + money(c.v || 0) + '</b></div>').join('') + '</div>';
     }
-    h += l.slice(0, 40).map((c) => '<button class="pl" data-al="cjver" data-id="' + esc(c.id) + '"><span><b>' + (NCJ() > 1 ? '<span class="mcjn">Caja ' + (c.nc || 1) + '</span>' : '') + dmy(c.d) + ' · ' + hm(c.ab) + (c.ci ? '–' + hm(c.ci) : '') + '</b><small>' + esc(c.cbn || c.bn || '') + ' · ' + (c.n || 0) + ' ventas · ' + money(c.v || 0) + (c.prev != null && c.prev !== c.ini ? '<span style="display:block;color:#b3261e">⚠️ Al abrir ' + (c.ini < c.prev ? 'faltaban ' : 'sobraban ') + money(Math.abs(c.ini - c.prev)) + ' de lo que dejó ' + esc(c.prevBn || 'el turno anterior') + '</span>' : '') + '</small></span>' +
+    h += l.slice(0, 40).map((c) => '<button class="pl" data-al="cjver" data-id="' + esc(c.id) + '"><span><b>' + (NCJ() > 1 ? '<span class="mcjn">Caja ' + (c.nc || 1) + '</span>' : '') + dmy(c.d) + ' · ' + hm(c.ab) + (c.ci ? '–' + hm(c.ci) : '') + '</b><small>' + esc(c.cbn || c.bn || '') + ' · ' + (c.n || 0) + ' ventas · ' + money(c.v || 0) + (c.ent > 0 ? ' · entregó ' + money(c.ent) : '') + (c.prev != null && c.prev !== c.ini ? '<span style="display:block;color:#b3261e">⚠️ Al abrir ' + (c.ini < c.prev ? 'faltaban ' : 'sobraban ') + money(Math.abs(c.ini - c.prev)) + ' de lo que dejó ' + esc(c.prevBn || 'el turno anterior') + '</span>' : '') + '</small></span>' +
       (c.st === 'open' ? '<b style="color:#1a8f4c">Abierta</b>' : difHtml(c.dif || 0)) + '</button>').join('');
     return h + '</div>';
   }
