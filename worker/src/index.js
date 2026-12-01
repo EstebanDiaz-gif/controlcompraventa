@@ -242,7 +242,7 @@ async function pushRuta(req, env, path) {
   try {
     if (path === '/push/alta') return json(req, env, { ok: true, n: await PUSH.alta(env, uid, b.sub) });
     if (path === '/push/baja') { await PUSH.baja(env, uid, String(b.endpoint || '')); return json(req, env, { ok: true }); }
-    if (path === '/push/prueba') return json(req, env, { n: await PUSH.enviar(env, [uid], { t: '🔔 Avisos activados', b: 'Así te van a llegar los avisos de Pekeron a este celular.', u: (env.APP_URL || 'https://pekeronapp.com') + '/app.html', tag: 'prueba' }) });
+    if (path === '/push/prueba') return json(req, env, { n: await PUSH.enviar(env, [uid], { t: '🔔 Avisos activados', b: 'Así te van a llegar los avisos de Pekeron a este dispositivo.', u: (env.APP_URL || 'https://pekeronapp.com') + '/app.html', tag: 'prueba' }) });
     // Soporte: el dueño de la plataforma entra como administrador a una tienda (si perdió el acceso o para ayudar a un cliente).
     if (path === '/admin/entrar') {
       if (!await esDueno(env, tokenDe(req))) return err(req, env, 'Sin permiso.', 403);
