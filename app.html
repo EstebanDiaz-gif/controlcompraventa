@@ -135,6 +135,11 @@ td small{color:var(--mut)}
 .esg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}@media (min-width:560px){.esg{grid-template-columns:repeat(5,1fr)}}
 .esb{display:flex;flex-direction:column;gap:6px;padding:6px 6px 8px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;position:relative}
 .esb.on{border-color:var(--btn);box-shadow:0 0 0 1.5px var(--btn) inset}.esb.on:after{content:'✓';position:absolute;top:4px;right:4px;width:20px;height:20px;border-radius:50%;background:var(--btn);color:var(--btnink,#fff);font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.mvdg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mvdb{display:flex;flex-direction:column;gap:6px;padding:8px 8px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.mvdb.on{border-color:var(--sell);box-shadow:0 0 0 2px var(--sell)}.mvdb b{font-size:14px}.mvdb small{font-size:12px;color:var(--mut);line-height:1.25}
+.mvdm{height:74px;border-radius:9px;padding:7px;display:grid;gap:4px;overflow:hidden}.mvdm i{border-radius:5px}.mvdm u{border-radius:5px;text-decoration:none}
+.mvdm.cl{background:#F4F4F6;grid-template-rows:14px repeat(3,1fr)}.mvdm.cl i{background:#E5484D}.mvdm.cl u{background:#fff;border:1px solid #E5E7EB;background-image:linear-gradient(90deg,transparent 72%,#F0D9C4 72%)}
+.mvdm.md{background:#0C0A09;grid-template-columns:1fr 1fr;grid-template-rows:22px 1fr 1fr}.mvdm.md i{grid-column:1/-1;background:linear-gradient(90deg,#292524,#7C4A12)}.mvdm.md u{background:linear-gradient(180deg,#57534E 0 55%,#1C1917 55%);border:1px solid #292524}
 .esm{height:54px;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.06)}
 .esm i{display:flex;align-items:center;gap:4px;height:22px;padding:0 6px}.esm i:before{content:'';width:22px;height:5px;border-radius:3px;background:rgba(255,255,255,.85)}.esm i:after{content:'';margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--a)}
 .esm u{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px 6px}.esm u:before,.esm u:after{content:'';border-radius:4px;background:var(--c)}
@@ -392,7 +397,15 @@ return '<details class="card cfx" id="estc"'+(ESTOPEN?' open':'')+'><summary><di
 '<div class="k" style="margin-top:10px">Elegí cómo se ve tu catálogo. No cambia el tipo de negocio ni tus datos: solo los colores y el diseño. Se guarda al tocarlo.</div>'+
 '<div class="esg">'+tile('','Según el rubro',t?t[1]:'',!curO)+L.map(function(o){var x=o[1].split(' · ');return tile(o[0],x[0],x[1]||'',cur==o[0])}).join('')+'</div>'+
 (fam!='servicios'?'<div class="k" style="margin-top:10px">Si cargaste un color de tu marca, ese color manda en los estilos comunes. Fiambrería, Dietética, Nocturno, Retro, Mayorista y Verdulería tienen sus colores propios.</div>':'')+
-'<button class="go alt" data-cat="open" style="margin-top:12px">Ver cómo queda mi catálogo</button></details>'}
+mvdHtml(p)+'<button class="go alt" data-cat="open" style="margin-top:12px">Ver cómo queda mi catálogo</button></details>'}
+// Gastronomía: dos diseños de menú. Clásico (claro, platos en lista) o Moderno (oscuro, fotos grandes en tarjetas). Se guarda en public/info.mv.
+function mvdHtml(p){if(!esGas(catTp()))return '';var cur=p.mv=='m'?'m':'';
+var t=function(k,n,sub,mini){return '<button type="button" class="mvdb'+(cur==k?' on':'')+'" data-mvd="'+k+'">'+mini+'<b>'+n+'</b><small>'+sub+'</small></button>'};
+return '<div style="margin-top:16px;font-weight:800">Diseño del menú</div><div class="k" style="margin-top:2px">Los dos usan tus mismos platos, opciones y pedidos.</div><div class="mvdg">'+
+t('','Clásico','Claro, platos en lista con la foto al costado','<span class="mvdm cl"><i></i><u></u><u></u><u></u></span>')+
+t('m','Moderno','Oscuro, fotos grandes y plato destacado arriba','<span class="mvdm md"><i></i><u></u><u></u><u></u><u></u></span>')+'</div>'}
+function mvdGuardar(k){if(!canWrite()||!SID)return;document.querySelectorAll('#estc .mvdb').forEach(function(b){b.classList.toggle('on',b.dataset.mvd==k)});
+setDoc(doc(db,'stores',SID,'public','info'),{mv:k},{merge:true}).then(function(){if(PUB)PUB.mv=k}).catch(fail)}
 function estGuardar(k){if(!canWrite()||!SID)return;var sv=estFam()=='servicios',o={};o[sv?'svs':'est']=k;
 document.querySelectorAll('#estc .esb').forEach(function(b){b.classList.toggle('on',b.dataset.est==k)});
 setDoc(doc(db,'stores',SID,'public','info'),o,{merge:true}).catch(fail)}
@@ -1900,7 +1913,7 @@ var gs=EQGR.filter(function(g){return G[g[0]]});if(gs.length==1)EQG=gs[0][0];if(
 if(EQG){var gg=EQGR.filter(function(g){return g[0]==EQG})[0];
 h=(gs.length>1?'<div class="eqbar"><button type="button" data-eqg="" aria-label="Volver a Ajustes">‹ Ajustes</button><b>'+gg[1]+' '+gg[2]+'</b></div>':'')+'<div class="eqgv">'+G[EQG]+'</div>'}
 else h='<div class="eqhub">'+(G.cat?catLinkCard(1):'')+'<div class="eqgl">'+gs.map(function(g){return '<button type="button" class="eqg" data-eqg="'+g[0]+'"><span class="eqi">'+g[1]+'</span><span class="eqt"><b>'+g[2]+'</b><small>'+g[3]+'</small></span><span class="eqf">›</span></button>'}).join('')+'</div></div>';
-$('s-team').innerHTML=h;feriaWire($('s-team'),feriaCtx);if($('bzc'))tipoWire($('bzc'));var STm=$('s-team');if(!STm._pgt){STm._pgt=1;STm.addEventListener('toggle',function(e){if(e.target.id=='pgc')PGOPEN=e.target.open;if(e.target.id=='estc')ESTOPEN=e.target.open;if(e.target.id=='bzc')BZOPEN=e.target.open},true);STm.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-est]');if(b)estGuardar(b.dataset.est)})}}
+$('s-team').innerHTML=h;feriaWire($('s-team'),feriaCtx);if($('bzc'))tipoWire($('bzc'));var STm=$('s-team');if(!STm._pgt){STm._pgt=1;STm.addEventListener('toggle',function(e){if(e.target.id=='pgc')PGOPEN=e.target.open;if(e.target.id=='estc')ESTOPEN=e.target.open;if(e.target.id=='bzc')BZOPEN=e.target.open},true);STm.addEventListener('click',function(e){var bm=e.target.closest&&e.target.closest('[data-mvd]');if(bm){mvdGuardar(bm.dataset.mvd);return}var b=e.target.closest&&e.target.closest('[data-est]');if(b)estGuardar(b.dataset.est)})}}
 function catBase(){return location.origin+location.pathname.replace(/[^\/]*$/,'')}
 function catLink(){var sl=PUB&&PUB.slug;return catBase()+(sl?sl:'catalogo.html?t='+SID)}
 // Link con el nombre de la tienda (pekeronapp.com/minombre). El nombre se reserva en slugs/{nombre}.
