@@ -1038,7 +1038,8 @@ else{if(TAB=='att')drawAtt();else if(TAB=='stk')drawStk();else if(TAB=='sell'){i
 
 var BRAND='<div class="brand"><img src="'+PK_LOGO+'" alt="Pekeron" style="width:28px;height:28px;border-radius:6px;margin-right:8px"><b>pekeron</b></div>';
 function drawHdr(){
-var o=STORES.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id==SID?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'<option value="__new">＋ Crear tienda nueva</option><option value="__join">＋ Unirme con un código</option>'+(VEND?'<option value="__vend">🤝 Mi panel de vendedor</option>':'');
+// Recién creada (tienda o sucursal) puede no estar todavía en STORES: la mostramos igual, así el selector no queda en otra tienda.
+var o=(SID&&!STORES.some(function(s){return s.id==SID})?'<option value="'+esc(SID)+'" selected>'+esc(SNAME||'Mi tienda')+'</option>':'')+STORES.map(function(s){return '<option value="'+esc(s.id)+'"'+(s.id==SID?' selected':'')+'>'+esc(s.name)+'</option>'}).join('')+'<option value="__new">＋ Crear tienda nueva</option><option value="__join">＋ Unirme con un código</option>'+(VEND?'<option value="__vend">🤝 Mi panel de vendedor</option>':'');
 var tmh=temaEfectivo(PUB,GLOB,Date.now());
 $('hdr').innerHTML='<div class="top">'+(tmh?BRAND.replace('<b>PEKERON</b>','<b>PEKERON<span class="tmf" style="font-size:20px">'+(tmh=='madre'?flor(22,'#FFD6AA','#FFD6AA',0):TEMAS[tmh].emoji)+'</span></b>'):BRAND)+'<span class="badge">'+(SOP?'soporte':ROLE=='admin'?'administrador':'empleado')+'</span></div><select id="hs" class="chip" aria-label="Tienda">'+o+'</select>'+(pcOn()&&tabsFor().some(function(t){return t[0]=='caja'})?'<button type="button" class="go pcnv" data-t="caja">Nueva venta <kbd>F2</kbd></button>':'');
 $('hs').onchange=function(){var v=this.value;if(v=='__new'){this.value=SID;newStore()}else if(v=='__join'){this.value=SID;joinStore()}else if(v=='__vend'){this.value=SID;openVend()}else if(v!=SID)openStore(v)}}
