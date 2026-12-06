@@ -1,7 +1,8 @@
 // Historias del catálogo: las arma el negocio desde la app y duran 24 horas, como en Instagram o los estados de WhatsApp.
 // Se guardan en stores/{sid}/public/historias = { list: [cuadro...], at }  (el catálogo lo lee con 1 lectura).
 //
-// cuadro: { id, g: 'Ofertas' (nombre de la historia), k: 'p' producto | 's' servicio | 't' texto, ref: id del producto/servicio,
+// cuadro: { id, g: 'Ofertas' (nombre de la historia), k: 'p' producto | 's' servicio | 't' texto | 'v' video, ref: id del producto/servicio,
+//           v, vp, vd (video: dirección en el servidor, portada y segundos; se guardan en R2, ver worker/src/media.js),
 //           n, p, pa (nombre y precios al publicar, por si el producto ya no está), tit, sub, em, est (estilo), cta: 'ver'|'wa'|'no',
 //           at (publicado), exp (vence) }
 // Los vencidos quedan 7 días en la lista de la app para volver a publicarlos; el catálogo muestra solo los vigentes.
@@ -69,6 +70,7 @@ export function estilo(id, rubro) { const l = estilos(rubro); return l.find((s) 
 // ---------- dibujo de un cuadro ----------
 // o: { img, n, p, pa, sub2 (ej. duración), money, tienda, color (marca), cover (foto que llena), rubro }
 export function frameHtml(f, o) {
+  if (f.k === 'v') return videoHtml(f, o);
   const S = estilo(f.est, o.rubro);
   const bg = S.id === 'marca' && /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : S.bg;
   const esTexto = f.k === 't', p = esTexto ? 0 : (o.p || 0), pa = esTexto ? 0 : (o.pa > p ? o.pa : 0);
@@ -86,6 +88,14 @@ export function frameHtml(f, o) {
     (sub ? '<div class="hx-s">' + esc(sub) + '</div>' : '') +
     (p ? '<div class="hx-p">' + (pct && !o.img ? '<span class="hx-o">-' + pct + '%</span>' : '') + '<b>' + esc(o.money(p)) + (o.kg ? '<small>/kg</small>' : '') + '</b>' + (pa ? '<s>' + esc(o.money(pa)) + '</s>' : '') + '</div>' : '') +
     '</div></div>';
+}
+
+// Video: en el catálogo (o.video) se reproduce; en la app y en los círculos se ve la portada.
+function videoHtml(f, o) {
+  const txt = (f.tit || f.sub) ? '<div class="hx-vt">' + (f.tit ? '<b>' + esc(f.tit) + '</b>' : '') + (f.sub ? '<span>' + esc(f.sub) + '</span>' : '') + '</div>' : '';
+  const media = o.video && f.v ? '<video class="hx-vv" src="' + esc(f.v) + '"' + (f.vp ? ' poster="' + esc(f.vp) + '"' : '') + ' playsinline webkit-playsinline muted preload="auto"></video>'
+    : f.vp ? '<img class="hx-vv" alt="" src="' + esc(f.vp) + '">' : '<div class="hx-vv hx-vph">🎬</div>';
+  return '<div class="hx hx-vd">' + media + txt + (o.video ? '' : '<span class="hx-vi">▶</span>') + '</div>';
 }
 
 let FL = false;
@@ -118,6 +128,11 @@ const CSS = `
 .hx-cv .hx-im img{object-fit:cover;padding:0}
 .hx-o{position:absolute;right:3cqw;top:3cqw;background:var(--ac);color:var(--ac2);font-weight:900;font-size:5.6cqw;border-radius:99px;padding:1.6cqw 3.4cqw;z-index:2}
 .hx-p .hx-o{position:static;display:inline-block;margin-right:2cqw;vertical-align:middle}
+.hx-vd{background:#000}.hx-vv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.hx-vph{display:flex;align-items:center;justify-content:center;font-size:20cqw;background:#222}
+.hx-vt{position:absolute;left:0;right:0;top:0;padding:12cqw 6cqw 16cqw;background:linear-gradient(rgba(0,0,0,.6),transparent);color:#fff;text-align:center;display:flex;flex-direction:column;gap:2cqw;z-index:1;pointer-events:none}
+.hx-vt b{font-size:8cqw;font-weight:900;line-height:1.05;text-shadow:0 1cqw 3cqw rgba(0,0,0,.4)}.hx-vt span{font-size:5cqw;font-weight:600}
+.hx-vi{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:20cqw;height:20cqw;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9cqw;z-index:1;padding-left:1.5cqw}
 .hx-em{font-size:30cqw;line-height:1.05;filter:drop-shadow(0 3cqw 5cqw rgba(0,0,0,.25))}
 .hx-t{font-family:var(--ff),system-ui,sans-serif;font-weight:800;font-size:var(--ts);line-height:1.04;letter-spacing:-.01em;overflow-wrap:break-word;hyphens:auto;max-width:100%}
 .hx-s{font-size:5cqw;font-weight:600;opacity:.9;line-height:1.25;max-width:100%}
@@ -235,7 +250,7 @@ export function abrirHistorias(X) {
   };
   // Solo se ofrecen productos que el catálogo muestra (con precio y stock): si no, la historia no aparecería.
   const vence = (f) => { const ms = f.exp - now(); if (ms <= 0) return 'Vencida'; const h = Math.floor(ms / 3600000); return h >= 1 ? 'Vence en ' + h + ' h' : 'Vence en ' + Math.max(1, Math.round(ms / 60000)) + ' min'; };
-  const datos = (f) => { const it = f.k === 't' ? null : item(f.k, f.ref); return { img: it ? it.img : '', n: it ? it.n : f.n, p: it ? it.p : f.p, pa: it ? it.pa : f.pa, kg: it && it.kg, sub2: it && it.sub2, money: X.money, tienda: X.tienda, color: X.color, cover: X.rubro !== 'almacen' && X.rubro !== 'kiosco', rubro: X.rubro }; };
+  const datos = (f) => { const it = (f.k === 't' || f.k === 'v') ? null : item(f.k, f.ref); return { img: it ? it.img : '', n: it ? it.n : f.n, p: it ? it.p : f.p, pa: it ? it.pa : f.pa, kg: it && it.kg, sub2: it && it.sub2, money: X.money, tienda: X.tienda, color: X.color, cover: X.rubro !== 'almacen' && X.rubro !== 'kiosco', rubro: X.rubro }; };
   const guardar = (nueva) => {
     const t = now(); nueva = nueva.filter((f) => f.exp > t - GUARDA).sort((a, b) => b.at - a.at).slice(0, MAX);
     busy = true; return X.guardar(nueva).then(() => { L = nueva; busy = false; }, (e) => { busy = false; throw e; });
@@ -251,7 +266,7 @@ export function abrirHistorias(X) {
     G.forEach((g) => {
       h += '<div style="margin-top:16px"><b>' + esc(g.t) + '</b> <span class="k">· ' + g.f.length + (g.f.length === 1 ? ' imagen' : ' imágenes') + '</span><div style="display:flex;gap:10px;overflow-x:auto;padding:8px 0 4px">' +
         g.f.map((f) => '<div style="flex:none;width:104px;text-align:center"><div style="width:104px">' + frameHtml(f, datos(f)) + '</div><div class="k" style="margin-top:4px;font-size:12px">' + vence(f) + '</div>' +
-          (f.k !== 't' && !item(f.k, f.ref) ? '<div style="font-size:11.5px;font-weight:700;color:#b3261e;margin-top:2px">⚠️ No se ve: ' + (f.k === 's' ? 'el servicio ya no está' : 'sin precio o sin stock') + '</div>' : '') +
+          ((f.k === 'p' || f.k === 's') && !item(f.k, f.ref) ? '<div style="font-size:11.5px;font-weight:700;color:#b3261e;margin-top:2px">⚠️ No se ve: ' + (f.k === 's' ? 'el servicio ya no está' : 'sin precio o sin stock') + '</div>' : '') +
           '<div style="display:flex;gap:4px;margin-top:4px"><button type="button" class="x" data-hs="dup" data-id="' + f.id + '" style="flex:1;font-size:12.5px;font-weight:700;text-decoration:underline">Editar</button><button type="button" class="x" data-hs="del" data-id="' + f.id + '" style="flex:1;font-size:12.5px;font-weight:700;text-decoration:underline;color:#b3261e">Borrar</button></div></div>').join('') + '</div></div>';
     });
     if (venc.length) {
@@ -273,11 +288,18 @@ export function abrirHistorias(X) {
   const EMO = ['🔥', '🎉', '⭐', '🆕', '💥', '🛵', '🎁', '⏰', '❤️', '✨', ''];
 
   function editor() {
-    const tipos = [['p', '🛍️ Producto'], ['t', '✍️ Texto']]; if (X.hayServicios) tipos.splice(1, 0, ['s', '✂️ Servicio']);
+    const tipos = [['p', '🛍️ Producto'], ['t', '✍️ Texto']]; if (X.hayServicios) tipos.splice(1, 0, ['s', '✂️ Servicio']); if (X.subir) tipos.push(['v', '📹 Video']);
     const it = E.k !== 't' && E.ref ? item(E.k, E.ref) : null;
     let h = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:19px">Nueva historia</b><button type="button" class="x" data-hs="list" style="font-weight:700;text-decoration:underline">← Volver</button></div>' +
       '<label style="margin-top:12px">¿Qué querés mostrar?</label>' + seg('hsk', tipos, E.k);
-    if (E.k !== 't') {
+    if (E.k === 'v') {
+      h += (E.v ? '<div style="display:flex;justify-content:center;margin-top:12px"><video src="' + esc(E.v) + '"' + (E.vp ? ' poster="' + esc(E.vp) + '"' : '') + ' controls playsinline style="width:min(62vw,260px);aspect-ratio:9/16;object-fit:cover;border-radius:16px;background:#000"></video></div>' : '') +
+        '<label class="go' + (E.v ? ' alt' : '') + '" style="display:block;text-align:center;margin-top:12px;cursor:pointer">' + (E.v ? '📹 Cambiar video' : '📹 Elegir un video') + '<input id="hsvf" type="file" accept="video/*" hidden></label>' +
+        '<div class="k" id="hsvp" style="margin-top:6px">' + (E.v ? 'Dura ' + (E.vd || '?') + ' segundos.' : 'Hasta 30 segundos (si dura más, se usan los primeros 30). La app lo achica antes de subirlo para que cargue rápido.') + '</div>' +
+        '<label>Frase arriba (opcional)</label><input id="hst" maxlength="40" placeholder="Ej: ¡Recién salida!, Solo hoy" value="' + esc(E.tit) + '">' +
+        '<label>Texto chico (opcional)</label><input id="hss" maxlength="70" placeholder="Ej: Pedila por el catálogo" value="' + esc(E.sub) + '">' +
+        '<label>Botón para tus clientes</label><select id="hsc"><option value="ver"' + (E.cta === 'ver' ? ' selected' : '') + '>' + (X.rubro === 'servicios' ? 'Reservar turno / ver servicios' : 'Ver productos') + '</option><option value="wa"' + (E.cta === 'wa' ? ' selected' : '') + '>Escribir por WhatsApp</option><option value="no"' + (E.cta === 'no' ? ' selected' : '') + '>Sin botón</option></select>';
+    } else if (E.k !== 't') {
       if (it) h += '<div style="display:flex;gap:10px;align-items:center;margin-top:10px;background:var(--card,#f4f3f0);border-radius:14px;padding:8px 10px">' + (it.img ? '<img alt="" src="' + esc(it.img) + '" style="width:44px;height:44px;border-radius:10px;object-fit:cover;background:#fff">' : '') + '<div style="flex:1;min-width:0"><b style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(it.n) + '</b><span class="k">' + (it.p ? esc(X.money(it.p)) : '') + (it.pa > it.p ? ' · antes ' + esc(X.money(it.pa)) : '') + '</span></div><button type="button" class="x" data-hs="chg" style="font-weight:700;text-decoration:underline">Cambiar</button></div>';
       else h += '<input id="hsq" type="search" autocomplete="off" placeholder="Buscá el ' + (E.k === 's' ? 'servicio' : 'producto') + '…" value="' + esc(Qp) + '" style="margin-top:10px"><div id="hsr" style="max-height:240px;overflow:auto;margin-top:6px"></div>';
       h += '<label>Frase arriba (opcional)</label><input id="hst" maxlength="40" placeholder="Ej: ¡Llegó!, Oferta del día, Solo hoy" value="' + esc(E.tit) + '">' +
@@ -288,14 +310,24 @@ export function abrirHistorias(X) {
         '<label>Dibujo</label><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">' + EMO.map((e) => '<button type="button" data-hse="' + e + '" style="width:44px;height:44px;border-radius:12px;border:2px solid ' + (E.em === e ? 'var(--btn,#1D3FAF)' : 'transparent') + ';background:var(--card,#f4f3f0);font-size:22px;cursor:pointer">' + (e || '—') + '</button>').join('') + '</div>' +
         '<label>Botón para tus clientes</label><select id="hsc"><option value="ver"' + (E.cta === 'ver' ? ' selected' : '') + '>' + (X.rubro === 'servicios' ? 'Reservar turno / ver servicios' : 'Ver productos') + '</option><option value="wa"' + (E.cta === 'wa' ? ' selected' : '') + '>Escribir por WhatsApp</option><option value="no"' + (E.cta === 'no' ? ' selected' : '') + '>Sin botón</option></select>';
     }
-    h += '<label>Diseño</label><div id="hsst" style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px"></div>' +
-      '<div style="display:flex;justify-content:center;margin-top:4px"><div id="hspv" style="width:min(62vw,260px)"></div></div>' +
-      '<label>Nombre de la historia</label><div class="k" style="margin:0 0 6px">Es el nombre que se ve debajo del círculo. Las que tengan el mismo nombre van juntas.</div>' +
+    if (E.k !== 'v') h += '<label>Diseño</label><div id="hsst" style="display:flex;gap:8px;overflow-x:auto;padding:6px 2px 8px"></div>' +
+      '<div style="display:flex;justify-content:center;margin-top:4px"><div id="hspv" style="width:min(62vw,260px)"></div></div>';
+    h += '<label>Nombre de la historia</label><div class="k" style="margin:0 0 6px">Es el nombre que se ve debajo del círculo. Las que tengan el mismo nombre van juntas.</div>' +
       '<input id="hsg" maxlength="18" value="' + esc(E.g) + '"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">' + sugeridos().map((s) => '<button type="button" data-hsg="' + esc(s) + '" style="border:0;border-radius:99px;padding:7px 12px;background:var(--card,#f4f3f0);font:inherit;font-weight:700;font-size:13.5px;cursor:pointer">' + esc(s) + '</button>').join('') + '</div>' +
       '<button type="button" class="go" data-hs="pub" style="margin-top:16px">Publicar por 24 horas</button><div class="k" id="hsm" style="margin-top:8px;font-weight:600"></div>';
     $('hsin').innerHTML = h;
     if ($('hsq')) { resultados(); $('hsq').oninput = (e) => { Qp = e.target.value; resultados(); }; }
+    if ($('hsvf')) $('hsvf').onchange = (e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ''; if (fl) cargarVideo(fl); };
     vista();
+  }
+  // Elegir un video: se prepara en el celular (achica y corta a 30 s), se sube y queda listo para publicar.
+  function cargarVideo(fl) {
+    leerCampos(); const p = $('hsvp'), pub = d.querySelector('[data-hs="pub"]'), m = (s) => { if (p) p.textContent = s; };
+    busy = true; if (pub) pub.disabled = true; m('Preparando el video…');
+    import('./video-prep.js').then((V) => V.prepararVideo(fl, (x) => m('Achicando el video… ' + Math.round(x * 100) + '%')))
+      .then((r) => { m('Subiendo el video…'); return X.subir(r.blob, r.type).then((up) => (r.poster ? X.subir(r.poster, 'image/jpeg').catch(() => null) : null).then((pp) => ({ r, up, pp }))); })
+      .then(({ r, up, pp }) => { busy = false; E.v = up.url; E.vp = pp ? pp.url : ''; E.vd = r.dur; if (!E.g) E.g = sugeridos()[0] || 'Novedades'; editor(); },
+        (e) => { busy = false; if (pub) pub.disabled = false; m('⚠️ ' + ((e && e.message) || 'No se pudo subir el video.') + ' Probá de nuevo.'); });
   }
   function leerCampos() { if (!E) return; const t = $('hst'), s = $('hss'), c = $('hsc'), g = $('hsg'); if (t) E.tit = t.value.trim(); if (s) E.sub = s.value.trim(); if (c) E.cta = c.value; if (g) E.g = g.value.trim(); }
   function resultados() {
@@ -330,16 +362,18 @@ export function abrirHistorias(X) {
     if (a.hs === 'list') { lista(); return; }
     if (a.hs === 'new') { nuevo(); return; }
     if (a.hs === 'chg') { leerCampos(); E.ref = ''; editor(); return; }
-    if (a.hs === 'del') { if (!confirm('¿Borrar esta imagen de la historia? Tus clientes dejan de verla.')) return; guardar(L.filter((f) => f.id !== id)).then(lista, X.fail); return; }
+    if (a.hs === 'del') { if (!confirm('¿Borrar esta imagen de la historia? Tus clientes dejan de verla.')) return; const fb = L.find((x) => x.id === id); guardar(L.filter((f) => f.id !== id)).then(() => { if (fb && fb.k === 'v' && X.borrar) { if (fb.v) X.borrar(fb.v); if (fb.vp) X.borrar(fb.vp); } lista(); }, X.fail); return; }
     if (a.hs === 'ren') { const f = L.find((x) => x.id === id); if (!f) return; const t0 = now(); guardar(L.map((x) => x.id === id ? Object.assign({}, x, { at: t0, exp: t0 + DUR }) : x)).then(lista, X.fail); return; }
     if (a.hs === 'dup') { const f = L.find((x) => x.id === id); if (f) { E = Object.assign({}, f); editor(); } return; }
     if (a.hs === 'pub') {
       leerCampos(); const m = (s) => { $('hsm').textContent = s; };
-      if (E.k !== 't' && !E.ref) { m('Elegí un ' + (E.k === 's' ? 'servicio' : 'producto') + '.'); return; }
+      if (E.k === 'v' && !E.v) { m('Elegí un video.'); return; }
+      if ((E.k === 'p' || E.k === 's') && !E.ref) { m('Elegí un ' + (E.k === 's' ? 'servicio' : 'producto') + '.'); return; }
       if (E.k === 't' && !E.tit) { m('Escribí el título de la historia.'); $('hst').focus(); return; }
       if (!E.g) { m('Poné un nombre a la historia (ej: Ofertas).'); $('hsg').focus(); return; }
-      const it = E.k !== 't' ? item(E.k, E.ref) : null, t0 = now();
-      const f = { id: E.id, g: E.g.slice(0, 18), k: E.k, ref: E.ref || '', n: it ? it.n : '', p: it ? it.p || 0 : 0, pa: it ? it.pa || 0 : 0, tit: E.tit.slice(0, 80), sub: E.sub.slice(0, 90), em: E.k === 't' ? E.em : '', est: E.est, cta: E.k === 't' ? E.cta : '', at: t0, exp: t0 + DUR };
+      const it = (E.k === 'p' || E.k === 's') ? item(E.k, E.ref) : null, t0 = now();
+      const f = { id: E.id, g: E.g.slice(0, 18), k: E.k, ref: E.k === 'v' ? '' : E.ref || '', n: it ? it.n : '', p: it ? it.p || 0 : 0, pa: it ? it.pa || 0 : 0, tit: E.tit.slice(0, 80), sub: E.sub.slice(0, 90), em: E.k === 't' ? E.em : '', est: E.est, cta: (E.k === 't' || E.k === 'v') ? E.cta : '', at: t0, exp: t0 + DUR };
+      if (E.k === 'v') { f.v = E.v; f.vp = E.vp || ''; f.vd = E.vd || 0; }
       // Editar una que sigue activa no le estira el tiempo; una vencida vuelve a durar 24 h.
       const prev = L.find((x) => x.id === E.id); if (prev && prev.exp > t0) { f.at = prev.at; f.exp = prev.exp; }
       m('Publicando…');

@@ -1949,7 +1949,11 @@ SV.forEach(function(x){if(x.n&&x.a!==false)out.push({k:'s',id:x.id,n:x.n,p:x.p||
 function openHist(pre){if(ROLE!='admin'){alert('Las historias las publica un administrador.');return}
 var ref=doc(db,'stores',SID,'public','historias');
 abrirHistorias({leer:function(){return getDoc(ref).then(function(d){return (d.exists()&&d.data().list)||[]})},guardar:function(l){return setDoc(ref,{list:l,at:Date.now()})},
-items:histItems,rubro:rubroDe(biz(),catTp()),tienda:SNAME,color:(PUB&&PUB.color)||'',money:money,hayServicios:SV.length>0,prefill:pre||null,fail:function(e){fail(e)}})}
+items:histItems,rubro:rubroDe(biz(),catTp()),tienda:SNAME,color:(PUB&&PUB.color)||'',money:money,hayServicios:SV.length>0,prefill:pre||null,fail:function(e){fail(e)},
+subir:PAGOS_URL?mediaSubir:null,borrar:mediaBorrar})}
+// Videos de las historias: se suben al servidor (R2) con la sesión del administrador.
+function mediaSubir(blob,tipo){return auth.currentUser.getIdToken().then(function(t){return fetch(PAGOS_URL+'/media/subir?sid='+encodeURIComponent(SID),{method:'POST',headers:{'Content-Type':tipo,Authorization:'Bearer '+t},body:blob})}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok||!d.url)throw new Error(d.error||'No se pudo subir el video.');return d})})}
+function mediaBorrar(url){if(!url||!PAGOS_URL)return;auth.currentUser.getIdToken().then(function(t){return fetch(PAGOS_URL+'/media/borrar',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+t},body:JSON.stringify({sid:SID,url:url})})}).catch(function(){})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-hist]');if(!b)return;openHist(b.dataset.hist=='new'?{}:null)});
 // Secciones del catálogo de almacén que se arman solas: se pueden apagar (alx.h/b/o/g = false).
 function alxRows(p){var a=p.alx||{},alm=biz()=='almacen',L=[['h','Mostrar mis historias (las que subís en "Historias del catálogo")']];

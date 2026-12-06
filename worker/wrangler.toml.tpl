@@ -20,3 +20,9 @@ crons = ["0 12,15,18,21 * * *"]
 [[kv_namespaces]]
 binding = "MP"
 id = "__KV_ID__"
+
+# R2-INICIO  Videos de las historias del catálogo (media.js). La publicación crea el bucket si falta; si no puede, saca este bloque.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "pekeron-media"
+# R2-FIN

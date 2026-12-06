@@ -50,7 +50,11 @@ jobs:
           ID=$(buscar)
           if [ -z "$ID" ]; then npx wrangler kv namespace create pekeron_mp; ID=$(buscar); fi
           if [ -z "$ID" ]; then echo "::error::No pude crear el espacio de datos (KV) en Cloudflare. Revisá que el token tenga permiso de Workers KV."; exit 1; fi
+          # Videos de las historias: bucket R2 "pekeron-media" (se crea si falta). Sin permiso de R2 se publica igual, sin videos.
+          if ! npx wrangler r2 bucket list 2>/dev/null | grep -q 'pekeron-media'; then npx wrangler r2 bucket create pekeron-media || true; fi
+          R2OK=$(npx wrangler r2 bucket list 2>/dev/null | grep -c 'pekeron-media' || true)
           sed "s/__KV_ID__/$ID/" wrangler.toml.tpl > wrangler.toml
+          if [ "${R2OK:-0}" = "0" ]; then sed -i '/# R2-INICIO/,/# R2-FIN/d' wrangler.toml; echo "::warning::No pude crear el bucket R2 pekeron-media (el token de Cloudflare necesita permiso de R2). Los videos de las historias quedan apagados."; else echo "::notice::Videos de las historias: bucket R2 pekeron-media listo."; fi
           node -e 'const o={};for(const [k,e] of [["MP_CLIENT_ID","MP_CLIENT_ID"],["MP_CLIENT_SECRET","MP_CLIENT_SECRET"],["MP_ACCESS_TOKEN","MP_ACCESS_TOKEN"],["FB_SA","FIREBASE_SA"],["PIXABAY_KEY","PIXABAY_KEY"],["PEXELS_KEY","PEXELS_KEY"],["BREVO_KEY","BREVO_KEY"],["ML_CLIENT_ID","ML_CLIENT_ID"],["ML_CLIENT_SECRET","ML_CLIENT_SECRET"]]){const v=(process.env[e]||"").trim();if(v)o[k]=v}
             if(o.FB_SA){try{const j=JSON.parse(o.FB_SA);if(!j.private_key||!j.client_email)throw 0}catch(e){console.log("::error::FIREBASE_SA no es el JSON de la cuenta de servicio (pegá el archivo completo).");delete o.FB_SA}}
             require("fs").writeFileSync("/tmp/s.json",JSON.stringify(o));console.log("Secretos: "+(Object.keys(o).join(", ")||"ninguno"))'
