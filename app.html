@@ -140,6 +140,8 @@ td small{color:var(--mut)}
 .mvdm{height:74px;border-radius:9px;padding:7px;display:grid;gap:4px;overflow:hidden}.mvdm i{border-radius:5px}.mvdm u{border-radius:5px;text-decoration:none}
 .mvdm.cl{background:#F4F4F6;grid-template-rows:14px repeat(3,1fr)}.mvdm.cl i{background:#E5484D}.mvdm.cl u{background:#fff;border:1px solid #E5E7EB;background-image:linear-gradient(90deg,transparent 72%,#F0D9C4 72%)}
 .mvdm.cp{background:#F4F4F6;grid-template-columns:1fr 1fr;grid-template-rows:14px 1fr 1fr}.mvdm.cp i{grid-column:1/-1;background:#111}.mvdm.cp u{background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.mvdm.cl2{background:#F3F5F1;grid-template-columns:1fr 1fr;grid-template-rows:22px 1fr 1fr}.mvdm.cl2 i{grid-column:1/-1;background:#0E4D45;border-radius:6px}.mvdm.cl2 u{background:#fff;border-radius:7px}
+.mvdm.sp{background:#F6F8F7;grid-template-columns:16px 1fr 1fr;grid-template-rows:22px 1fr 1fr}.mvdm.sp i{grid-column:2/-1;background:linear-gradient(110deg,#0F2417,#16A34A);border-radius:6px}.mvdm.sp u{background:#fff;border:1px solid #E5E7EB;border-radius:6px}.mvdm.sp u:first-of-type{grid-row:1/-1;grid-column:1;background:#fff}
 .mvdm.ed{background:#FAF9F6;grid-template-columns:1fr 1fr;grid-template-rows:26px 1fr;border:1px solid #D8D3C8;border-radius:2px}.mvdm.ed i{grid-column:1/-1;border-radius:0;background:linear-gradient(0deg,#1C1B19,#5b524a)}.mvdm.ed u{border-radius:0;background:#E7E1D6}.mvdm.ed u:nth-child(3){margin-top:8px}
 .mvdm.md{background:#0C0A09;grid-template-columns:1fr 1fr;grid-template-rows:22px 1fr 1fr}.mvdm.md i{grid-column:1/-1;background:linear-gradient(90deg,#292524,#7C4A12)}.mvdm.md u{background:linear-gradient(180deg,#57534E 0 55%,#1C1917 55%);border:1px solid #292524}
 .esm{height:54px;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.06)}
@@ -401,8 +403,11 @@ return '<details class="card cfx" id="estc"'+(ESTOPEN?' open':'')+'><summary><di
 (fam!='servicios'?'<div class="k" style="margin-top:10px">Si cargaste un color de tu marca, ese color manda en los estilos comunes. Fiambrería, Dietética, Nocturno, Retro, Mayorista y Verdulería tienen sus colores propios.</div>':'')+
 mvdHtml(p)+'<button class="go alt" data-cat="open" style="margin-top:12px">Ver cómo queda mi catálogo</button></details>'}
 // Gastronomía: dos diseños de menú. Clásico (claro, platos en lista) o Moderno (oscuro, fotos grandes en tarjetas). Se guarda en public/info.mv.
-function mvdHtml(p){var gas=esGas(catTp());if(!gas&&estFam()!='productos')return '';var cur=gas?(p.mv=='m'?'m':''):(p.mv=='e'?'e':'');
+function mvdHtml(p){var gas=esGas(catTp()),fam=estFam();if(!gas&&fam=='servicios')return '';var cur=gas?(p.mv=='m'?'m':''):fam=='almacen'?(p.mv=='s'?'s':''):(p.mv=='e'?'e':'');
 var t=function(k,n,sub,mini){return '<button type="button" class="mvdb'+(cur==k?' on':'')+'" data-mvd="'+k+'">'+mini+'<b>'+n+'</b><small>'+sub+'</small></button>'};
+if(!gas&&fam=='almacen')return '<div style="margin-top:16px;font-weight:800">Diseño del catálogo</div><div class="k" style="margin-top:2px">Los dos usan tus mismos productos, ofertas y pedidos.</div><div class="mvdg">'+
+t('','Clásico','Con los colores del estilo que elegiste arriba','<span class="mvdm cl2"><i></i><u></u><u></u><u></u><u></u></span>')+
+t('s','Súper','Blanco y verde como un supermercado online, con categorías al costado en la compu','<span class="mvdm sp"><i></i><u></u><u></u><u></u><u></u></span>')+'</div>';
 if(!gas)return '<div style="margin-top:16px;font-weight:800">Diseño del catálogo</div><div class="k" style="margin-top:2px">Los dos usan tus mismos productos, talles y pedidos.</div><div class="mvdg">'+
 t('','Clásico','Tarjetas con bordes redondeados y botón para agregar','<span class="mvdm cp"><i></i><u></u><u></u><u></u><u></u></span>')+
 t('e','Editorial','Estilo revista de moda: portada grande, fotos altas y letra elegante','<span class="mvdm ed"><i></i><u></u><u></u></span>')+'</div>';

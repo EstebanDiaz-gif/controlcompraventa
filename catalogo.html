@@ -615,6 +615,66 @@ body.menu .opr.on i{background:var(--ap);border-color:var(--ap)}body.menu .opr.r
 .mcl{display:flex;justify-content:space-between;width:100%;border:0;background:#F3F4F6;border-radius:12px;padding:14px;margin-top:6px;font:inherit;font-weight:700;cursor:pointer;color:#111}.mcl b{color:#6B7280}
 .minl{list-style:none;padding:0;margin:12px 0 0}.minl li{padding:12px 0;border-top:1px solid #EEE;font-weight:600}.minl a{color:inherit}
 @media (min-width:900px){body.menu .mnav{justify-content:center}.mpl{flex:0 1 auto;max-width:680px}.mcov{height:260px}.grid.mnu .msec{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.grid.mnu .msec h3{grid-column:1/-1}}
+/* ---------- Catálogo "Súper" (body.alm.mk): almacén, kiosco, drugstore. Blanco y verde, categorías en tarjetas, ofertas destacadas ---------- */
+body.alm.mk{background:#F6F8F7;--mkg:var(--ap);--mki:#0F172A}
+html body.alm.mk .hdr{background:rgba(255,255,255,.96);color:#0F172A;border-bottom:1px solid #E5E7EB}html body.alm.mk .hdr .ib{background:#F3F4F6;color:#0F172A}
+body.mk .hcats button{background:#F3F4F6;color:#0F172A;border:0}body.mk .hcats button.on{background:var(--ap);color:#fff}
+body.mk .ahb{background:#fff;color:var(--mki);border-radius:0 0 26px 26px;padding:14px 16px 14px;box-shadow:0 1px 3px rgba(15,23,42,.05)}
+body.mk .ahb .pat,body.mk .ahb>svg{display:none}
+body.mk .aht .lg{border-radius:14px;background:var(--mkg);color:#fff}
+body.mk .aht b{color:var(--mkg);font-size:20px;font-weight:900;letter-spacing:-.01em}
+body.mk .aht .ai{background:#F3F4F6;color:var(--mki)}body.mk .aht .ai em{background:var(--mkg);color:#fff}
+.mktot{font-size:15px;font-weight:900;color:var(--mkg);white-space:nowrap}
+body.mk .aht #acart{background:var(--mkg);color:#fff}body.mk .aht #acart em{background:#FACC15;color:#0F172A}
+body.mk .aht b{font-size:19px}
+body.mk .ahs{background:#F3F4F6;border-radius:99px;height:48px;box-shadow:none}
+body.mk .abn{margin-top:14px}
+body.mk .abn .sl{border-radius:24px;background:linear-gradient(115deg,#0F2417 0%,#14532D 45%,var(--mkg) 100%);color:#fff;overflow:hidden}
+body.mk .abn .sl h2{color:#fff;font-weight:900;letter-spacing:-.02em}body.mk .abn .sl .asl,body.mk .abn .sl p{color:rgba(255,255,255,.88)}
+body.mk .abn .sl .go,body.mk .abn .sl .bgo{background:var(--al);color:#0F2417;border-radius:99px;font-weight:900}
+body.mk .abn .sl .bp{background:#FACC15;color:#0F2417;border-radius:10px;transform:rotate(-3deg)}
+body.mk .adots i{background:#D1D5DB}body.mk .adots i.on{background:var(--mkg)}
+body.mk .achips span,body.mk .achips a{background:#F3F4F6;color:var(--mki);border-color:#E5E7EB}
+body.mk .acats{gap:10px;padding:16px 14px 6px}
+body.mk .acat{width:92px;padding:10px 6px 9px;border-radius:18px;background:#fff;border:1px solid #EEF0F2;box-shadow:0 2px 8px rgba(15,23,42,.05);color:var(--mki);font-weight:600;font-size:12.5px}
+body.mk .acat i{width:52px;height:52px;border-radius:50%;background:#F0FDF4;box-shadow:none;border:0}
+body.mk .acat:nth-child(5n+2) i{background:#FEF2F2}body.mk .acat:nth-child(5n+3) i{background:#FEFCE8}body.mk .acat:nth-child(5n+4) i{background:#EFF6FF}body.mk .acat:nth-child(5n) i{background:#FAF5FF}
+body.mk .acat.on{border-color:var(--mkg);box-shadow:0 0 0 2px var(--mkg) inset;color:var(--mkg)}body.mk .acat.on i{outline:0}
+body.mk .aofb{background:#fff;border-radius:0;padding:10px 0 4px}
+body.mk .aofh{display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.mkh{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:clamp(18px,5vw,22px);font-weight:900;color:var(--mki);letter-spacing:-.01em}.mkh i{font-style:normal;font-size:20px}
+.mkva{border:0;background:none;color:var(--mkg);font:inherit;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap}
+body.mk .aofm{color:var(--mkg)}
+body.mk .ac{border-radius:16px;border:1px solid #EEF0F2;box-shadow:0 1px 4px rgba(15,23,42,.05);text-align:left}
+body.mk .ac .off{left:auto;right:10px;background:#EF4444;border-radius:99px;padding:4px 9px}
+body.mk .ac .hf{right:auto;left:8px}
+body.mk .ac .apr{color:var(--mkg);font-size:21px}body.mk .ac .apr s{display:inline;margin-left:6px;font-size:12.5px}
+body.mk .ac .anm{color:var(--mki);font-weight:700}
+body.mk .ac .aim{background:#F8FAFC;border-radius:12px}body.mk .ac .apr{color:var(--mki)}body.mk .ac .apr s{color:#94A3B8}body.mk .ac:hover{border-color:#86EFAC}
+body.mk .ac.v2 .aadd{position:absolute;right:8px;bottom:8px;margin:0;padding:0}
+body.mk .ac .add{width:42px;height:42px;border-radius:50%;background:var(--mkg);color:#fff;box-shadow:0 6px 14px -4px var(--mkg)}
+body.mk .ac .stp{background:var(--mkg);border-radius:99px}body.mk .ac .stp button{border-color:#fff;color:#fff}body.mk .ac .stp b{color:#fff}
+body.mk .ac.v2 .aadd.in{left:8px}
+body.mk .adest .ahd h3,body.mk .sec h2{color:var(--mki);font-weight:900}
+.mkst{display:grid;grid-template-columns:1fr;gap:10px;padding:14px 14px 4px}@media(min-width:700px){.mkst{grid-template-columns:repeat(3,1fr)}}
+.mkb{display:flex;align-items:center;gap:14px;border-radius:20px;padding:16px 18px;color:#fff;min-height:96px;position:relative;overflow:hidden}
+.mkb i{flex:none;width:52px;height:52px;border-radius:16px;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:26px;font-weight:900}
+.mkb b{display:block;font-size:17px;font-weight:900;line-height:1.15}.mkb small{display:block;font-size:13px;opacity:.9;margin-top:3px;line-height:1.3}
+.mkb span,.mkb a span{display:inline-block;margin-top:8px;border:1.5px solid rgba(255,255,255,.75);border-radius:99px;padding:4px 12px;font-size:12.5px;font-weight:800;color:#fff}.mkb a{color:inherit;text-decoration:none}
+.mkb.a{background:linear-gradient(120deg,#1D4ED8,#0EA5E9)}.mkb.b{background:linear-gradient(120deg,#6D28D9,#A855F7);cursor:pointer}.mkb.c{background:linear-gradient(120deg,#15803D,#22C55E)}
+.mks{display:none}
+@media(min-width:1100px){
+body.alm.mk{padding-left:268px}
+body.mk .hdr{left:268px}
+.mks{display:flex;flex-direction:column;gap:2px;position:fixed;left:16px;top:16px;bottom:16px;width:236px;overflow-y:auto;z-index:4;background:#fff;border:1px solid #EEF0F2;border-radius:22px;padding:12px;box-shadow:0 4px 20px rgba(15,23,42,.06);scrollbar-width:thin}
+.mks button{display:flex;align-items:center;gap:12px;border:0;background:none;border-radius:14px;padding:10px 12px;font:inherit;font-size:15px;font-weight:600;color:#0F172A;text-align:left;cursor:pointer}
+.mks button i{font-style:normal;width:26px;text-align:center;font-size:19px}.mks button:hover{background:#F3F4F6}
+.mks button.on{background:var(--ap);color:#fff;font-weight:800}
+.mksp{margin-top:12px;border-radius:18px;padding:16px;background:linear-gradient(170deg,var(--ap),#14532D 70%,#052E16);color:#fff;cursor:pointer}.mksp span{display:inline-block;background:#FACC15;color:#0F172A;font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.06em;border-radius:99px;padding:3px 9px}.mksp b{display:block;font-size:18px;line-height:1.2;margin:8px 0 12px}.mksp em{font-style:normal;color:#FACC15}.mksp button{width:100%;border:0;border-radius:99px;background:#fff;color:var(--ap);font:inherit;font-size:13px;font-weight:900;padding:9px;cursor:pointer;justify-content:center}
+.mksc{margin-top:auto;border:1px solid #EEF0F2;border-radius:16px;padding:12px 14px;background:#F9FAFB}.mksc b{display:block;font-size:14px}.mksc small{display:block;font-size:12.5px;color:#6B7280;margin-top:2px}
+body.mk .ahb{position:relative;padding:18px 22px 8px}
+body.mk .ahs{position:absolute;top:18px;left:340px;right:240px;width:auto;transform:none;margin:0;height:48px;box-shadow:none;border-radius:99px}
+}
 /* ---------- Catálogo "Editorial" (body.ed): indumentaria, calzado y accesorios. Marfil, serif de revista, fotos altas, sin redondeos ---------- */
 body.ed{--bg:#FAF9F6;--card:#FAF9F6;--soft:#F2EFE9;--line:#D8D3C8;--ink:#1C1B19;--mut:#8C7A6B;--r:0px;--b:#1C1B19;--bi:#FAF9F6;background:#FAF9F6;color:#1C1B19;font-family:'Plus Jakarta Sans',system-ui,sans-serif}
 body.ed .hero h1,body.ed #sect,body.ed .nm,body.ed .pbody h2,body.ed .edh h1,body.ed .hdr b,body.ed .dn,body.ed footer b{font-family:'Cormorant Garamond',Georgia,serif}
@@ -1153,10 +1213,31 @@ abSetup();$('ast').onclick=function(ev){var b=ev.target.closest('[data-st]');if(
 $('acart').onclick=function(){$('cb').click()};
 $('ago').onclick=function(){$('sec').scrollIntoView({behavior:'smooth'})};
 var t=null;$('asq').oninput=function(){var v=this.value;clearTimeout(t);t=setTimeout(function(){Q=v;$('sq').value=v;CAT='';draw();if(v)$('sec').scrollIntoView({behavior:'smooth'})},180)};
-$('acats').onclick=$('hcats').onclick=function(ev){var b=ev.target.closest('[data-ac]');if(!b)return;CAT=b.dataset.ac;FAVM=false;draw();$('sec').scrollIntoView({behavior:'smooth'})}}
+$('acats').onclick=$('hcats').onclick=function(ev){var b=ev.target.closest('[data-ac]');if(!b)return;CAT=b.dataset.ac;FAVM=false;draw();$('sec').scrollIntoView({behavior:'smooth'})};mkSetup()}
 // ---------- Vista de MENÚ (gastronomía): portada con logo, categorías fijas arriba, platos en fila con foto a la derecha ----------
 var GAS_TP={sang:1,burger:1,pizza:1,roti:1,bar:1,cafe:1};
 function menuOn(){return !!(ALM&&INFO&&GAS_TP[INFO.tp]&&(!INFO.est||GAS_TP[INFO.est]))}
+// Diseño "Súper" para almacenes, kioscos y drugstores (INFO.mv=='s'): blanco y verde, categorías en tarjetas, ofertas destacadas,
+// franjas de envío / ofertas / retiro con los datos reales del negocio y, en la compu, las categorías en una columna al costado.
+function mkOn(){return ALM&&!menuOn()&&INFO&&INFO.mv=='s'}
+function mkSetup(){if(!mkOn())return;var b=document.body;b.classList.add('mk');
+var ac=goodColor(INFO.color)&&lum(INFO.color)<170&&!/^#1{6}$|^#0{6}$/i.test(INFO.color)?INFO.color:'#16A34A';
+b.style.setProperty('--ap',ac);b.style.setProperty('--ad','#0F2417');b.style.setProperty('--al','#A3E635');b.style.setProperty('--abg','#FFFFFF');
+var ai=document.querySelector('.aht #acart');if(ai&&!$('mktot'))ai.insertAdjacentHTML('afterend','<b class="mktot" id="mktot" hidden></b>');
+if(!$('mks')){var sd=document.createElement('aside');sd.id='mks';sd.className='mks';document.body.insertBefore(sd,document.body.firstChild);
+sd.onclick=function(ev){var x=ev.target.closest('[data-mkc]');if(!x)return;var c=x.dataset.mkc;FAVM=false;if(c=='__top'){CAT='';draw();window.scrollTo({top:0,behavior:'smooth'});return}if(c=='__of'){verOfertas();return}CAT=c;draw();$('sec').scrollIntoView({behavior:'smooth'})}}
+if(!$('mkst')){var a=$('aof');if(a)a.insertAdjacentHTML('afterend','<div class="mkst" id="mkst" hidden></div>');
+$('mkst').onclick=function(ev){if(ev.target.closest('[data-mkof]'))verOfertas()}}}
+function mkDraw(){if(!mkOn())return;var sd=$('mks'),of=ofertas(),c=cats(),pr=envOn()?(+INFO.env.precio||0):0;
+if(sd)sd.innerHTML='<button class="'+(!CAT&&!FAVM?'on':'')+'" data-mkc="__top"><i>🏠</i>Inicio</button>'+(of.length?'<button class="'+(CAT=='__of'?'on':'')+'" data-mkc="__of"><i>🔥</i>Ofertas</button>':'')+
+c.map(function(x){return '<button class="'+(CAT==x?'on':'')+'" data-mkc="'+esc(x)+'"><i>'+catIcon(x)+'</i>'+esc(x)+'</button>'}).join('')+
+(of.length?'<div class="mksp" data-mkc="__of"><span>Ofertas de hoy</span><b>Tus productos favoritos <em>¡al mejor precio!</em></b><button>Comprar ahora →</button></div>':'')+'<div class="mksc">'+(envOn()?'<b>🚚 Envío a domicilio</b><small>'+(pr?'Envío '+money(pr):'Coordinamos el envío')+'</small>':'<b>🏪 Retiro en el local</b><small>'+esc(INFO.hours||'Pedí y pasá a buscarlo')+'</small>')+'</div>';
+var st=$('mkst');if(!st)return;var L=[];
+if(envOn())L.push('<div class="mkb a"><i>🚚</i><div><b>Envío a domicilio</b><small>'+(pr?'Envío '+money(pr):'Te lo llevamos a tu casa')+'</small></div></div>');
+if(of.length)L.push('<div class="mkb b" data-mkof="1"><i>%</i><div><b>Hasta '+pct(of.slice().sort(function(x,y){return pct(y)-pct(x)})[0])+'% OFF</b><small>'+of.length+(of.length==1?' producto':' productos')+' en oferta</small><span>Ver ofertas →</span></div></div>');
+L.push('<div class="mkb c"><i>🏪</i><div><b>Retirá en el local</b><small>'+esc(INFO.addr||INFO.hours||'Rápido y sin costo')+'</small>'+(INFO.addr?mapA('<span>Cómo llegar →</span>','mkmap'):'')+'</div></div>');
+st.innerHTML=L.join('');st.hidden=CAT||Q||FAVM?true:false}
+function mkTot(){var e=$('mktot');if(!e)return;var n=CART.reduce(function(a,l){return a+cnt(l)},0);e.hidden=!n;if(n)e.textContent=money(lines().total)}
 // Diseño "Editorial" para indumentaria, calzado y accesorios (INFO.mv=='e'): marfil, tipografía de revista, fotos altas y portada a pantalla completa.
 function edOn(){return !ALM&&!SVC&&INFO&&INFO.mv=='e'}
 function edSetup(){if(!edOn())return;var b=document.body;b.classList.add('ed','lay-tz');
@@ -1260,7 +1341,7 @@ Array.prototype.slice.call(trk.querySelectorAll('.sl.abx')).forEach(function(e){
 trk.insertAdjacentHTML('beforeend',sl.map(function(s){return '<div class="sl abx '+s.c+'" '+s.a+'><div class="tx">'+s.h+'</div><div class="bv">'+(s.im&&s.im.length?s.im.map(function(f){return '<i><img alt="" src="'+esc(f)+'"></i>'}).join(''):'<b>'+s.big+'</b>')+'</div></div>'}).join(''));
 var n=trk.children.length,d=$('abdots');d.hidden=n<2;d.innerHTML=n<2?'':new Array(n+1).join('<i></i>');abDots()}
 function almOfertas(){var e=$('aof');if(!e)return;var of=alx('o')?ofertas():[];e.hidden=!of.length;if(!of.length){e.innerHTML='';return}
-e.innerHTML='<div class="aofb"><div class="aofh"><div><small>Aprovechá</small><h3>Llená tu carrito de ofertas</h3></div><span class="aofi">%</span></div><div class="arow">'+of.slice(0,12).map(acCard).join('')+'</div>'+
+e.innerHTML='<div class="aofb"><div class="aofh">'+(mkOn()?'<h3 class="mkh"><i>⭐</i>Ofertas destacadas</h3><button class="mkva" data-abof="1">Ver todas →</button>':'<div><small>Aprovechá</small><h3>Llená tu carrito de ofertas</h3></div><span class="aofi">%</span>')+'</div><div class="arow">'+of.slice(0,12).map(acCard).join('')+'</div>'+
 (of.length>2?'<button class="aofm" data-abof="1">Mostrar todas ('+of.length+') ›</button>':'')+'</div>'}
 // --- historias ---
 var STG=[],STV=null,STD=5500;
@@ -1578,7 +1659,7 @@ $('grid').className='grid'+(VIEW=='list'?' list':'');
 var soloSv=!G.length&&AGD&&AGD.sv&&AGD.sv.length;['sec','tools'].forEach(function(i){$(i).hidden=soloSv||(i=='tools'&&$(i).hidden)});$('grid').hidden=!!soloSv;
 if(!l.length){$('grid').innerHTML=!G.length&&!$('promos').hidden?'':'<div class="empty">'+(FAVM?'Todavía no guardaste favoritos. Tocá el corazón de un producto para guardarlo.':G.length?'No encontré productos con esa búsqueda.':'Por ahora no hay productos disponibles.')+'</div>';bar();openPend();return}
 if(ALM&&menuOn()){CAT='';$('grid').className='grid mnu';$('grid').innerHTML=menuHtml(l,t.length);menuNav();if(mvOn())mvHero();almSan();almStories();bar();openPend();return}
-if(ALM){almCollage();almBanner();almStories();almSan();almOfertas();var shv=alx('g')&&!CAT&&!t.length&&!FAVM&&ORD=='az'&&!document.body.classList.contains('lay-list')&&l.length>=10&&cats().length>=2;
+if(ALM){almCollage();almBanner();almStories();almSan();almOfertas();mkDraw();var shv=alx('g')&&!CAT&&!t.length&&!FAVM&&ORD=='az'&&!document.body.classList.contains('lay-list')&&l.length>=10&&cats().length>=2;
 if(shv){$('grid').className='grid shv';$('grid').innerHTML=almShelves(l)}else $('grid').innerHTML=l.map(acCard).join('');bar();openPend();return}
 if(SVC){$('grid').className='grid svg';$('grid').innerHTML=l.map(svPRow).join('');svHero();bar();openPend();return}
 if(edOn()){edKicker();$('sect').textContent=FAVM?'Tus favoritos':CAT=='__of'?'Ofertas':CAT||'La colección'}
@@ -1695,7 +1776,7 @@ var sub=ls.reduce(function(a,x){return a+x.u*x.l.q},0),suel=ls.filter(function(x
 var d=descuento(PROMOS,Date.now(),suel.map(function(x){return {cat:x.g.cat||'',unidades:cnt(x.l),total:x.u*x.l.q}}));
 var dsc=d.mejor?{t:tituloCant(d.mejor.p,UNI()),m:d.mejor.monto}:null;
 return {tot:tot,ls:ls,sub:sub,dsc:dsc,cerca:d.cerca,total:sub-(dsc?dsc.m:0)}}
-function bar(){almRefresh();var n=CART.reduce(function(a,l){return a+cnt(l)},0);$('bar').hidden=!n;$('cbn').hidden=!n;$('cbn').textContent=n;if(n){var r=lines();$('vc').textContent='Ver pedido ('+n+') · '+money(r.total)}}
+function bar(){almRefresh();var n=CART.reduce(function(a,l){return a+cnt(l)},0);$('bar').hidden=!n;$('cbn').hidden=!n;$('cbn').textContent=n;if(n){var r=lines();$('vc').textContent='Ver pedido ('+n+') · '+money(r.total)}if(ALM&&mkOn())mkTot()}
 function hint(r){if(!ALM&&INFO.mode=='carrito'&&INFO.minCart>0){var f=INFO.minCart-r.tot;return f>0?'Sumá '+f+' prenda'+(f==1?'':'s')+' más y todo pasa a precio mayorista.':'Precio mayorista aplicado a todo el pedido.'}
 return ''}
 // ---------- Medios de pago (public/info.pagos; los configura el negocio en Catálogo) ----------
