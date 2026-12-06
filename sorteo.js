@@ -95,8 +95,8 @@ export function frecTxt(cfg) {
   if (cfg.frec === 'mes') return 'Todos los meses, ' + (cfg.dm ? 'el día ' + cfg.dm : 'el último día') + ', a las ' + horaTxt(cfg);
   return 'Todos los ' + DIAS[cfg.dia] + (cfg.dia === 0 || cfg.dia === 6 ? 's' : '') + ' a las ' + horaTxt(cfg);
 }
-// "Sorteo semanal" · "Sorteo del mes" · "Sorteo"
-export const tituloSorteo = (cfg) => (cfg && cfg.frec === 'mes' ? 'Sorteo del mes' : cfg && cfg.frec === 'una' ? 'Sorteo' : 'Sorteo semanal');
+// Siempre "Sorteo" (corto); cada cuánto se sortea lo dice cuandoTxt/frecTxt.
+export const tituloSorteo = () => 'Sorteo';
 // "esta semana" · "este mes" · "este sorteo"
 export const periodoTxt = (cfg) => (cfg && cfg.frec === 'mes' ? 'este mes' : cfg && cfg.frec === 'una' ? 'este sorteo' : 'esta semana');
 export function reglaTxt(cfg) {

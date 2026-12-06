@@ -927,14 +927,11 @@ if(d&&ROLE){
 if(d.state=='expired')h='<div class="bn bad"><b>El acceso de esta tienda venció.</b> Tus datos están a salvo y podés consultarlos, pero no se pueden cargar movimientos nuevos hasta renovar.'+(ROLE=='admin'?'':' Avisale a un administrador.')+'</div>';
 else if(d.state=='grace')h='<div class="bn warn"><b>El acceso venció.</b> Tenés '+(d.daysLeft<=1?'1 día':d.daysLeft+' días')+' de gracia para renovar. Después solo vas a poder consultar tus datos.</div>';
 else if(vtoPronto(d))h=vtoBanner(d);
-else if(d.state=='trial'&&IS_OWNER)h='<div class="bn'+(d.daysLeft<=3?' warn':'')+'"><b>Prueba gratuita:</b> '+(d.daysLeft<=1?'te queda 1 día':'te quedan '+d.daysLeft+' días')+'.</div>';
-else if(d.state=='free_timed'&&IS_OWNER)h='<div class="bn">Acceso gratuito hasta el '+fdate(d.untilMs)+'.</div>';
-else if(d.state=='free_forever')h='<div class="bn">Acceso gratuito.</div>'}
-var tm=temaEfectivo(PUB,GLOB,Date.now());
-if(tm&&ROLE){var T=TEMAS[tm],f=proxima(tm,Date.now());
-h='<div class="tmb" style="background:'+T.ban.g+';color:'+T.ban.ink+'">'+adornos(tm,.6,1)+'<div><b>'+T.emoji+' '+esc(T.nombre)+'</b>'+esc(fechaLarga(f))+' · '+cuentaRegresiva(Date.now(),f)+(ROLE=='admin'?'<small>'+(!temaActivo(PUB,Date.now())?'Tema general de Pekeron App. Lo podés cambiar o quitar en Ajustes.':PUB&&PUB.enabled?'Tu catálogo también tiene el tema activado.':'El tema está activo en la app de tu equipo.')+'</small>':'')+'</div></div>'+h}
+}
+// Los días de prueba y el acceso gratuito se ven en Ajustes → Mi negocio; acá solo avisos que piden hacer algo.
+// El tema de temporada (Navidad, etc.) cambia los colores sin cartel: se activa o se quita en Ajustes.
 if(IS_OWNER&&ROLE){if(!PLL.list&&!PLL.busy)setTimeout(function(){if(!PLL.list&&!PLL.busy)loadLite()},1500);var dl=dueList();
-if(dl.length)h+='<div class="bn warn" data-t="plat" style="cursor:pointer"><b>⏰ '+dl.length+' negocio'+(dl.length==1?'':'s')+' para cobrar:</b> '+dl.slice(0,3).map(function(r){return esc(r.x.name)+' ('+dueTxt(r)+')'}).join(' · ')+(dl.length>3?' y '+(dl.length-3)+' más':'')+' <u>Ver en Empresas</u></div>'}
+if(dl.length)h+='<div class="bn warn bncob" data-t="plat" style="cursor:pointer"'+(TAB=='ini'?'':' hidden')+'><b>⏰ '+dl.length+' negocio'+(dl.length==1?'':'s')+' para cobrar:</b> '+dl.slice(0,3).map(function(r){return esc(r.x.name)+' ('+dueTxt(r)+')'}).join(' · ')+(dl.length>3?' y '+(dl.length-3)+' más':'')+' <u>Ver en Empresas</u></div>'}
 if(ROLE&&SID){h+=TR.banner();if(ROLE=='admin'&&mainSid()==SID){var fl=familia();if(fl.length>1)TR.publicarFam(fl.map(function(id){var x=STORES.filter(function(y){return y.id==id})[0];return {id:id,n:x?x.name:id}}))}}
 b.innerHTML=h;drawLock()}
 // Tema de temporada: colores de la app para todo el equipo (lo elige un administrador en Ajustes).
@@ -1014,11 +1011,11 @@ if(SOP)t=[['stk','Stock'],['team','Ajustes']];
 if(IS_OWNER)t.push(['plat','Empresas']);return t}
 // Empleado del almacén sin acceso a la caja (repositor): no cobra ni ve ventas, solo Stock.
 function sinCaja(){return ROLE!='admin'&&MESC&&biz()=='almacen'}
-function show(t){if(t=='promo'&&TAB!='promo')PREVTAB=TAB;if(t!='team')EQG='';TAB=t;paintTr();Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.uimas?UIX.some(function(x){return x[0]==t}):b.dataset.t==t)});
+function show(t){if(t=='promo'&&TAB!='promo')PREVTAB=TAB;if(t!='team')EQG='';TAB=t;var bcb=document.querySelector('#banner .bncob');if(bcb)bcb.hidden=t!='ini';paintTr();Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.uimas?UIX.some(function(x){return x[0]==t}):b.dataset.t==t)});
 ['add','sell','res','hist','stk','gas','team','plat','att','svc','caja','fia','promo','agd','ini','apd','cli'].forEach(function(i){$('s-'+i).hidden=i!=t});
 if(lockState()){drawLock();return}
 if(t=='ini'&&biz()!='almacen'){iniDraw();return}
-if(t=='cli'){window.scrollTo(0,0);CLIE.draw();return}
+if(t=='cli'){window.scrollTo(0,0);if(CLIE.home)CLIE.home();CLIE.draw();return}
 if(t=='agd'){AG.draw();return}
 if(t=='promo'){window.scrollTo(0,0);PRO.draw();return}
 if(t=='fia'&&biz()!='almacen'){drawFia();return}

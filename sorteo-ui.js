@@ -375,5 +375,7 @@ export function createSorteo(X) {
     const a = b.dataset.so;
     if (a === 'cfg') cfgDlg(); else if (a === 'qrg') qrGratisDlg(); else if (a === 'gan') ganDlg(); else if (a === 'sortear') sortearPantalla();
   }
-  return { start, stop, card, clic, cfg: cfgAhora };
+  // Una línea para el botón de Clientes: en qué está el sorteo.
+  function estadoCorto() { if (!cfg) return ''; if (!cfg.on) return 'Para armar'; if (pendiente()) return '⏰ Falta sortear'; const sem = semAhora(); return !sem || (cfg.frec === 'una' && semDoc && semDoc.gan) ? 'Terminado' : 'En marcha'; }
+  return { start, stop, card, clic, cfg: cfgAhora, estado: estadoCorto, pend: pendiente };
 }

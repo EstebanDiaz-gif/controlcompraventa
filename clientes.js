@@ -85,10 +85,10 @@ export function ficha(c, now) {
 // X: db, $, esc, money, sid(), isAdm(), pub(), tienda(), catLink(), fail(e), wa(tel) → número para wa.me
 export function createClientes(X) {
   const { esc, money } = X;
-  let L = null, R = null, un = null, unR = null, sidOn = '', q = '', filtro = 'todos', err = '', rk = 'g';
+  let L = null, R = null, un = null, unR = null, sidOn = '', q = '', filtro = 'todos', err = '', rk = 'g', sec = '';
   const errDe = (e) => (/permission/.test(String(e && (e.code || e.message))) ? 'Falta publicar las reglas nuevas de Firebase para ver los clientes.' : 'No se pudieron cargar los clientes.');
   function start() {
-    const sid = X.sid(); if (un && sidOn === sid) return; stop(); sidOn = sid; L = null; R = null; css();
+    const sid = X.sid(); if (un && sidOn === sid) return; stop(); sidOn = sid; L = null; R = null; sec = ''; css();
     un = onSnapshot(collection(X.db, 'stores', sid, 'cg'), (sn) => { L = []; err = ''; sn.forEach((d) => { const x = d.data(); x.k = d.id; L.push(x); }); draw(); },
       (e) => { L = []; err = errDe(e); draw(); });
     // Clientes que se registraron en el menú (email y si aceptan promos).
@@ -97,38 +97,70 @@ export function createClientes(X) {
   function stop() { if (un) { un(); un = null; } if (unR) { unR(); unR = null; } }
   const hora = (h) => (h === null ? '' : String(h).padStart(2, '0') + ' hs');
   const hace = (d) => (d === null ? '' : d === 0 ? 'hoy' : d === 1 ? 'ayer' : 'hace ' + d + ' días');
+  // Pantalla principal: botones (como Inicio). Cada botón abre su sección con "Volver".
+  const volver = (t) => '<div class="clhd"><button type="button" class="clvb" data-clsec="">← Volver</button>' + (t ? '<b>' + t + '</b>' : '') + '</div>';
+  const boton = (id, ic, col, t, sub, badge) => '<button type="button" class="clbt" data-clsec="' + id + '"><span class="ic" style="background:' + col + '">' + ic + '</span><span class="tx"><b>' + t + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</button>';
   function draw() {
     const box = X.$('s-cli'); if (!box) return;
     if (!X.isAdm()) { box.innerHTML = '<div class="card"><div class="empty">Solo el administrador ve los clientes.</div></div>'; return; }
     start();
-    const c = clubCfg(X.pub()), now = Date.now();
-    let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">🎁 Club de sellos</b>' +
-      '<button type="button" class="x" data-clx="club" style="font-size:14px;font-weight:800;text-decoration:underline;color:var(--sell)">' + (c.on ? 'Cambiar' : 'Activar') + '</button></div>' +
-      '<div class="k" style="margin-top:4px">' + (c.on ? 'Cada compra' + (c.min ? ' de ' + money(c.min) + ' o más' : '') + ' suma un sello. Con <b>' + c.n + '</b> sellos el cliente se lleva <b>' + esc(c.premio || 'un premio') + '</b>. Se identifica por su teléfono, sin cuenta ni app.' : 'Hacé que vuelvan: cada compra suma un sello y al completar la tarjeta se llevan un premio. El cliente ve sus sellos en tu menú.') + '</div></div>';
-    const pb = X.pub() || {}, reg = ['opc', 'obl'].indexOf(pb.reg) >= 0 ? pb.reg : 'no', Rl = R || [], acep = Rl.filter((r) => r.mk && r.em).length;
-    h += '<div class="card"><b style="font-size:17px">📝 Registro en tu menú</b><div class="k" style="margin-top:4px">Antes de cerrar su primer pedido, el cliente crea su cuenta con email y contraseña (o con Google). El navegador la recuerda y la próxima vez no le pide nada. Los pedidos en la mesa con QR no piden registro.</div>' +
-      '<div class="clseg">' + [['no', 'No pedir'], ['opc', 'Opcional'], ['obl', 'Obligatorio']].map((o) => '<button type="button" data-clreg="' + o[0] + '"' + (reg === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
-      (Rl.length ? '<div class="k" style="margin-top:8px"><b>' + Rl.length + '</b> registrados · <b>' + acep + '</b> aceptan recibir promos por email</div>' : '') + '</div>';
-    h += '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">📧 Promos por email</b></div>' +
-      '<div class="k" style="margin-top:4px">' + (acep ? 'Escribí una promo y le llega por mail a los <b>' + acep + '</b> clientes que aceptaron recibirlas. Cada mail trae un botón a tu menú y un link para darse de baja.' : 'Cuando tus clientes se registren y acepten recibir promos, desde acá les mandás un mail a todos juntos.') + '</div>' +
-      '<button type="button" class="go" data-clx="mail" style="margin-top:10px"' + (acep ? '' : ' disabled') + '>Escribir una promo</button>' +
-      (pb.cup ? '<button type="button" class="go alt" data-clx="cupon" style="margin-top:8px">🎟️ Canjear un cupón</button>' : '') + '</div>';
-    const esAlm = !!(X.alm && X.alm()), qrc = !esAlm ? '' : '<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:17px">🧾 Que el cliente sume sus compras con un QR</b>' +
-      '<button type="button" class="x" data-clx="cq" style="font-size:14px;font-weight:800;text-decoration:underline;color:var(--sell);white-space:nowrap">' + (pb.cq ? 'Apagar' : 'Activar') + '</button></div>' +
-      '<div class="k" style="margin-top:4px">' + (pb.cq ? '<b style="color:#15803D">Activado.</b> ' : '') + 'Al cobrar aparece un QR: el cliente lo escanea con su celu y la compra queda a su nombre. La primera vez pone nombre y teléfono; después solo escanea. Así se arma tu lista de clientes sola: quiénes compran más, cada cuánto vienen y quiénes dejaron de venir.</div></div>';
-    if (err) { box.innerHTML = h + '<div class="bn warn">' + esc(err) + '</div>'; return; }
-    if (L === null) { box.innerHTML = h + '<div class="card"><div class="empty">Cargando clientes…</div></div>'; return; }
+    const c = clubCfg(X.pub()), now = Date.now(), pb = X.pub() || {}, esAlm = !!(X.alm && X.alm());
+    const reg = ['opc', 'obl'].indexOf(pb.reg) >= 0 ? pb.reg : 'no', Rl = R || [], acep = Rl.filter((r) => r.mk && r.em).length;
+    const haySo = (esAlm || (X.ropa && X.ropa())) && X.sorteo;
+    if (err) { box.innerHTML = '<div class="bn warn">' + esc(err) + '</div>'; return; }
+    if (L === null) { box.innerHTML = '<div class="card"><div class="empty">Cargando clientes…</div></div>'; return; }
     // Fiado (almacén): misma persona si tiene el mismo teléfono. Los de fiado sin compras con QR también aparecen.
     const fis = (X.fiados && X.fiados()) || [], fiTel = {}, conCg = {};
-    fis.forEach((c) => { const k = telKey(c.tel); if (k) fiTel[k] = c; });
+    fis.forEach((x) => { const k = telKey(x.tel); if (k) fiTel[k] = x; });
     L.forEach((x) => { conCg[x.k] = x; });
     const F = L.map((x) => Object.assign({ x, fi: fiTel[x.k] || null }, ficha(x, now)))
-      .concat(fis.filter((c) => !(telKey(c.tel) && conCg[telKey(c.tel)])).map((c) => Object.assign({ x: { k: 'fi:' + c.id, n: c.n, tel: c.tel || '' }, fi: c, soloFi: true }, ficha({}, now))));
-    // En almacenes y kioscos lo primero es la lista de clientes (QR, mejores del mes); el club y el registro del menú van después.
-    const soc = (esAlm || (X.ropa && X.ropa())) && X.sorteo ? X.sorteo.card() : '';
-    h = esAlm ? qrc + soc + mejoresCard(F) + repetidosCard(fis, conCg) + h : h + soc + mejoresCard(F) + repetidosCard(fis, conCg);
+      .concat(fis.filter((x) => !(telKey(x.tel) && conCg[telKey(x.tel)])).map((x) => Object.assign({ x: { k: 'fi:' + x.id, n: x.n, tel: x.tel || '' }, fi: x, soloFi: true }, ficha({}, now))));
     const cnt = { todos: F.length, fia: F.filter((f) => f.fi).length, frec: F.filter((f) => f.v >= 3).length, perd: F.filter((f) => f.perdido).length, nue: F.filter((f) => f.nuevo).length, prem: F.filter((f) => c.on && (f.x.s || 0) >= c.n).length };
-    h += '<div class="chips" style="margin:4px 0 10px">' + [['todos', 'Todos'], ['frec', 'Frecuentes'], ['perd', 'Dejaron de venir'], ['nue', 'Nuevos']].concat(fis.length ? [['fia', 'Con fiado']] : []).concat(c.on ? [['prem', '🎁 Con premio']] : []).map((t) => '<button type="button" class="ch' + (filtro === t[0] ? ' on' : '') + '" data-clf="' + t[0] + '">' + t[1] + ' (' + cnt[t[0]] + ')</button>').join('') + '</div>' +
+    const rep = parecidos(fis, conCg).length;
+    if (sec === 'mejores') { box.innerHTML = volver('') + mejoresCard(F); return; }
+    if (sec === 'sorteo' && haySo) { box.innerHTML = volver('') + X.sorteo.card(); return; }
+    if (sec === 'iguales') { box.innerHTML = volver('') + (repetidosCard(fis, conCg) || '<div class="card"><div class="empty">No hay clientes para revisar.</div></div>'); return; }
+    if (sec === 'club') {
+      box.innerHTML = volver('🎁 Club de sellos') + '<div class="card"><div class="k">' + (c.on ? '<b style="color:#15803D">Activado.</b> Cada compra' + (c.min ? ' de ' + money(c.min) + ' o más' : '') + ' suma un sello. Con <b>' + c.n + '</b> sellos el cliente se lleva <b>' + esc(c.premio || 'un premio') + '</b>. Se identifica por su teléfono, sin cuenta ni app.' : 'Hacé que vuelvan: cada compra suma un sello y al completar la tarjeta se llevan un premio. El cliente ve sus sellos en tu menú.') + '</div>' +
+        '<button type="button" class="go" data-clx="club" style="margin-top:12px">' + (c.on ? 'Cambiar el club' : 'Activar el club') + '</button>' +
+        (c.on && cnt.prem ? '<button type="button" class="go alt" data-clsec="lista" data-clf="prem" style="margin-top:8px">Ver los ' + cnt.prem + ' que ya tienen premio</button>' : '') + '</div>';
+      return;
+    }
+    if (sec === 'qr' && esAlm) {
+      box.innerHTML = volver('🧾 QR al cobrar') + '<div class="card"><div class="k">' + (pb.cq ? '<b style="color:#15803D">Activado.</b> ' : '') + 'Al cobrar aparece un QR: el cliente lo escanea con su celu y la compra queda a su nombre. La primera vez pone nombre y teléfono; después solo escanea. Así se arma tu lista de clientes sola.</div>' +
+        '<button type="button" class="go' + (pb.cq ? ' alt' : '') + '" data-clx="cq" style="margin-top:12px">' + (pb.cq ? 'Apagar el QR' : 'Activar el QR') + '</button></div>';
+      return;
+    }
+    if (sec === 'reg') {
+      box.innerHTML = volver('📝 Registro en el menú') + '<div class="card"><div class="k">Antes de cerrar su primer pedido, el cliente crea su cuenta con email y contraseña (o con Google). El navegador la recuerda y la próxima vez no le pide nada. Los pedidos en la mesa con QR no piden registro.</div>' +
+        '<div class="clseg">' + [['no', 'No pedir'], ['opc', 'Opcional'], ['obl', 'Obligatorio']].map((o) => '<button type="button" data-clreg="' + o[0] + '"' + (reg === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>').join('') + '</div>' +
+        (Rl.length ? '<div class="k" style="margin-top:8px"><b>' + Rl.length + '</b> registrados · <b>' + acep + '</b> aceptan recibir promos por email</div>' : '') + '</div>';
+      return;
+    }
+    if (sec === 'mail') {
+      box.innerHTML = volver('📧 Promos por email') + '<div class="card"><div class="k">' + (acep ? 'Escribí una promo y le llega por mail a los <b>' + acep + '</b> clientes que aceptaron recibirlas. Cada mail trae un botón a tu menú y un link para darse de baja.' : 'Cuando tus clientes se registren en tu menú y acepten recibir promos, desde acá les mandás un mail a todos juntos.') + '</div>' +
+        '<button type="button" class="go" data-clx="mail" style="margin-top:12px"' + (acep ? '' : ' disabled') + '>Escribir una promo</button>' +
+        (pb.cup ? '<button type="button" class="go alt" data-clx="cupon" style="margin-top:8px">🎟️ Canjear un cupón</button>' : '') + '</div>';
+      return;
+    }
+    if (sec === 'lista') { box.innerHTML = volver('👥 Mis clientes') + listaHtml(F, cnt, fis, c); wireQ(); return; }
+    // ---- Pantalla principal ----
+    const mesN = F.filter((f) => +((f.x.mv || {})[mesHoy()]) > 0).length;
+    let h = '<div class="clres"><div><small>Clientes</small><b>' + F.length + '</b></div><div><small>Compraron este mes</small><b>' + mesN + '</b></div><div><small>Dejaron de venir</small><b' + (cnt.perd ? ' style="color:#B42318"' : '') + '>' + cnt.perd + '</b></div></div>';
+    const B = [boton('lista', '👥', '#1D3FAF', 'Mis clientes', F.length === 1 ? '1 cliente' : F.length + ' clientes')];
+    B.push(boton('mejores', '🏆', '#D97706', 'Mejores del mes', MESES[+mesHoy().slice(5, 7) - 1]));
+    if (haySo) B.push(boton('sorteo', '🍀', '#16A34A', 'Sorteo', X.sorteo.estado ? X.sorteo.estado() : '', X.sorteo.pend && X.sorteo.pend() ? '!' : ''));
+    B.push(boton('club', '🎁', '#DB2777', 'Club de sellos', c.on ? 'Activado' : 'Apagado', c.on && cnt.prem ? cnt.prem : ''));
+    if (esAlm) B.push(boton('qr', '🧾', '#0F172A', 'QR al cobrar', pb.cq ? 'Activado' : 'Apagado'));
+    B.push(boton('mail', '📧', '#7C3AED', 'Promos por email', acep ? acep + ' aceptan' : 'Sin registrados'));
+    if (!esAlm) B.push(boton('reg', '📝', '#0891B2', 'Registro en el menú', reg === 'obl' ? 'Obligatorio' : reg === 'opc' ? 'Opcional' : 'No se pide'));
+    if (pb.cup) B.push('<button type="button" class="clbt" data-clx="cupon"><span class="ic" style="background:#EA580C">🎟️</span><span class="tx"><b>Canjear cupón</b></span></button>');
+    if (rep) B.push(boton('iguales', '🤝', '#F59E0B', '¿Misma persona?', 'Revisar fiado', rep));
+    box.innerHTML = h + '<div class="clgr">' + B.join('') + '</div>';
+  }
+  function wireQ() { const qi = X.$('cliq'); if (qi) qi.oninput = () => { q = qi.value; const p = qi.selectionStart; draw(); const n = X.$('cliq'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* */ } } }; }
+  function listaHtml(F, cnt, fis, c) {
+    let h = '<div class="chips" style="margin:4px 0 10px">' + [['todos', 'Todos'], ['frec', 'Frecuentes'], ['perd', 'Dejaron de venir'], ['nue', 'Nuevos']].concat(fis.length ? [['fia', 'Con fiado']] : []).concat(c.on ? [['prem', '🎁 Con premio']] : []).map((t) => '<button type="button" class="ch' + (filtro === t[0] ? ' on' : '') + '" data-clf="' + t[0] + '">' + t[1] + ' (' + cnt[t[0]] + ')</button>').join('') + '</div>' +
       '<input id="cliq" type="search" placeholder="Buscar por nombre o teléfono" autocomplete="off" value="' + esc(q) + '" style="margin-bottom:10px">';
     let l = F.filter((f) => filtro === 'todos' || (filtro === 'fia' && f.fi) || (filtro === 'frec' && f.v >= 3) || (filtro === 'perd' && f.perdido) || (filtro === 'nue' && f.nuevo) || (filtro === 'prem' && c.on && (f.x.s || 0) >= c.n));
     const t = q.trim().toLowerCase(); if (t) l = l.filter((f) => (f.x.n || '').toLowerCase().indexOf(t) >= 0 || (f.x.tel || '').replace(/\D/g, '').indexOf(t.replace(/\D/g, '') || '§') >= 0);
@@ -151,8 +183,7 @@ export function createClientes(X) {
         (f.soloFi ? '' : '<button type="button" class="x" data-cldel="' + esc(x.k) + '" style="display:block;margin:10px 0 0 auto;font-size:12.5px;text-decoration:underline;color:var(--mut)">Borrar los datos de este cliente</button>') + '</div>';
     }).join('');
     if (l.length > 200) h += '<div class="k" style="text-align:center">Mostrando 200 de ' + l.length + '. Buscá para encontrar el resto.</div>';
-    box.innerHTML = h;
-    const qi = X.$('cliq'); if (qi) qi.oninput = () => { q = qi.value; const p = qi.selectionStart; draw(); const n = X.$('cliq'); if (n) { n.focus(); try { n.setSelectionRange(p, p); } catch (e) { /* */ } } };
+    return h;
   }
   // Mejores clientes del mes (por plata o por veces que vino). Cuenta las compras a su nombre: QR, elegido al cobrar o pedidos.
   const mesHoy = () => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 7);
@@ -249,7 +280,8 @@ export function createClientes(X) {
     o.querySelector('#pm_pr').onclick = (e) => mandar(true, e.currentTarget);
   }
   function clic(e) {
-    const b = e.target.closest && e.target.closest('[data-so],[data-clx],[data-clf],[data-clc],[data-clreg],[data-cldel],[data-clrk],[data-clsi],[data-clno]'); if (!b || !X.$('s-cli').contains(b)) return;
+    const b = e.target.closest && e.target.closest('[data-clsec],[data-so],[data-clx],[data-clf],[data-clc],[data-clreg],[data-cldel],[data-clrk],[data-clsi],[data-clno]'); if (!b || !X.$('s-cli').contains(b)) return;
+    if (b.dataset.clsec !== undefined) { sec = b.dataset.clsec; if (b.dataset.clf) filtro = b.dataset.clf; else if (sec === 'lista') filtro = 'todos'; draw(); window.scrollTo(0, 0); return; }
     if (b.dataset.so) { if (X.sorteo) X.sorteo.clic(b); return; }
     if (b.dataset.clrk) { rk = b.dataset.clrk; draw(); return; }
     if (b.dataset.clsi || b.dataset.clno) {
@@ -295,7 +327,7 @@ export function createClientes(X) {
     }
   }
   let wired = false;
-  return { draw() { if (!wired) { wired = true; const s = X.$('s-cli'); if (s) s.addEventListener('click', clic); } draw(); }, stop };
+  return { home() { sec = ''; }, draw() { if (!wired) { wired = true; const s = X.$('s-cli'); if (s) s.addEventListener('click', clic); } draw(); }, stop };
 }
 
 let cssOk = false;
@@ -309,6 +341,13 @@ function css() {
   st.textContent += '.clrk{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.clrk:first-of-type{margin-top:8px}.clrk .p{width:30px;height:30px;border-radius:50%;background:var(--bg);font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}.clrk .p.t{background:#FFD6AA;color:#102468}' +
     '.clrk .n{flex:1;min-width:0}.clrk .n b{display:block}.clrk .n small{display:block;font-size:12.5px;color:var(--mut)}.clrk .v{white-space:nowrap}.clrk .clrg{text-decoration:none;font-size:20px;line-height:1;padding:6px;border-radius:10px;background:var(--bg)}' +
     '.clpar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.clpar>div small{display:block;font-size:12px;color:var(--mut);font-weight:700}.clpar>span{font-size:20px;font-weight:900;color:var(--mut)}' +
-    '.clparb{grid-column:1 / -1;display:grid;grid-template-columns:2fr 1fr;gap:8px}';
+    '.clparb{grid-column:1 / -1;display:grid;grid-template-columns:2fr 1fr;gap:8px}' +
+    // Pantalla principal con botones (como Inicio)
+    '.clres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}.clres div{background:var(--card);border-radius:18px;padding:12px;box-shadow:0 1px 3px rgba(15,27,61,.06);min-width:0}.clres small{display:block;font-size:12px;font-weight:700;color:var(--mut);line-height:1.2}.clres b{display:block;font-size:22px;font-weight:900;margin-top:4px}' +
+    '.clgr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}@media(min-width:900px){.clgr{grid-template-columns:repeat(4,minmax(0,1fr))}}' +
+    '.clbt{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:10px;min-height:106px;border:0;border-radius:18px;padding:12px;background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(15,23,42,.08),inset 0 0 0 1px var(--line);font:inherit;text-align:left;cursor:pointer;min-width:0}' +
+    '.clbt .ic{width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;flex:none}.clbt .tx{display:block;min-width:0;width:100%}.clbt b{display:block;font-size:14.5px;font-weight:800;line-height:1.15}.clbt small{display:block;font-size:11.5px;font-weight:600;color:var(--mut);margin-top:3px;line-height:1.25;overflow-wrap:anywhere}' +
+    '.clbt em{position:absolute;top:10px;right:10px;background:#D92D20;color:#fff;border-radius:99px;min-width:22px;height:22px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;font-style:normal}' +
+    '.clhd{display:flex;align-items:center;gap:12px;margin:0 0 12px}.clhd b{font-size:19px;font-weight:900}.clvb{border:0;background:var(--card);color:var(--ink);border-radius:99px;padding:9px 14px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:inset 0 0 0 1px var(--line);flex:none}';
   document.head.appendChild(st);
 }
