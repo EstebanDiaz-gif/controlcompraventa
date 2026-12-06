@@ -1313,8 +1313,7 @@ draw();loadImgs(L);return true})}).catch(function(){return false})}
 function loadImgs(L){var ps=[];for(var i=0;i<(L.ni||0);i++)ps.push(getDoc(doc(db,'stores',sid,'public','lista_i'+i)).catch(function(){return null}));
 Promise.all(ps).then(function(r){var by={};r.forEach(function(d){if(d&&d.exists())(d.data().f||[]).forEach(function(x){by[x.i]=x.f})});G.forEach(function(g){if(by[g.k])g.img=by[g.k]});draw();if(OPEN)prod(OPEN)})}
 // "Envolver para regalo" (temas como Navidad): no aplica a gastronomía (sanguchería, pizzería, bar…).
-var GAS_TP=['sang','burger','pizza','roti','bar','cafe'];
-function regaloOk(){return !!(TEMA&&TEMAS[TEMA].regalo)&&!(INFO&&(GAS_TP.indexOf(INFO.tp)>=0||(INFO.ped&&INFO.ped.mesa)))}
+function regaloOk(){return !!(TEMA&&TEMAS[TEMA].regalo)&&!(INFO&&(GAS_TP[INFO.tp]||(INFO.ped&&INFO.ped.mesa)))}
 var CORDER_T=CATS_TIPO; // orden de las categorías según el rubro (sanguchería: Sánguches, Lomitos, Hamburguesas, Papas…)
 function cats(){var o={},CO=CORDER_T[INFO&&INFO.tp]||CORDER;G.forEach(function(g){if(g.cat)o[g.cat]=1});return Object.keys(o).sort(function(a,b){var x=CO.indexOf(a),y=CO.indexOf(b);return (x<0?99:x)-(y<0?99:y)||a.localeCompare(b)})}
 function drawCats(){if(ALM){almCats();return}var c=cats(),e=$('cats');e.hidden=c.length<2;if(c.length<2)return;
