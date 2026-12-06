@@ -139,6 +139,8 @@ td small{color:var(--mut)}
 .mvdb{display:flex;flex-direction:column;gap:6px;padding:8px 8px 10px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.mvdb.on{border-color:var(--sell);box-shadow:0 0 0 2px var(--sell)}.mvdb b{font-size:14px}.mvdb small{font-size:12px;color:var(--mut);line-height:1.25}
 .mvdm{height:74px;border-radius:9px;padding:7px;display:grid;gap:4px;overflow:hidden}.mvdm i{border-radius:5px}.mvdm u{border-radius:5px;text-decoration:none}
 .mvdm.cl{background:#F4F4F6;grid-template-rows:14px repeat(3,1fr)}.mvdm.cl i{background:#E5484D}.mvdm.cl u{background:#fff;border:1px solid #E5E7EB;background-image:linear-gradient(90deg,transparent 72%,#F0D9C4 72%)}
+.mvdm.cp{background:#F4F4F6;grid-template-columns:1fr 1fr;grid-template-rows:14px 1fr 1fr}.mvdm.cp i{grid-column:1/-1;background:#111}.mvdm.cp u{background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.mvdm.ed{background:#FAF9F6;grid-template-columns:1fr 1fr;grid-template-rows:26px 1fr;border:1px solid #D8D3C8;border-radius:2px}.mvdm.ed i{grid-column:1/-1;border-radius:0;background:linear-gradient(0deg,#1C1B19,#5b524a)}.mvdm.ed u{border-radius:0;background:#E7E1D6}.mvdm.ed u:nth-child(3){margin-top:8px}
 .mvdm.md{background:#0C0A09;grid-template-columns:1fr 1fr;grid-template-rows:22px 1fr 1fr}.mvdm.md i{grid-column:1/-1;background:linear-gradient(90deg,#292524,#7C4A12)}.mvdm.md u{background:linear-gradient(180deg,#57534E 0 55%,#1C1917 55%);border:1px solid #292524}
 .esm{height:54px;border-radius:9px;overflow:hidden;display:flex;flex-direction:column;border:1px solid rgba(0,0,0,.06)}
 .esm i{display:flex;align-items:center;gap:4px;height:22px;padding:0 6px}.esm i:before{content:'';width:22px;height:5px;border-radius:3px;background:rgba(255,255,255,.85)}.esm i:after{content:'';margin-left:auto;width:9px;height:9px;border-radius:50%;background:var(--a)}
@@ -399,8 +401,11 @@ return '<details class="card cfx" id="estc"'+(ESTOPEN?' open':'')+'><summary><di
 (fam!='servicios'?'<div class="k" style="margin-top:10px">Si cargaste un color de tu marca, ese color manda en los estilos comunes. Fiambrería, Dietética, Nocturno, Retro, Mayorista y Verdulería tienen sus colores propios.</div>':'')+
 mvdHtml(p)+'<button class="go alt" data-cat="open" style="margin-top:12px">Ver cómo queda mi catálogo</button></details>'}
 // Gastronomía: dos diseños de menú. Clásico (claro, platos en lista) o Moderno (oscuro, fotos grandes en tarjetas). Se guarda en public/info.mv.
-function mvdHtml(p){if(!esGas(catTp()))return '';var cur=p.mv=='m'?'m':'';
+function mvdHtml(p){var gas=esGas(catTp());if(!gas&&estFam()!='productos')return '';var cur=gas?(p.mv=='m'?'m':''):(p.mv=='e'?'e':'');
 var t=function(k,n,sub,mini){return '<button type="button" class="mvdb'+(cur==k?' on':'')+'" data-mvd="'+k+'">'+mini+'<b>'+n+'</b><small>'+sub+'</small></button>'};
+if(!gas)return '<div style="margin-top:16px;font-weight:800">Diseño del catálogo</div><div class="k" style="margin-top:2px">Los dos usan tus mismos productos, talles y pedidos.</div><div class="mvdg">'+
+t('','Clásico','Tarjetas con bordes redondeados y botón para agregar','<span class="mvdm cp"><i></i><u></u><u></u><u></u><u></u></span>')+
+t('e','Editorial','Estilo revista de moda: portada grande, fotos altas y letra elegante','<span class="mvdm ed"><i></i><u></u><u></u></span>')+'</div>';
 return '<div style="margin-top:16px;font-weight:800">Diseño del menú</div><div class="k" style="margin-top:2px">Los dos usan tus mismos platos, opciones y pedidos.</div><div class="mvdg">'+
 t('','Clásico','Claro, platos en lista con la foto al costado','<span class="mvdm cl"><i></i><u></u><u></u><u></u></span>')+
 t('m','Moderno','Oscuro, fotos grandes y plato destacado arriba','<span class="mvdm md"><i></i><u></u><u></u><u></u><u></u></span>')+'</div>'}
@@ -1495,7 +1500,8 @@ var h='<div class="card">'+mselect();
 if(!l.length)h+='<div class="empty">Todavía no cargaste nada este mes.</div>';
 l.forEach(function(x){var tp=x.tr=='import'?'stock inicial':x.imp?'deuda anterior':x.t=='c'?'compra':x.t=='te'?'llegó de '+(x.a||'sucursal'):x.t=='ts'?'enviado a '+(x.a||'sucursal'):x.k=='online'?'online':x.k=='mayor'?'mayor':'menor';h+='<div class="it"><div><b>'+esc(x.p)+'</b>'+(x.z?'<span class="sku">talle '+esc(x.z)+'</span>':'')+(x.s?'<span class="sku">'+esc(x.s)+'</span>':'')+'<small><em class="tag">'+tp+'</em>'+x.d.split('-').reverse().join('/')+(x.bn?'<span style="margin-left:8px">'+esc(x.bn)+'</span>':'')+'</small></div><div class="amt">'+(x.t=='te'||x.t=='ts'?'<b>'+(x.t=='te'?'+':'−')+x.q+' u.</b><small>no es compra ni venta</small>':'<b class="'+(x.t=='c'?'neg':'pos')+'">'+(x.t=='c'?'−':'+')+money(x.q*x.u)+'</b><small>'+x.q+' × '+money(x.u)+'</small>')+'</div><button class="x" data-em="'+esc(x.id)+'" aria-label="Corregir" style="font-size:14px;text-decoration:underline;margin-right:4px">Corregir</button><button class="x" data-del="'+esc(x.id)+'" aria-label="Borrar">×</button></div>'});
 $('s-hist').innerHTML=h+'</div>'}
-function sizeSort(a,b){var x=parseFloat(a.z),y=parseFloat(b.z);if(!isNaN(x)&&!isNaN(y)&&x!=y)return x-y;return String(a.z).localeCompare(String(b.z),undefined,{numeric:true})}
+var TLS=['XXXS','XXS','XS','S','M','L','XL','XXL','XXXL','XXXXL'];function tlIdx(z){z=String(z).trim().toUpperCase().replace(/^(\d)XL$/,function(_,n){return Array(+n+1).join('X')+'L'});return TLS.indexOf(z)}
+function sizeSort(a,b){var x=parseFloat(a.z),y=parseFloat(b.z);if(!isNaN(x)&&!isNaN(y)&&x!=y)return x-y;var i=tlIdx(a.z),j=tlIdx(b.z);if(i>=0&&j>=0)return i-j;return String(a.z).localeCompare(String(b.z),undefined,{numeric:true})}
 function stkRows(){
 var G={},out=[];
 if(ROLE=='admin'){var P={};
