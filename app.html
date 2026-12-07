@@ -2641,7 +2641,9 @@ if(b)b.click();else o.dispatchEvent(new MouseEvent('click',{bubbles:true}));
 setTimeout(function(){if(o.parentNode&&!o.querySelector('[data-scx]'))o.remove()},60)}
 function bkSub(){var sec=$('s-'+TAB);if(!sec||sec.hidden)return null;
 var b=sec.querySelector('[data-al="cancel"],[data-al="closecli"],[data-pm="cancel"],[data-pm="back"],[data-ag="back"],[data-edx="cancel"]');
-if(b)return b;var bs=sec.querySelectorAll('button');for(var i=0;i<bs.length;i++){if(/^←/.test(bs[i].textContent.trim()))return bs[i]}return null}
+if(b)return b;var bs=sec.querySelectorAll('button');for(var i=0;i<bs.length;i++){if(bs[i].offsetParent&&/^[←‹]/.test(bs[i].textContent.trim())&&bs[i].dataset.eqg===undefined)return bs[i]}
+// Dentro de una sección de Ajustes (Ventas y caja, Mi catálogo…): "atrás" vuelve a la lista de Ajustes, no a Inicio.
+b=sec.querySelector('[data-eqg=""]');return b&&b.offsetParent?b:null}
 var BKT=null;
 function bkToast(t){var e=$('bktoast');if(!e){e=document.createElement('div');e.id='bktoast';e.style.cssText='position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:95;background:#111;color:#fff;padding:10px 16px;border-radius:99px;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3);pointer-events:none;max-width:90vw;text-align:center';document.body.appendChild(e)}
 e.textContent=t;e.hidden=false;clearTimeout(BKT);BKT=setTimeout(function(){e.hidden=true},2200)}
