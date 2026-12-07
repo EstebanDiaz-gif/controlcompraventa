@@ -1546,7 +1546,7 @@ export function createAlmacen(X) {
           (adm() ? '<td class="r">' + (p.c ? money(p.c) : '—') + (p.ce ? '<span class="est">estimado</span>' : '') + '</td><td class="r">' + (mg != null ? mg + '%' : '—') + '</td>' : '') +
           '<td class="r">' + (p.ns ? '<span class="k">sin control</span>' : '<span class="sq' + (p.q < 0 || lw ? ' neg' : '') + '">' + fq(p.q, p.w) + '</span>') + '</td>' +
           (adm() ? '<td class="r">' + (p.ns || !p.c ? '—' : money(Math.max(p.q, 0) * p.c)) + '</td>' : '') +
-          '<td class="ac">' + (load() ? '<button type="button" data-al="editp" data-id="' + esc(p.id) + '">Editar</button><button type="button" data-al="ig" data-id="' + esc(p.id) + '" title="Publicar en Instagram">📸</button><button type="button" data-al="igwa" data-id="' + esc(p.id) + '" title="Publicar en el estado de WhatsApp">🟢</button>' +
+          '<td class="ac">' + (load() ? '<button type="button" data-al="editp" data-id="' + esc(p.id) + '">Editar</button><button type="button" data-al="ig" data-id="' + esc(p.id) + '" title="Publicar en redes sociales">📱</button><button type="button" data-al="igwa" data-id="' + esc(p.id) + '" title="Publicar en el estado de WhatsApp">🟢</button>' +
             (S.stNoCod ? '<button type="button" data-al="asigcod" data-id="' + esc(p.id) + '">Escanear código</button>' : '') : '') + '</td></tr>';
       });
       h += '</tbody></table></div>';
@@ -1559,7 +1559,7 @@ export function createAlmacen(X) {
       h += '<div class="it"><div>' + (p.img ? '<img src="' + p.img + '" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;float:left;margin:0 10px 4px 0">' : '') + '<b>' + esc(p.n) + '</b>' + (p.s ? '<span class="sku">' + esc(p.s) + '</span>' : '') +
         '<small>' + (p.cat ? '<em class="tag">' + esc(p.cat) + '</em>' : '') + priceTxt(p) + (adm() && p.c ? ' · costo ' + money(p.c) + (p.ce ? ' (estimado)' : '') + (mg != null ? ' · margen ' + mg + '%' : '') : '') + '</small>' + cambioHtml(p) +
         (load() ? '<button class="x" data-al="editp" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:4px">Editar</button>' : '') +
-        (load() ? '<button class="x" data-al="ig" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">📸 Instagram</button><button class="x" data-al="igwa" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">🟢 Estado</button>' : '') +
+        (load() ? '<button class="x" data-al="ig" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">📱 Redes</button><button class="x" data-al="igwa" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">🟢 Estado</button>' : '') +
         (load() && S.stNoCod ? '<button class="x" data-al="asigcod" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">Escanear código</button>' : '') + '</div>' +
         (p.ns ? '<div class="amt"><b>—</b><small>sin control</small></div></div>' : '<div class="amt"><b class="' + (p.q < 0 ? 'neg' : lw ? 'neg' : '') + '">' + fq(p.q, p.w) + '</b><small>' + (lw ? 'reponer' : 'en stock') + '</small></div></div>');
     });

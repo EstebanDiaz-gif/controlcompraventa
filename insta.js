@@ -15,7 +15,7 @@
 //   tema: { nombre, emoji, titulo, wa, regalo, deco, ban: { g, ink, cd, cdi }, cuenta: 'Faltan 5 días' }
 // El color de acento sale de la foto (su color más vivo), así cada producto queda combinado con su imagen.
 
-const FMT = { post: { w: 1080, h: 1350, t: 'Publicación' }, story: { w: 1080, h: 1920, t: 'Historia' } };
+const FMT = { post: { w: 1080, h: 1350, t: 'Feed (publicación)' }, story: { w: 1080, h: 1920, t: 'Historia' } };
 const EST = { moderno: 'Moderno', minimal: 'Minimal', impacto: 'Impacto' };
 const FD = '"Bricolage Grotesque", "Archivo", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 const FS = '"Fraunces", Georgia, "Times New Roman", serif';
@@ -795,11 +795,11 @@ export function dibujar(cv, o, img, fmt, est, vr, sc) {
   ({ moderno, minimal, impacto, temporada }[est] || moderno)(ctx, W, H, o, img, ac, fmt);
 }
 
-const DEST = { ig: '📸 Instagram', wa: '🟢 Estado de WhatsApp' };
+const DEST = { ig: '📱 Redes sociales', wa: '🟢 Estado de WhatsApp' };
 const PRE = { si: 'Con precio', no: 'Sin precio (que consulten)' };
-const TIT = { ig: '📸 Publicar en Instagram', wa: '🟢 Subir a tu estado de WhatsApp' };
+const TIT = { ig: '📱 Publicar en redes sociales', wa: '🟢 Subir a tu estado de WhatsApp' };
 const AYU = {
-  ig: 'Al tocar <b>Compartir</b> el texto se copia solo. En Instagram elegí Publicación o Historia, y en el texto mantené apretado y tocá <b>Pegar</b>.',
+  ig: 'Sirve para <b>Instagram, Facebook, TikTok</b> o la red que uses. Elegí <b>Feed</b> (publicación) o <b>Historia</b> y tocá <b>Compartir</b>: el texto se copia solo. En la red, elegí dónde publicarla y en el texto mantené apretado y tocá <b>Pegar</b>.',
   wa: 'Tocá <b>Compartir</b>, elegí <b>WhatsApp</b> y arriba de todo <b>Mi estado</b>. El texto va como descripción (si no aparece, mantené apretado y tocá <b>Pegar</b>). Los que respondan el estado te escriben directo.'
 };
 
@@ -859,7 +859,7 @@ export function abrirInsta(o) {
   const textoNuevo = () => { const nu = textoInsta(ver(), est, vsel[est]); if (tx.value === auto) tx.value = nu; auto = nu; };
   const destino = () => {
     $('igtit').textContent = TIT[dest]; $('igayu').innerHTML = AYU[dest];
-    $('igsh').textContent = dest === 'wa' ? 'Compartir en mi estado' : 'Compartir en Instagram';
+    $('igsh').textContent = dest === 'wa' ? 'Compartir en mi estado' : 'Compartir en redes';
     $('igtl').textContent = dest === 'wa' ? 'Texto del estado' : 'Texto de la publicación';
     $('igfmt').hidden = dest === 'wa'; tx.rows = dest === 'wa' ? 4 : 7;
   };
@@ -877,7 +877,7 @@ export function abrirInsta(o) {
     // el texto se adapta al estilo, salvo que la persona ya lo haya cambiado
     const s = e.target.closest('[data-ige]'); if (s) { est = s.dataset.ige; marcar('ige', est); render(); textoNuevo(); }
   });
-  const dondeSubir = () => (dest === 'wa' ? 'Subila a tu estado desde WhatsApp.' : 'Subila desde Instagram.');
+  const dondeSubir = () => (dest === 'wa' ? 'Subila a tu estado desde WhatsApp.' : 'Subila desde Instagram, Facebook o la red que uses.');
   if (o.historia) $('ighs').onclick = () => { d.remove(); o.historia(); };
   $('igcp').onclick = () => { copiar().then((ok) => msg(ok ? 'Texto copiado ✓' : 'No pude copiar: seleccioná el texto y copialo a mano.')); };
   $('igdl').onclick = () => { const ok = descargar(); copiar().then((c) => msg(ok ? 'Imagen descargada' + (c ? ' y texto copiado' : '') + '. ' + dondeSubir() : 'No pude descargar la imagen.')); };
