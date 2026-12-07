@@ -475,6 +475,8 @@ var PRM=[],PREVTAB='';
 var PRO=createPromos({db:db,$:$,esc:esc,money:money,rnd:rnd,fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},
 sid:function(){return SID},biz:function(){return biz()},prm:function(){return PRM},tab:function(){return TAB},show:function(t){show(t)},volver:function(){return PREVTAB||'team'},
 readPhoto:function(f,cb){readPhoto(f,cb)},
+ofertas:function(){if(biz()=='almacen'||biz()=='servicios')return null;return stkRows().map(function(g){return {id:g.b,n:g.n,pn:g.pn||g.pm||0,pa:+fieldOf(g.b,'pa')||0}}).filter(function(p){return p.pa>p.pn&&p.pn>0})},
+pubOferta:function(b){instaRopa(b,'wa')},editOferta:function(b){show('stk');window.scrollTo(0,0);startEdit(b);setTimeout(function(){var e=$('eofs');if(e)e.scrollIntoView({block:'center'})},60)},
 igBase:function(){return {tienda:SNAME,logo:(PUB&&PUB.logo)||'',money:money,marca:(PUB&&PUB.color)||'',link:catLink()}},
 fotoDe:function(id){if(biz()=='almacen'){var p=ST.filter(function(x){return x.id==id})[0];return (p&&p.img)||''}return photoOf(id)},
 productos:function(){var b=biz();if(b=='servicios')return [];if(b=='almacen')return ST.map(function(p){return {id:p.id,n:p.n,pn:p.pn,s:p.s}});
@@ -1580,7 +1582,7 @@ return lotes(ops).then(function(){return '¡Listo! Se importaron '+n+' cliente'+
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-impr],[data-impf]');if(!b)return;impModal(b.dataset.impf?'fia':'ropa')});
 function drawStk(){
 if(EDK)return;
-if(!$('sq')){$('s-stk').innerHTML=(ROLE=='admin'&&canWrite()?'<button class="go alt" data-impr="1" style="margin:0 0 12px">📥 Importar productos desde Excel</button>':'')+'<input id="sq" type="search" placeholder="Buscar producto, código o talle" autocomplete="off" value="'+esc(STQ)+'" style="margin-bottom:14px"><div id="stkbody"></div>';$('sq').oninput=function(){STQ=this.value;stkBody()}}
+if(!$('sq')){$('s-stk').innerHTML=(ROLE=='admin'&&canWrite()?'<div class="row" style="gap:8px;margin:0 0 12px"><button class="go" data-t="promo" style="margin:0">🔥 Ofertas y promos</button><button class="go alt" data-impr="1" style="margin:0">📥 Importar desde Excel</button></div>':'')+'<input id="sq" type="search" placeholder="Buscar producto, código o talle" autocomplete="off" value="'+esc(STQ)+'" style="margin-bottom:14px"><div id="stkbody"></div>';$('sq').oninput=function(){STQ=this.value;stkBody()}}
 stkBody()}
 
 /* ---------- Editar producto (administrador): precios y talles ---------- */

@@ -97,6 +97,18 @@ test('promos: descuento por cantidad (por categoría y el mejor)', () => {
   assert.equal(tituloCant(L[1], 'prendas'), 'Llevando 3 o más, 20% OFF en Zapatillas');
   assert.equal(tituloCant(L[0], 'prendas'), 'Llevando 2 o más prendas, 10% OFF');
 });
+test('promos: N x $X (2 x $90.000)', () => {
+  const L = [{ t: 'cant', min: 2, px: 90000, cat: 'Zapatillas' }];
+  let r = descuento(L, 0, [{ cat: 'Zapatillas', unidades: 2, total: 110000 }]);
+  assert.equal(r.mejor.monto, 20000);
+  r = descuento(L, 0, [{ cat: 'Zapatillas', unidades: 1, total: 60000 }, { cat: 'Zapatillas', unidades: 2, total: 100000 }]);
+  assert.equal(r.mejor.monto, 20000);
+  r = descuento(L, 0, [{ cat: 'Zapatillas', unidades: 4, total: 220000 }]);
+  assert.equal(r.mejor.monto, 40000);
+  r = descuento(L, 0, [{ cat: 'Zapatillas', unidades: 2, total: 80000 }]);
+  assert.equal(r.mejor, null);
+  assert.equal(tituloCant(L[0], 'prendas'), '2 x $90.000 en Zapatillas');
+});
 test('promos: reparto del precio del combo', () => {
   const a = repartir(10000, [9000, 2750]);
   assert.equal(a[0] + a[1], 10000); assert.equal(a[0], 7660);

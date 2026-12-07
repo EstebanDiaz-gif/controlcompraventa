@@ -1059,7 +1059,7 @@ import {telKey,clubHash,clubCfg} from './clientes.js';
 import {PAGOS_URL} from './pagos-config.js';
 import {sorteoCatalogo} from './sorteo-cat.js';
 import {fotoId} from './fotos.js';
-import {combos,cantidades,descuento,tituloCant,ahorro} from './promos.js';
+import {combos,cantidades,descuento,tituloCant,ahorro,etqCant} from './promos.js';
 import {grupos as hGrupos,frameHtml,estilo as hEstilo,rubroDe,estilosCss} from './historias.js';
 import {TEMAS,temaEfectivo,cuentaRegresiva,proxima,adornos,fechaTitulo} from './temas.js';
 import {introTema} from './intro.js';
@@ -1387,7 +1387,7 @@ function almBanner(){var trk=$('abtrk');if(!trk)return;var sl=[];
 if(alx('b')){var of=ofertas(),cs=combosVis(),qs=cantidades(PROMOS,Date.now());
 if(of.length)sl.push({c:'s-of',a:'data-abof="1"',h:'<span class="bp">🔥 Ofertas</span><h2>Hasta '+pct(of[0])+'% OFF</h2><p>'+of.length+(of.length==1?' producto':' productos')+' con descuento</p><span class="bgo">Ver ofertas</span>',im:of.filter(function(g){return g.img}).slice(0,3).map(function(g){return g.img}),big:'%'});
 cs.slice(0,4).forEach(function(p){sl.push({c:'s-pr',a:'data-pr="'+esc(p.id)+'"',h:'<span class="bp">Promo</span><h2>'+esc(p.titulo)+'</h2><p class="bpr"><b>'+money(p.precio)+'</b>'+(p.antes>p.precio?' <s>'+money(p.antes)+'</s>':'')+'</p><span class="bgo">La quiero</span>',im:pImgs(p),big:'🎁'})});
-qs.slice(0,3).forEach(function(p){sl.push({c:'s-qt',a:p.cat?'data-abc="'+esc(p.cat)+'"':'data-abt="1"',h:'<span class="bp">Promo por cantidad</span><h2>'+p.pct+'% OFF</h2><p>Llevando '+p.min+' o más'+(p.cat?' de '+esc(p.cat):' productos')+'</p><span class="bgo">Ver productos</span>',big:'🛒'})});
+qs.slice(0,3).forEach(function(p){sl.push({c:'s-qt',a:p.cat?'data-abc="'+esc(p.cat)+'"':'data-abt="1"',h:'<span class="bp">Promo por cantidad</span><h2>'+etqCant(p)+'</h2><p>Llevando '+p.min+' o más'+(p.cat?' de '+esc(p.cat):' productos')+'</p><span class="bgo">Ver productos</span>',big:'🛒'})});
 if(envOn()){var pr=+INFO.env.precio||0;sl.push({c:'s-en',a:'data-abt="1"',h:'<span class="bp">Delivery</span><h2>Te lo llevamos a tu casa</h2><p>'+(pr?'Envío '+money(pr):'Hacé tu pedido y coordinamos el envío')+'</p><span class="bgo">Hacer pedido</span>',big:'🛵'})}}
 var k=JSON.stringify(sl);if(trk.dataset.k===k)return;trk.dataset.k=k;
 Array.prototype.slice.call(trk.querySelectorAll('.sl.abx')).forEach(function(e){e.remove()});
@@ -1479,7 +1479,7 @@ if(f.k=='s'){var x=f.s,fi=SVI[x.id];return '<div class="stimg">'+(fi?'<img alt="
 (AGD&&AGD.on?'<button class="stbtn" data-stb="'+esc(x.id)+'">Reservar turno</button>':WAS.length?'<button class="stbtn" data-stw="'+esc(x.n)+'">Consultar por WhatsApp</button>':'')+'</div>'}
 if(f.k=='c'){var c=f.p,im=pImgs(c);return '<div class="stimg'+(im.length>1?' two':'')+'">'+(im.length?im.map(function(x){return '<img alt="" src="'+esc(x)+'">'}).join(''):'<span class="ph0">🎁</span>')+'<span class="stoff">PROMO</span></div>'+
 '<div class="stinf"><h3>'+esc(c.titulo)+'</h3>'+(c.desc?'<div class="sd">'+esc(c.desc)+'</div>':'')+'<div class="stpr">'+money(c.precio)+(c.antes>c.precio?'<s>'+money(c.antes)+'</s>':'')+'</div><button class="stbtn" data-stp="'+esc(c.id)+'">Ver la promo</button></div>'}
-if(f.k=='q'){var q=f.p;return '<div class="stbig"><div class="e">🛒</div><div class="pc2">'+q.pct+'% OFF</div><h3>Llevando '+q.min+' o más'+(q.cat?' de '+esc(q.cat):' productos')+'</h3><div class="sd">El descuento se aplica solo en tu pedido.</div></div><button class="stbtn" '+(q.cat?'data-stc="'+esc(q.cat)+'"':'data-sto="1"')+'>Ver productos</button>'}
+if(f.k=='q'){var q=f.p;return '<div class="stbig"><div class="e">🛒</div><div class="pc2">'+etqCant(q)+'</div><h3>Llevando '+q.min+' o más'+(q.cat?' de '+esc(q.cat):' productos')+'</h3><div class="sd">El descuento se aplica solo en tu pedido.</div></div><button class="stbtn" '+(q.cat?'data-stc="'+esc(q.cat)+'"':'data-sto="1"')+'>Ver productos</button>'}
 var pr=envOn()?(+INFO.env.precio||0):0;return '<div class="stbig"><div class="e">'+(envOn()?'🛵':SVC?'📅':'🏪')+'</div><h3>'+(envOn()?'Te lo llevamos a tu casa':'Te esperamos')+'</h3><ul>'+
 (envOn()?'<li>🛵 Envío a domicilio'+(pr?': '+money(pr):'')+'</li>':'')+(SVC?'':'<li>🏪 Retiro en el local</li>')+(INFO.hours?'<li>🕒 '+esc(INFO.hours)+'</li>':'')+(INFO.addr?'<li>'+mapA('📍 '+esc(INFO.addr)+' · <u>Ver en el mapa</u>','mapl')+'</li>':'')+'</ul></div><button class="stbtn" data-sto="1">'+(SVC&&AGD&&AGD.on?'Reservar turno':'Hacer mi pedido')+'</button>'}
 // Sin foto de portada: un collage con fotos de productos (primero los destacados).
@@ -1631,7 +1631,7 @@ function pImgs(p){if(PIMG[p.id])return [PIMG[p.id]];return (p.items||[]).map(fun
 var UNI=function(){return ALM?'productos':'prendas'};
 function drawPromos(){var e=$('promos'),cs=combosVis(),qs=cantidades(PROMOS,Date.now());
 if(!cs.length&&!qs.length){e.hidden=true;return}e.hidden=false;
-e.innerHTML='<h2>🔥 Promos</h2><div class="prow">'+qs.map(function(p){return '<div class="pq"><b>'+p.pct+'% OFF</b><span>Llevando '+p.min+' o más'+(p.cat?' en '+esc(p.cat):' '+UNI())+'. Se descuenta solo en tu pedido.</span></div>'}).join('')+cs.map(function(p){var im=pImgs(p),ah=ahorro(p);
+e.innerHTML='<h2>🔥 Promos</h2><div class="prow">'+qs.map(function(p){return '<div class="pq"><b>'+etqCant(p)+'</b><span>Llevando '+p.min+' o más'+(p.cat?' en '+esc(p.cat):' '+UNI())+'. Se descuenta solo en tu pedido.</span></div>'}).join('')+cs.map(function(p){var im=pImgs(p),ah=ahorro(p);
 return '<div class="pc" data-pr="'+esc(p.id)+'"><div class="pi'+(im.length>1?' two':'')+'">'+(im.length?im.map(function(f){return '<img alt="" src="'+esc(f)+'">'}).join(''):'🔥')+'<span class="pt">PROMO</span>'+(ah?'<span class="po">-'+ah+'%</span>':'')+'</div><div class="pb2"><div class="pn">'+esc(p.titulo)+'</div>'+(p.desc?'<div class="pd">'+esc(p.desc)+'</div>':'')+'<div class="pp"><b>'+money(p.precio)+'</b>'+(p.antes>p.precio?'<s>'+money(p.antes)+'</s>':'')+'</div></div></div>'}).join('')+'</div>'}
 function promoSheet(id){$('sh').className='sheet';var p=pOf(id);if(!p)return;OPEN='';var q=PSEL[id]||(PSEL[id]=1),im=pImgs(p),ah=ahorro(p);
 $('shc').innerHTML='<button class="cl" data-cl="1" aria-label="Cerrar">×</button>'+(im.length?'<div class="big" style="cursor:default">'+'<img alt="" src="'+esc(im[0])+'">'+'</div>':'<div style="height:28px"></div>')+
@@ -2024,7 +2024,7 @@ var total=r.total,h='<button class="cl" data-cl="1" aria-label="Cerrar">×</butt
 r.ls.forEach(function(x,i){h+='<div class="ln">'+(x.g.img?'<img alt="" src="'+esc(x.g.img)+'">':'<div class="t"></div>')+'<div class="d"><b>'+esc(x.g.n)+'</b>'+((x.promo||x.opl)&&x.g.inc?'<small>'+esc(x.g.inc)+'</small>':'')+'<small>'+(x.l.z?'Talle '+esc(x.l.z)+' · ':'')+(x.l.w?fq(x.l.q):x.l.q)+' × '+money(x.u)+(x.l.w?'/kg':'')+(x.may?' (mayorista)':'')+'</small></div><div style="text-align:right"><b>'+money(x.u*x.l.q)+'</b><br><button class="x" data-del="'+i+'">Quitar</button></div></div>'});
 var hn=hint(r);
 if(r.dsc)h+='<div class="dsc"><span>🏷️ '+esc(r.dsc.t)+'</span><span>−'+money(r.dsc.m)+'</span></div>';
-if(!hn&&r.cerca)hn='Sumá '+r.cerca.faltan+' '+(r.cerca.faltan==1?(ALM?'producto':'prenda'):UNI())+(r.cerca.p.cat?' de '+r.cerca.p.cat:'')+' más y tenés '+r.cerca.p.pct+'% OFF.';
+if(!hn&&r.cerca)hn='Sumá '+r.cerca.faltan+' '+(r.cerca.faltan==1?(ALM?'producto':'prenda'):UNI())+(r.cerca.p.cat?' de '+r.cerca.p.cat:'')+' más y tenés '+etqCant(r.cerca.p)+'.';
 if(pedOn())h+=pedForm();else if(envOn())h+='<div class="lbl" style="margin-top:12px">¿Cómo lo recibís?</div><div class="entr"><label><input type="radio" name="entr" value="ret"'+(ENTREGA=='ret'?' checked':'')+'> Retiro en el local</label><label><input type="radio" name="entr" value="env"'+(ENTREGA=='env'?' checked':'')+'> 🛵 Envío a domicilio'+(+INFO.env.precio?' (+'+money(+INFO.env.precio)+')':'')+'</label></div>'+(ENTREGA=='env'?'<input id="edir" class="edir" placeholder="Tu dirección (calle, número, barrio)" maxlength="120" value="'+esc(EDIR)+'" autocomplete="street-address">':'');
 var MP=pagoSel(),aj=ajuste(MP,total);
 if(MP){h+='<div class="lbl" style="margin-top:12px">'+(pedOn()&&MESA?'¿Cómo vas a pagar?':'¿Cómo pagás?')+'</div>'+paysHtml(medios(),MP.id);

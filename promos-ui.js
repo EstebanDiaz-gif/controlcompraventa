@@ -1,7 +1,7 @@
 // Pantalla "Promociones" de la app (administrador). Sirve para todos los rubros.
 // Guarda en stores/{sid}/public/promos = {list:[...]} y la foto de cada promo en public/promoimg_{id}.
 import { doc, getDoc, setDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
-import { MAX_PROMOS, vigentes, tituloCant, precioNormal, ahorro } from './promos.js';
+import { MAX_PROMOS, vigentes, tituloCant, precioNormal, ahorro, etqCant } from './promos.js';
 import { abrirInsta } from './insta.js';
 
 // X: db, $, esc, money, fail, canWrite, blockedCard, sid(), biz(), prm(), productos() → [{id,n,pn,img}], cats() → [..], readPhoto, rnd, tab(), show(t)
@@ -29,18 +29,34 @@ export function createPromos(X) {
     const L = list(), now = Date.now(), vig = vigentes(L, now).map((p) => p.id);
     let h = '<button class="x" data-pm="back" style="font-size:14px;text-decoration:underline;margin-bottom:10px">← Volver</button>' +
       '<div class="card"><b style="font-size:19px">🔥 Promociones</b><div class="k" style="margin-top:4px">Aparecen arriba de todo en tu catálogo y tus clientes las agregan al pedido.' + (X.biz() === 'almacen' ? ' También las cobrás desde la Caja.' : '') + '</div>' +
-      '<div class="row" style="gap:8px;margin-top:6px"><button class="go" data-pm="new" data-t2="combo">+ Combo o precio especial</button><button class="go alt" data-pm="new" data-t2="cant">+ Descuento por cantidad</button></div>' +
-      '<div class="k" style="margin-top:10px">Ejemplos: <i>Fernet + Coca a $12.000</i> · <i>Corte + barba de regalo</i> · <i>Llevando 2 o más prendas, 15% OFF</i></div></div>';
+      '<div class="row" style="gap:8px;margin-top:6px"><button class="go" data-pm="new" data-t2="combo">+ Combo o precio especial</button><button class="go alt" data-pm="new" data-t2="cant">+ Por cantidad (2 x $90.000 o % OFF)</button></div>' +
+      '<div class="k" style="margin-top:10px">Ejemplos: <i>Fernet + Coca a $12.000</i> · <i>2 x $90.000 en zapatillas</i> · <i>Llevando 3 o más prendas, 15% OFF</i>. Todas pueden tener fecha de vencimiento y se publican en tu estado o en Instagram con <b>📲 Publicar</b>.</div></div>';
     h += '<div class="card"><b>Tus promociones</b>';
     if (!L.length) h += '<div class="empty">Todavía no creaste promociones.</div>';
     L.forEach((p) => {
       const on = vig.indexOf(p.id) >= 0, venc = p.hasta && now > p.hasta;
       const t = p.t === 'cant' ? tituloCant(p, unidad()) : p.titulo;
-      const det = p.t === 'cant' ? 'Descuento automático en el pedido' : money(p.precio) + (p.antes > p.precio ? ' <s style="opacity:.6">' + money(p.antes) + '</s> · ahorrás ' + ahorro(p) + '%' : '') + (p.items && p.items.length ? ' · ' + p.items.map((i) => (i.q > 1 ? i.q + '× ' : '') + esc(i.n)).join(' + ') : '');
+      const det = p.t === 'cant' ? (p.px > 0 ? 'Cada ' + p.min + ' pagan ' + money(p.px) + ', se aplica solo en el pedido' : 'Descuento automático en el pedido') : money(p.precio) + (p.antes > p.precio ? ' <s style="opacity:.6">' + money(p.antes) + '</s> · ahorrás ' + ahorro(p) + '%' : '') + (p.items && p.items.length ? ' · ' + p.items.map((i) => (i.q > 1 ? i.q + '× ' : '') + esc(i.n)).join(' + ') : '');
       h += '<div class="it"><div><b>' + (p.t === 'cant' ? '🏷️ ' : '🔥 ') + esc(t) + '</b><small>' + det + '</small><small>' + (venc ? '<span class="neg">Vencida el ' + fdate(p.hasta) + '</span>' : p.on === false ? 'Pausada' : (p.hasta ? 'Activa hasta el ' + fdate(p.hasta) : 'Activa')) + '</small></div>' +
         '<div style="white-space:nowrap">' + (X.igBase && !venc ? '<button class="x" data-pm="ig" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">📲 Publicar</button> ' : '') + '<button class="x" data-pm="edit" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">Editar</button> <button class="x" data-pm="tog" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">' + (p.on === false ? 'Activar' : 'Pausar') + '</button> <button class="x" data-pm="del" data-id="' + esc(p.id) + '" aria-label="Borrar">×</button></div></div>';
     });
-    box.innerHTML = h + '</div>';
+    box.innerHTML = h + '</div>' + ofertasCard();
+    const oq = $('pe_ofq'); if (oq) oq.oninput = () => { OQ = oq.value; ofRes(); };
+  }
+  // Productos con precio tachado (la oferta se pone en la ficha del producto). Desde acá se ven todos juntos y se publican.
+  let OQ = '';
+  function ofertasCard() {
+    const L = X.ofertas && X.ofertas(); if (!L) return '';
+    return '<div class="card"><b>🏷️ Productos en oferta</b><div class="k" style="margin-top:4px">Los que tienen el precio de antes tachado en el catálogo. Para ponerle oferta a otro, buscalo acá abajo y usá <b>Poner en oferta</b>.</div>' +
+      (L.length ? L.map((p) => '<div class="it"><div><b>' + esc(p.n) + '</b><small>' + money(p.pn) + ' <s style="opacity:.6">' + money(p.pa) + '</s> · -' + Math.round((1 - p.pn / p.pa) * 100) + '%</small></div>' +
+        '<div style="white-space:nowrap"><button class="x" data-pm="ofig" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">📲 Publicar</button> <button class="x" data-pm="ofed" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">Editar</button></div></div>').join('')
+        : '<div class="empty">Todavía no tenés productos en oferta.</div>') +
+      '<input id="pe_ofq" type="search" placeholder="Buscar un producto para ponerlo en oferta" autocomplete="off" value="' + esc(OQ) + '" style="margin-top:10px"><div id="pe_ofr"></div></div>';
+  }
+  function ofRes() {
+    const e = $('pe_ofr'); if (!e) return; const t = OQ.trim().toLowerCase(); if (!t) { e.innerHTML = ''; return; }
+    const r = X.productos().filter((p) => (p.n + ' ' + (p.s || '')).toLowerCase().indexOf(t) >= 0).slice(0, 8);
+    e.innerHTML = r.map((p) => '<button class="pl" data-pm="ofed" data-id="' + esc(p.id) + '"><span><b>' + esc(p.n) + '</b><small>' + (p.pn ? money(p.pn) : 'sin precio') + '</small></span><b>Poner en oferta</b></button>').join('') || '<div class="k" style="margin-top:6px">No encontré ese producto.</div>';
   }
 
   // Publicar la promo en el estado de WhatsApp o en Instagram, con las fotos de sus productos (o la foto propia de la promo).
@@ -56,18 +72,22 @@ export function createPromos(X) {
   }
 
   function nuevo(t) {
-    E = t === 'cant' ? { id: 'p' + X.rnd(9), t: 'cant', min: 2, pct: 10, cat: '', on: true, _new: 1 }
+    E = t === 'cant' ? { id: 'p' + X.rnd(9), t: 'cant', min: 2, pct: 10, px: 0, mod: X.biz() === 'almacen' ? 'pct' : 'px', cat: '', on: true, _new: 1 }
       : { id: 'p' + X.rnd(9), t: 'combo', titulo: '', desc: '', precio: '', antes: '', items: [], on: true, _new: 1 };
     Q = ''; draw(); window.scrollTo(0, 0);
   }
-  function editar(id) { const p = list().find((x) => x.id === id); if (!p) return; E = JSON.parse(JSON.stringify(p)); E.items = E.items || []; Q = ''; draw(); window.scrollTo(0, 0); }
+  function editar(id) { const p = list().find((x) => x.id === id); if (!p) return; E = JSON.parse(JSON.stringify(p)); E.items = E.items || []; if (E.t === 'cant') E.mod = E.px > 0 ? 'px' : 'pct'; Q = ''; draw(); window.scrollTo(0, 0); }
 
   function drawEdit() {
     const box = $('s-promo'), cats = X.cats(), sinProd = X.biz() === 'servicios';
     let h = '<button class="x" data-pm="cancel" style="font-size:14px;text-decoration:underline;margin-bottom:10px">← Volver a promociones</button><div class="card">';
     if (E.t === 'cant') {
-      h += '<b style="font-size:19px">Descuento por cantidad</b><div class="k" style="margin-top:4px">Se aplica solo en el pedido cuando el cliente lleva la cantidad mínima.</div>' +
-        '<div class="row"><div><label>Llevando (mínimo)</label><input id="pe_min" type="number" inputmode="numeric" min="2" value="' + esc(E.min) + '"></div><div><label>Descuento %</label><input id="pe_pct" type="number" inputmode="numeric" min="1" max="90" value="' + esc(E.pct) + '"></div></div>' +
+      const px = E.mod === 'px', ch = (k, t) => '<button type="button" data-pm="mod" data-id="' + k + '" style="flex:1;border:0;border-radius:10px;padding:10px 6px;font:inherit;font-weight:700;cursor:pointer;' + (E.mod === k ? 'background:var(--btn);color:var(--btnink,#fff)' : 'background:transparent;color:var(--ink)') + '">' + t + '</button>';
+      h += '<b style="font-size:19px">Promo por cantidad</b><div class="k" style="margin-top:4px">Se aplica sola en el pedido cuando el cliente lleva la cantidad.</div>' +
+        '<div style="display:flex;gap:6px;background:var(--card,#f4f3f0);padding:5px;border-radius:14px;margin-top:10px">' + ch('px', 'Precio fijo (2 x $90.000)') + ch('pct', '% de descuento') + '</div>' +
+        (px ? '<div class="row"><div><label>Cantidad</label><input id="pe_min" type="number" inputmode="numeric" min="2" value="' + esc(E.min) + '"></div><div><label>Pagan en total</label><input id="pe_px" type="number" inputmode="numeric" min="1" placeholder="Ej: 90000" value="' + esc(E.px || '') + '"></div></div>' +
+          '<div class="k" style="margin-top:6px">Cada ' + esc(E.min || 2) + ' unidades se cobran a ese precio. Si llevan más, se arman grupos de a ' + esc(E.min || 2) + '.</div>'
+          : '<div class="row"><div><label>Llevando (mínimo)</label><input id="pe_min" type="number" inputmode="numeric" min="2" value="' + esc(E.min) + '"></div><div><label>Descuento %</label><input id="pe_pct" type="number" inputmode="numeric" min="1" max="90" value="' + esc(E.pct) + '"></div></div>') +
         '<label>¿En qué productos?</label><select id="pe_cat"><option value="">En todos</option>' + cats.map((c) => '<option' + (E.cat === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select>' +
         (cats.length ? '' : '<div class="k" style="margin-top:6px">Para aplicarlo a una sola categoría, primero poné categorías a tus productos (Stock → Editar).</div>') +
         '<div class="bn" id="pe_prev" style="margin:14px 0 0"></div>';
@@ -89,7 +109,7 @@ export function createPromos(X) {
       '<button class="go" data-pm="save">Guardar promo</button>' + (E._new ? '' : '<button class="x" data-pm="del" data-id="' + esc(E.id) + '" style="display:block;margin:16px auto 0;font-size:14px;text-decoration:underline;color:var(--buy)">Borrar esta promo</button>') + '</div>';
     box.innerHTML = h;
     sync();
-    if (E.t === 'cant') { ['pe_min', 'pe_pct', 'pe_cat'].forEach((i) => { $(i).oninput = prev; $(i).onchange = prev; }); prev(); return; }
+    if (E.t === 'cant') { ['pe_min', 'pe_pct', 'pe_px', 'pe_cat'].forEach((i) => { if ($(i)) { $(i).oninput = prev; $(i).onchange = prev; } }); prev(); return; }
     const q = $('pe_q');
     if (q) { q.oninput = () => { Q = q.value; res(); }; res(); }
     ['pe_pre', 'pe_ant'].forEach((i) => { $(i).oninput = ah; }); ah();
@@ -97,12 +117,13 @@ export function createPromos(X) {
   }
   // guarda en E lo que se escribió (para no perderlo al redibujar)
   function sync() {
+    if (!E) return;
     const v = (i) => ($(i) ? $(i).value : undefined);
-    if (E.t === 'cant') { if (v('pe_min') !== undefined) { E.min = Math.floor(+v('pe_min')) || 0; E.pct = Math.floor(+v('pe_pct')) || 0; E.cat = v('pe_cat'); } }
+    if (E.t === 'cant') { if (v('pe_min') !== undefined) { E.min = Math.floor(+v('pe_min')) || 0; if (v('pe_pct') !== undefined) E.pct = Math.floor(+v('pe_pct')) || 0; if (v('pe_px') !== undefined) E.px = Math.round(+v('pe_px')) || 0; E.cat = v('pe_cat'); } }
     else if (v('pe_tit') !== undefined) { E.titulo = v('pe_tit'); E.desc = v('pe_desc'); E.precio = v('pe_pre'); E.antes = v('pe_ant'); }
     if (v('pe_has') !== undefined) { const d = v('pe_has'); E.hasta = d ? new Date(d + 'T23:59:59').getTime() : 0; E.on = $('pe_on').checked; }
   }
-  function prev() { sync(); const e = $('pe_prev'); if (e) e.innerHTML = '<b>Así se ve en el catálogo:</b><br>🏷️ ' + esc(tituloCant(E, unidad())); }
+  function prev() { if (!E) return; sync(); const e = $('pe_prev'); if (e) e.innerHTML = '<b>Así se ve en el catálogo:</b><br>🏷️ ' + esc(tituloCant(E.mod === 'px' ? Object.assign({}, E, { pct: 0 }) : Object.assign({}, E, { px: 0 }), unidad())); }
   function ah() {
     const e = $('pe_ah'); if (!e) return;
     const pre = +$('pe_pre').value, ant = +$('pe_ant').value || precioNormal(E.items, (id) => (prodById(id) || {}).pn);
@@ -123,8 +144,13 @@ export function createPromos(X) {
     let p;
     if (E.t === 'cant') {
       if (!(E.min >= 2)) { alert('El mínimo tiene que ser 2 o más.'); return; }
-      if (!(E.pct >= 1 && E.pct <= 90)) { alert('El descuento tiene que estar entre 1% y 90%.'); return; }
-      p = { id: E.id, t: 'cant', min: E.min, pct: E.pct, cat: E.cat || '', on: E.on !== false };
+      if (E.mod === 'px') {
+        if (!(E.px > 0)) { alert('Poné cuánto pagan por las ' + E.min + ' (ej: 90000).'); return; }
+        p = { id: E.id, t: 'cant', min: E.min, px: E.px, cat: E.cat || '', on: E.on !== false };
+      } else {
+        if (!(E.pct >= 1 && E.pct <= 90)) { alert('El descuento tiene que estar entre 1% y 90%.'); return; }
+        p = { id: E.id, t: 'cant', min: E.min, pct: E.pct, cat: E.cat || '', on: E.on !== false };
+      }
     } else {
       const tit = String(E.titulo || '').trim(), pre = Math.round(+E.precio);
       if (!tit) { alert('Escribí el título de la promo.'); return; }
@@ -148,6 +174,9 @@ export function createPromos(X) {
     else if (a === 'new') nuevo(el.dataset.t2);
     else if (a === 'edit') editar(id);
     else if (a === 'ig') publicar(id);
+    else if (a === 'mod') { sync(); E.mod = id; drawEdit(); }
+    else if (a === 'ofig') { if (X.pubOferta) X.pubOferta(id); }
+    else if (a === 'ofed') { if (X.editOferta) X.editOferta(id); }
     else if (a === 'cancel') { E = null; draw(); }
     else if (a === 'save') save();
     else if (a === 'tog') { const L = list(), p = L.find((x) => x.id === id); if (p) { p.on = p.on === false; guardar(L); } }

@@ -90,7 +90,8 @@ export function textoInsta(o, est, vr) {
 function textoPromo(o) {
   const P = o.promo, l = [], it = (P.items || []).map((i) => (i.q > 1 ? i.q + '× ' : '') + i.n).join(' + ');
   const f = (ms) => { const d = new Date(ms); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
-  if (P.t === 'cant') l.push('🔥 ¡PROMO! ' + P.pct + '% OFF', '🏷️ Llevando ' + P.min + ' o más' + (P.cat ? ' en ' + P.cat : ''));
+  if (P.t === 'cant' && P.px > 0) l.push('🔥 ¡PROMO! ' + P.min + ' x ' + o.money(P.px), '🏷️ Llevando ' + P.min + (P.cat ? ' de ' + P.cat : '') + ', pagás ' + o.money(P.px) + ' en total');
+  else if (P.t === 'cant') l.push('🔥 ¡PROMO! ' + P.pct + '% OFF', '🏷️ Llevando ' + P.min + ' o más' + (P.cat ? ' en ' + P.cat : ''));
   else l.push('🔥 ¡PROMO! ' + o.nombre);
   if (it) l.push('🛒 ' + it);
   if (P.desc) l.push(P.desc);
@@ -319,7 +320,7 @@ export const VAR = {
   ropa: [['ro-lookbook', 'Lookbook', 'Catálogo exclusivo · pedilo por mensaje'], ['ro-street', 'Streetwear', 'Pedilo por WhatsApp →'], ['ro-sale', 'Sale', '¡Corré que vuelan! 🏃']],
   almacen: [['al-frescos', 'Frescos', 'Pedilo por WhatsApp 🛵'], ['al-combo', 'Combo', 'Pedilo por WhatsApp 💬'], ['al-promo', 'Promo relámpago', '¡Aprovechá, solo por hoy! ⚡']],
   promo: [['pr-combo', 'Combo', 'Pedila por WhatsApp 💬'], ['pr-flash', 'Relámpago', '¡Aprovechala! ⚡'], ['pr-ticket', 'Cupón', 'Pedila por mensaje 💬']],
-  promoC: [['pr-off', '% OFF', 'Pedí por WhatsApp 💬'], ['pr-ticket', 'Cupón', 'Pedila por mensaje 💬']],
+  promoC: [['pr-off', 'Grande', 'Pedí por WhatsApp 💬'], ['pr-ticket', 'Cupón', 'Pedila por mensaje 💬']],
   cocina: [['ck-antojo', 'Antojo', 'Pedilo desde el catálogo ↑'], ['ck-combo', 'Combo', 'Lo quiero'], ['ck-mantel', 'Mantel', 'Reservá el tuyo'], ['ck-pizarra', 'Pizarra', 'Pedí por WhatsApp'], ['ck-comanda', 'Comanda', 'Armá tu pedido en el catálogo'], ['ck-abierto', 'Abierto', 'Hacé tu pedido']]
 };
 const ctaDe = (v) => { for (const k in VAR) { const x = VAR[k].find((y) => y[0] === v); if (x) return x[2]; } return ''; };
@@ -661,7 +662,7 @@ function prFlash(ctx, W, H, o, img, st) {
 function prTicket(ctx, W, H, o, img, st) {
   const P = o.promo || {}, cant = P.t === 'cant', fotos = cant ? [] : fotosDe(o, img), c = parse(o.marca || ''), bg = o.marca && lum(c) < 0.35 ? hex(c) : '#1E3A8A';
   ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = -H; i < W; i += 70) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 30, 0); ctx.lineTo(i + 30 + H, H); ctx.lineTo(i + H, H); ctx.closePath(); ctx.fill(); }
-  const tx = 90, tw = W - 180, ink = '#16181d', it = cant ? '' : itemsTxt(P), pr = cant ? P.pct + '% OFF' : precioK(o), an = antesDe(o);
+  const tx = 90, tw = W - 180, ink = '#16181d', it = cant ? '' : itemsTxt(P), pr = cant ? (P.px > 0 ? P.min + ' x ' + o.money(P.px) : P.pct + '% OFF') : precioK(o), an = antesDe(o);
   ctx.font = '900 ' + (st ? 76 : 64) + 'px ' + FD; const nL = lineas(ctx, cant ? (P.cat ? 'En ' + P.cat : 'En toda la tienda') : o.nombre, tw - 100, 2).length, lh = st ? 82 : 70;
   const fh = fotos.length ? (st ? 560 : 400) : 0;
   const arriba = (st ? 70 : 60) + (fh ? fh + 50 : 0) + (st ? 80 : 66) + (nL - 1) * lh + (it ? (st ? 62 : 52) : 0) + (cant ? (st ? 62 : 52) : 0) + (st ? 50 : 40);
@@ -672,7 +673,7 @@ function prTicket(ctx, W, H, o, img, st) {
   ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.setLineDash([16, 14]); ctx.beginPath(); ctx.moveTo(tx + 50, cutY); ctx.lineTo(tx + tw - 50, cutY); ctx.stroke(); ctx.setLineDash([]);
   let y = ty + (st ? 70 : 60); ctx.fillStyle = bg; ctx.font = '800 ' + (st ? 30 : 26) + 'px ' + FD; ctx.textAlign = 'center'; espaciado(ctx, ('CUPÓN · ' + (o.tienda || '')).toUpperCase(), W / 2, y, 5, 'center');
   if (fh) { collage(ctx, fotos, tx + 40, y + 30, tw - 80, fh, 22, '#efeae0'); y += fh + 50; }
-  if (cant) { y += st ? 80 : 66; centrado(ctx, 'Llevando ' + P.min + ' o más', W, y, '900 ' + (st ? 76 : 64) + 'px ' + FD, ink, 1); y += st ? 62 : 52; centrado(ctx, P.cat ? 'en ' + P.cat : 'en toda la tienda', W, y, '600 ' + (st ? 40 : 34) + 'px ' + FD, '#555', 1); }
+  if (cant) { y += st ? 80 : 66; centrado(ctx, P.px > 0 ? 'Llevando ' + P.min : 'Llevando ' + P.min + ' o más', W, y, '900 ' + (st ? 76 : 64) + 'px ' + FD, ink, 1); y += st ? 62 : 52; centrado(ctx, P.cat ? 'en ' + P.cat : 'en toda la tienda', W, y, '600 ' + (st ? 40 : 34) + 'px ' + FD, '#555', 1); }
   else { y += st ? 80 : 66; centrado(ctx, o.nombre, W, y, '900 ' + (st ? 76 : 64) + 'px ' + FD, ink, 2, lh); y += (nL - 1) * lh; if (it) { y += st ? 62 : 52; centrado(ctx, it, W, y, '600 ' + (st ? 34 : 29) + 'px ' + FD, '#555', 1); } }
   y = cutY + (st ? 150 : 124); centrado(ctx, pr || '¡Consultá!', W, y, '900 ' + (st ? 110 : 92) + 'px ' + FD, bg, 1);
   if (an) { y += st ? 56 : 46; tachado(ctx, o, W / 2, y, st ? 34 : 30, '#777'); }
@@ -684,8 +685,10 @@ function prOff(ctx, W, H, o, img, st) {
   ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(W * 0.85, H * 0.18, 300, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(W * 0.1, H * 0.85, 260, 0, Math.PI * 2); ctx.fill();
   let y = st ? 190 : 100; marcaCentro(ctx, o, W, y, '#fff', st ? 44 : 38);
   const cy = st ? H * 0.43 : H * 0.44; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 30;
-  ctx.font = '900 ' + (st ? 360 : 300) + 'px ' + FD; ctx.fillText((P.pct || 0) + '%', W / 2, cy); ctx.font = '900 ' + (st ? 150 : 124) + 'px ' + FD; ctx.fillText('OFF', W / 2, cy + (st ? 150 : 126)); ctx.shadowBlur = 0;
-  y = cy + (st ? 270 : 220); centrado(ctx, 'Llevando ' + (P.min || 2) + ' o más', W, y, '800 ' + (st ? 62 : 52) + 'px ' + FD, '#fff', 1);
+  if (P.px > 0) { ctx.font = '900 ' + (st ? 330 : 280) + 'px ' + FD; ctx.fillText(P.min + ' x', W / 2, cy); const PP = ajustar(ctx, o.money(P.px), W - 120, 1, '900', st ? 190 : 160, 80, FD); ctx.fillText(PP.l[0], W / 2, cy + (st ? 190 : 160)); }
+  else { ctx.font = '900 ' + (st ? 360 : 300) + 'px ' + FD; ctx.fillText((P.pct || 0) + '%', W / 2, cy); ctx.font = '900 ' + (st ? 150 : 124) + 'px ' + FD; ctx.fillText('OFF', W / 2, cy + (st ? 150 : 126)); }
+  ctx.shadowBlur = 0;
+  y = cy + (st ? 270 : 220) + (P.px > 0 ? (st ? 40 : 30) : 0); centrado(ctx, P.px > 0 ? 'Cada ' + P.min + ' unidades' : 'Llevando ' + (P.min || 2) + ' o más', W, y, '800 ' + (st ? 62 : 52) + 'px ' + FD, '#fff', 1);
   y += st ? 66 : 56; centrado(ctx, P.cat ? 'en ' + P.cat : 'en toda la tienda', W, y, '600 ' + (st ? 42 : 36) + 'px ' + FD, '#FFF1E6', 1);
   if (P.hasta) { y += st ? 90 : 70; pastilla(ctx, '⏰ Hasta el ' + fechaC(P.hasta), W / 2, y - (st ? 50 : 44), '800 ' + (st ? 34 : 30) + 'px ' + FD, '#fff', '#D6246E', 30, st ? 70 : 60); }
   centrado(ctx, ctaPr(o, 'pr-off'), W, st ? Math.max(y + 110, H - 250) : H - 50, '700 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1);
