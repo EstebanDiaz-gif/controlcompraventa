@@ -469,7 +469,7 @@ var ALM=createAlmacen({catLink:function(){return catLink()},sorteo:SO,pc:functio
 fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},nm:function(){return nm()},
 readPhoto:function(f,cb){readPhoto(f,cb)},gTotal:function(m){return gTotal(m)},
 sid:function(){return SID},pub:function(){return PUB},role:function(){return ROLE},user:function(){return U},st:function(){return ST},sname:function(){return SNAME},tab:function(){return TAB},
-isAlm:function(){return !!SID&&!!ROLE&&biz()=='almacen'},cs:function(){return CS},rp:function(){return RP},isOwner:function(){return IS_OWNER},promos:function(){return PRM},canLoad:function(){return ROLE=='admin'||MECP},catLink:function(){return catLink()},igTema:function(){return igTema()},fotosOn:function(){return FOTOSOK},fotoPub:function(q,cb){fotoPub(q,cb)}});
+isAlm:function(){return !!SID&&!!ROLE&&biz()=='almacen'},cs:function(){return CS},rp:function(){return RP},isOwner:function(){return IS_OWNER},promos:function(){return PRM},canLoad:function(){return ROLE=='admin'||MECP},catLink:function(){return catLink()},igTema:function(){return igTema()},gastro:function(){return esGas(catTp())},fotosOn:function(){return FOTOSOK},fotoPub:function(q,cb){fotoPub(q,cb)}});
 // Promociones: las ven todos (Caja del almacén) y las administra un administrador.
 var PRM=[],PREVTAB='';
 var PRO=createPromos({db:db,$:$,esc:esc,money:money,rnd:rnd,fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},
@@ -1528,7 +1528,7 @@ return {id:id,nombre:t.nombre,emoji:t.emoji,titulo:t.titulo,wa:t.wa,regalo:t.reg
 // Publicar un modelo en Instagram: foto, nombre, precio de venta y los talles que hay.
 function instaRopa(b,dest){var g=stkRows().filter(function(x){return x.b==b})[0];if(!g)return;var L=catLink();
 var tz=g.sz.filter(function(z){return z.q>0}).map(function(z){return z.z});
-abrirInsta({dest:dest,historia:ROLE=='admin'?function(){openHist({k:'p',id:b})}:null,nombre:g.n,precio:g.pn||g.pm,talles:tz,detalle:tz.length?'Talles: '+tz.join(', '):'',cat:g.cat,foto:photoOf(b),logo:(PUB&&PUB.logo)||'',tema:igTema(),tienda:SNAME,money:money,
+abrirInsta({dest:dest,historia:ROLE=='admin'?function(){openHist({k:'p',id:b})}:null,nombre:g.n,precio:g.pn||g.pm,talles:tz,detalle:tz.length?'Talles: '+tz.join(', '):'',cat:g.cat,foto:photoOf(b),logo:(PUB&&PUB.logo)||'',tema:igTema(),tienda:SNAME,money:money,marca:(PUB&&PUB.color)||'',
 link:L+(L.indexOf('?')>=0?'&':'?')+'p='+encodeURIComponent(b),fotoHD:function(){return getDoc(fref(b)).then(function(s){return (s.exists()&&s.data().f)||''}).catch(function(){return ''})}})}
 function stkBody(){
 var all=stkRows(),rows=all.filter(stkMatch),adm=ROLE=='admin';
