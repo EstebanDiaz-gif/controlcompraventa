@@ -3,6 +3,8 @@
 // Config en stores/{sid}/public/info.wtk = { on (mostrar el botón), cat (sumar el link del catálogo), pie (despedida) }.
 // Se abre WhatsApp (en el celu o WhatsApp Web) con el mensaje listo: lo manda la persona de la caja.
 
+import { REV_TXT } from './resenas.js';
+
 export const PIE_WT = '¡Gracias por tu compra! 🙌';
 export function cfgWt(pub) {
   const w = (pub && pub.wtk) || {};
@@ -32,6 +34,7 @@ export function textoTicket(t, o) {
   L.push('*Total: ' + pesos(t.tot) + '*');
   if (t.pago) L.push('Pago: ' + t.pago);
   if (o.pie) { L.push(''); L.push(String(o.pie).trim()); }
+  if (o.rev) { L.push(''); L.push(REV_TXT + ': ' + o.rev); }
   if (o.link) { L.push(''); L.push('🛍️ Mirá nuestro catálogo y pedí cuando quieras: ' + o.link); }
   return L.join('\n');
 }

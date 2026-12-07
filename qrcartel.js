@@ -63,10 +63,10 @@ export function abrirQR(o) {
   d.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
   const seg = Object.keys(FMT).map((k) => '<button type="button" data-qf="' + k + '" style="flex:1;border:0;border-radius:10px;padding:10px 6px;font:inherit;font-weight:700;font-size:15px;cursor:pointer">' + FMT[k] + '</button>').join('');
   d.innerHTML = '<div style="background:var(--bg,#fff);color:var(--ink,#111);width:100%;max-width:520px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))">' +
-    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:19px">🔳 QR de tu catálogo</b><button type="button" class="x" data-qx="1" style="font-weight:700;text-decoration:underline">Cerrar</button></div>' +
-    '<div class="k" style="margin-top:4px">Imprimilo y pegalo en el mostrador, la vidriera o las bolsas. Tus clientes lo escanean con la cámara y entran directo a tu catálogo.</div>' +
+    '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:19px">🔳 ' + esc(o.head || 'QR de tu catálogo') + '</b><button type="button" class="x" data-qx="1" style="font-weight:700;text-decoration:underline">Cerrar</button></div>' +
+    '<div class="k" style="margin-top:4px">' + (o.ayuda ? esc(o.ayuda) : 'Imprimilo y pegalo en el mostrador, la vidriera o las bolsas. Tus clientes lo escanean con la cámara y entran directo a tu catálogo.') + '</div>' +
     '<div style="display:flex;gap:6px;background:var(--card,#f4f3f0);padding:5px;border-radius:14px;margin-top:12px">' + seg + '</div>' +
-    '<div id="qrtx"><label>Título del cartel</label><input id="qrt" maxlength="40" value="' + esc(TIT[rub]) + '"><label>Texto chico</label><input id="qrs" maxlength="70" value="' + esc(SUB[rub]) + '"></div>' +
+    '<div id="qrtx"><label>Título del cartel</label><input id="qrt" maxlength="40" value="' + esc(o.tit || TIT[rub]) + '"><label>Texto chico</label><input id="qrs" maxlength="70" value="' + esc(o.sub || SUB[rub]) + '"></div>' +
     '<div style="display:flex;justify-content:center;background:var(--card,#f4f3f0);border-radius:16px;padding:12px;margin-top:12px"><img id="qrpv" alt="Vista previa" style="max-width:100%;max-height:46vh;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,.18);background:#fff"></div>' +
     '<button type="button" class="go" id="qrpr" style="margin-top:12px">🖨️ Imprimir</button>' +
     '<div class="row" style="gap:8px"><button type="button" class="go alt" id="qrdl" style="margin:0">Descargar imagen</button><button type="button" class="go alt" id="qrsh" style="margin:0">Compartir</button></div>' +

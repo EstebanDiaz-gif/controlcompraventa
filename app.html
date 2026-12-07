@@ -295,6 +295,7 @@ import {createInicio,createInicioCom} from './inicio.js';
 import {createClientes,sumarPedido,telKey} from './clientes.js';
 import {createSorteo,numerosCaja} from './sorteo-ui.js';
 import {cfgWt,textoTicket,PIE_WT} from './wa-ticket.js';
+import {revLink} from './resenas.js';
 import {createML} from './ml-ui.js';
 import {abrirCanje} from './cupones.js';
 import {uiModo,uiAplicar,uiTabs,masBoton,abrirMas,elegirUI,uiGuardar,uiEligio} from './ui.js';
@@ -1843,7 +1844,7 @@ if(a=='cfg'){var num=function(i){var v=+$(i).value;return isNaN(v)?0:v},cm={};
 Array.prototype.forEach.call(document.querySelectorAll('#s-svc .cf-u'),function(e){cm[e.dataset.uid]=e.value===''?deleteField():Math.max(0,Math.min(100,+e.value||0))});
 setDoc(doc(db,'stores',SID,'cfg','servicios'),{pay:{ef:num('cf_ef'),tr:num('cf_tr'),tj:num('cf_tj')},commDefault:Math.max(0,Math.min(100,num('cf_cd'))),comm:cm},{merge:true}).then(function(){alert('Guardado.')}).catch(fail)}}
 // 💬 Ticket por WhatsApp (caja del almacén y gastronomía): se guarda en public/info.wtk
-function wtkEj(pie,cat){var c=cfgWt(PUB);return textoTicket({tienda:SNAME,fecha:new Date(),lineas:[{n:'Producto de ejemplo',q:2,u:1500},{n:'Otro producto',q:1,u:2000}],tot:5000,pago:'Efectivo'},{pie:pie!=null?pie:c.pie,link:(cat!=null?cat:c.cat)&&PUB&&PUB.enabled?catLink():'',nombre:'Ana'})}
+function wtkEj(pie,cat){var c=cfgWt(PUB);return textoTicket({tienda:SNAME,fecha:new Date(),lineas:[{n:'Producto de ejemplo',q:2,u:1500},{n:'Otro producto',q:1,u:2000}],tot:5000,pago:'Efectivo'},{pie:pie!=null?pie:c.pie,link:(cat!=null?cat:c.cat)&&PUB&&PUB.enabled?catLink():'',nombre:'Ana',rev:revLink(PUB&&PUB.grev)})}
 function wtkCard(){if(biz()!='almacen'||ROLE!='admin')return '';var c=cfgWt(PUB),catOn=!!(PUB&&PUB.enabled);
 var lb='display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-weight:600';
 return '<div class="card" id="wtkc"><b>💬 Ticket por WhatsApp</b><div class="k" style="margin:4px 0 0">Después de cobrar aparece el botón <b>Mandar por WhatsApp</b>: se abre WhatsApp con la compra lista y el nombre de tu local, y la persona de la caja la manda. Si eligieron quién compra (o escaneó el QR), va directo a su número; si no, se lo pide. También está en cada venta de hoy (💬).</div>'+
@@ -2138,6 +2139,9 @@ if(a=='pedver'){PD.abrir();return}
 if(a=='pedqr'){var nm=Math.round(+(($('ped_nm')||{}).value)||0);if(!(nm>0)){alert('Escribí cuántas mesas tenés.');var pn=$('ped_nm');if(pn)pn.focus();return}
 if(!(PUB&&PUB.ped&&PUB.ped.on&&PUB.ped.mesa))alert('Acordate de tildar "Recibir los pedidos en la app" y "Pedidos desde la mesa con QR" y tocar Guardar catálogo: si no, el QR abre el catálogo pero el pedido no llega a la app.');
 PD.qrMesas(catLink(),nm,SNAME,(PUB||{}).color||'');return}
+if(a=='revsave'){var rv=($('cat_rev').value||'').trim();if(rv&&!revLink(rv)){alert('Ese link no parece de Google. Copialo desde el botón "Pedir reseñas" de tu Perfil de Negocio.');return}
+setDoc(doc(db,'stores',SID,'public','info'),{grev:rv?revLink(rv):deleteField()},{merge:true}).then(function(){alert(rv?'Listo: tus clientes van a ver el botón para dejar su reseña.':'Link quitado.')}).catch(fail);return}
+if(a=='revqr'){var pr0=PUB||{},lr=logoNow(pr0),rl=revLink(pr0.grev);if(!rl)return;abrirQR({link:rl,tienda:SNAME,color:pr0.color||'',logo:/^data:image\//.test(lr||'')?lr:'',rubro:'general',head:'Cartel para pedir reseñas',tit:'¿Cómo te atendimos?',sub:'Escaneá y contanos tu experiencia en Google',ayuda:'Pegalo en las mesas, el mostrador o la caja. Al escanearlo, el cliente va directo a dejar su reseña en Google.'});return}
 if(a=='qr'){var pq=PUB||{},lq=logoNow(pq);abrirQR({link:catLink(),tienda:SNAME,color:pq.color||'',logo:/^data:image\//.test(lq||'')?lq:'',rubro:rubroDe(biz(),catTp())});return}
 if(a=='nologo'){CLOGO='';var v=$('cat_lgv');if(v)v.style.display='none';return}
 if(a=='nopt'){if(!confirm('¿Quitar la foto de portada del catálogo?'))return;var b0=writeBatch(db);b0.delete(doc(db,'stores',SID,'public','portada'));b0.set(doc(db,'stores',SID,'public','info'),{pt:deleteField()},{merge:true});b0.commit().then(function(){PTIMG={at:0,f:''}}).catch(fail);return}
@@ -2258,8 +2262,17 @@ var h='<div class="card"><b style="display:flex;justify-content:space-between;al
 '<label style="margin-top:10px">Horario de atención (opcional)</label><div id="hzed">'+hzHtml()+'</div>'+
 '<label>Dirección o zona (opcional)</label><input id="cat_adr" maxlength="80" placeholder="Ej: Yerba Buena, Tucumán" value="'+esc(p.addr||'')+'" autocomplete="off">'+
 '<label>Instagram (opcional)</label><input id="cat_ig" maxlength="40" placeholder="Ej: @minegocio" value="'+esc(p.ig||'')+'" autocomplete="off">'+
-'<button class="go" data-cat="save" style="margin-top:12px">Guardar configuraciones</button></div></div>';
+'<button class="go" data-cat="save" style="margin-top:12px">Guardar configuraciones</button></div></div>'+revCard(p);
 return h}
+// Reseñas en Google: el link se ofrece a todos los clientes por igual (Google no permite elegir a quién ni dar algo a cambio).
+function revCard(p){var v=p.grev||'',ok=revLink(v);
+return '<div class="card"><b style="font-size:18px">⭐ Reseñas en Google</b><div class="k" style="margin-top:4px">Las reseñas ayudan a que te encuentren en Google Maps y en las respuestas de las IA. Pegá tu link de reseñas y Pekeron se lo ofrece a todos tus clientes: al terminar el pedido, en la mesa, en el ticket por WhatsApp y en un cartel con QR.</div>'+
+'<details style="margin-top:10px"><summary style="font-weight:800;cursor:pointer">¿Dónde consigo el link?</summary><ol class="k" style="margin:8px 0 0;padding-left:20px;line-height:1.5"><li>Entrá a Google con la cuenta que administra tu negocio.</li><li>Buscá el nombre de tu negocio: arriba aparece tu Perfil de Negocio.</li><li>Tocá <b>Pedir reseñas</b> y después <b>Copiar link</b>.</li><li>Pegalo acá abajo.</li></ol><div class="k" style="margin-top:6px">Si todavía no tenés Perfil de Negocio, crealo gratis en business.google.com y verificalo.</div></details>'+
+'<label style="margin-top:10px">Link para dejar reseñas</label><input id="cat_rev" maxlength="300" placeholder="Ej: https://g.page/r/…/review" value="'+esc(v)+'" autocomplete="off" inputmode="url">'+
+(v&&!ok?'<div class="k" style="color:var(--buy);margin-top:6px">Ese link no parece de Google. Copialo desde el botón Pedir reseñas.</div>':'')+
+'<button class="go" data-cat="revsave" style="margin-top:10px">Guardar link</button>'+
+(ok?'<div class="row" style="gap:8px;margin-top:8px"><a class="go alt" href="'+esc(ok)+'" target="_blank" rel="noopener" style="margin:0;text-align:center">Probar el link</a><button class="go alt" data-cat="revqr" style="margin:0">🔳 Cartel con QR</button></div>':'')+
+'<div class="k" style="margin-top:10px">Importante: Google no permite dar descuentos o regalos a cambio de reseñas, ni pedírselas solo a los clientes conformes. Por eso Pekeron se las pide a todos por igual.</div></div>'}
 function planCard(){
 var ACCX=ACC||{limits:{},effectivePlan:'inicial'};
 var d=dstate()||{state:'libre'},L=ACCX.limits||{},nA=0,nE=0;

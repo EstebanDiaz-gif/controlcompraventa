@@ -1009,7 +1009,8 @@ html body .vpill{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
 #mesall{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:5;max-width:500px;margin:0 auto;display:flex;gap:8px;pointer-events:none}
 body:has(.vpill button) #mesall{bottom:calc(142px + env(safe-area-inset-bottom,0px))}
 #mesall button{pointer-events:auto;flex:1;border:0;border-radius:999px;padding:11px 10px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 22px -8px rgba(0,0,0,.35),0 0 0 1px rgba(15,23,42,.08);white-space:nowrap;cursor:pointer}
-#mesall button.on{background:#16A34A;color:#fff}
+#mesall button.on{background:#16A34A;color:#fff}#mesall{flex-wrap:wrap}#mesall .rv{flex:1 1 100%;background:#FBBC04;color:#111}
+.revb{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:14px;border:0;border-radius:14px;padding:14px;background:#FBBC04;color:#111;font:inherit;font-weight:800;font-size:15px;text-decoration:none;box-shadow:0 6px 16px -8px rgba(0,0,0,.35)}
 #mesdl{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 #mesdl>div{background:#fff;color:#111;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))}
 #mesdl h3{margin:0 0 4px;font-size:20px}#mesdl p{margin:0 0 12px;color:#555;font-size:14px}
@@ -1067,6 +1068,7 @@ import {CATS_TIPO} from './almacen-calc.js';
 import {createCuenta} from './cuenta-cli.js';
 import {telKey,clubHash,clubCfg} from './clientes.js';
 import {PAGOS_URL} from './pagos-config.js';
+import {revLink,REV_TXT} from './resenas.js';
 import {sorteoCatalogo} from './sorteo-cat.js';
 import {fotoId} from './fotos.js';
 import {combos,cantidades,descuento,tituloCant,ahorro,etqCant} from './promos.js';
@@ -1383,7 +1385,8 @@ if(!LLU)LLU=onSnapshot(doc(db,'stores',sid,'public','llamados'),function(s){LLM=
 mesaPint()}
 function llOn(q){return !!((LLM&&LLM[llK(q)])||(LLLOC[q]&&Date.now()-LLLOC[q]<20000))}
 function mesaPint(){var e=$('mesall');if(!e)return;var m=llOn('mozo'),c=llOn('cuenta');
-e.innerHTML='<button type="button" data-ll="mozo"'+(m?' class="on"':'')+'>'+(m?'✓ Ya viene el mozo':'🙋 Llamar al mozo')+'</button><button type="button" data-ll="cuenta"'+(c?' class="on"':'')+'>'+(c?'✓ Te traen la cuenta':'🧾 Pedir la cuenta')+'</button>'}
+var rv=revLink(INFO.grev),rvOn=false;if(c)try{localStorage.setItem('pk_rvm_'+sid,String(Date.now()))}catch(x){}try{rvOn=Date.now()-(+localStorage.getItem('pk_rvm_'+sid)||0)<4*3600000}catch(x){}
+e.innerHTML=(rv&&rvOn?'<a class="rv" href="'+esc(rv)+'" target="_blank" rel="noopener" style="pointer-events:auto;flex:1 1 100%;text-align:center;text-decoration:none;border-radius:999px;padding:11px 10px;font-weight:800;font-size:14px;background:#FBBC04;color:#111;box-shadow:0 8px 22px -8px rgba(0,0,0,.35)">⭐ ¿Cómo te atendimos? Dejá tu reseña en Google</a>':'')+'<button type="button" data-ll="mozo"'+(m?' class="on"':'')+'>'+(m?'✓ Ya viene el mozo':'🙋 Llamar al mozo')+'</button><button type="button" data-ll="cuenta"'+(c?' class="on"':'')+'>'+(c?'✓ Te traen la cuenta':'🧾 Pedir la cuenta')+'</button>'}
 function mesaClic(ev){var b=ev.target.closest('[data-ll]');if(!b)return;var q=b.dataset.ll;if(llOn(q))return;if(q=='cuenta')cuentaDlg();else llamarMesa('mozo','')}
 function cuentaDlg(){var l=medios().map(function(m){return [m.ic,m.n]});if(!l.some(function(x){return /tarjeta/i.test(x[1])}))l.push(['💳','Tarjeta']);if(!l.some(function(x){return /efectivo/i.test(x[1])}))l.unshift(['💵','Efectivo']);
 var d=document.createElement('div');d.id='mesdl';d.innerHTML='<div><h3>🧾 Pedir la cuenta · Mesa '+esc(MESA)+'</h3><p>¿Cómo vas a pagar? Así el mozo viene preparado.</p><div class="op">'+l.map(function(x){return '<button type="button" data-pg="'+esc(x[1])+'">'+x[0]+' '+esc(x[1])+'</button>'}).join('')+'</div><button type="button" class="x" data-pg="">Cancelar</button></div>';
@@ -1536,11 +1539,17 @@ if(nq<=0){if(l)CART.splice(CART.indexOf(l),1)}else if(l)l.q=nq;else CART.push({k
 function almRefresh(){if(!ALM)return;Array.prototype.forEach.call(document.querySelectorAll('.ac,.mr,.mdc'),function(c){var g=gOf(c.dataset.k),a=c.querySelector('.aadd');if(g&&a){a.innerHTML=addHtml(g);a.classList.toggle('in',!!inCart(g)&&!g.op)}});
 var n=CART.reduce(function(a,l){return a+cnt(l)},0),e=$('acn');if(e){e.hidden=!n;e.textContent=n}}
 function almClick(e){var b=e.target.closest('[data-ad],[data-inc],[data-dec],[data-opn]');if(!b)return false;e.stopPropagation();if(b.dataset.opn){prod(b.dataset.opn);return true}almStep(b.dataset.ad||b.dataset.inc||b.dataset.dec,b.dataset.dec?-1:1);return true}
-function drawFoot(){if(!INFO)return;var n=INFO.name||'Catálogo',ft=$('ft'),c=cats().slice(0,6),y=new Date().getFullYear();
+// Datos del negocio para Google y los buscadores con IA (schema.org): nombre, rubro, dirección, teléfono, redes y carta.
+function seoLD(){if(!INFO||$('ldjs'))return;try{var gas=!!GAS_TP[INFO.tp],u=location.origin+location.pathname+(Q0.get('t')?'?t='+sid:''),o={'@context':'https://schema.org','@type':gas?'Restaurant':'Store',name:String(INFO.name||'').slice(0,80),url:u};
+if(INFO.tag)o.description=String(INFO.tag).slice(0,200);if(INFO.addr)o.address=String(INFO.addr).slice(0,120);if(WAS.length&&WAS[0].w)o.telephone='+'+String(WAS[0].w).replace(/\D/g,'');
+var same=[];if(INFO.ig){var ig=String(INFO.ig).replace(/^@/,'').replace(/[^\w.]/g,'');if(ig)same.push('https://instagram.com/'+ig)}if(same.length)o.sameAs=same;
+if(gas)o.hasMenu=u;if(INFO.mon)o.currenciesAccepted=String(INFO.mon);
+var s=document.createElement('script');s.type='application/ld+json';s.id='ldjs';s.textContent=JSON.stringify(o);document.head.appendChild(s)}catch(e){}}
+function drawFoot(){if(!INFO)return;seoLD();var n=INFO.name||'Catálogo',ft=$('ft'),c=cats().slice(0,6),y=new Date().getFullYear();
 var lg=INFO.logo&&/^data:image\//.test(INFO.logo)?'<img alt="" src="'+esc(INFO.logo)+'">':'<span class="logo">'+esc((n[0]||'C').toUpperCase())+'</span>';
 var ct=[];WAS.forEach(function(x){ct.push('<a target="_blank" rel="noopener" href="'+esc(waUrl(x.w,'Hola! Vi tu catálogo y quería consultar.'))+'">💬 '+(x.n?esc(x.n):'WhatsApp')+'</a>')});
 if(INFO.ig){var u=String(INFO.ig).replace(/^@/,'').replace(/[^\w.]/g,'');if(u)ct.push('<a target="_blank" rel="noopener" href="https://instagram.com/'+esc(u)+'">📷 @'+esc(u)+'</a>')}
-if(INFO.addr)ct.push(mapA('📍 '+esc(INFO.addr)+' · <u>Cómo llegar</u>','mapl'));if(INFO.hours)ct.push('<span>🕒 '+esc(INFO.hours)+'</span>');
+if(INFO.addr)ct.push(mapA('📍 '+esc(INFO.addr)+' · <u>Cómo llegar</u>','mapl'));var rvf=revLink(INFO.grev);if(rvf)ct.push('<a target="_blank" rel="noopener" href="'+esc(rvf)+'">⭐ Dejá tu reseña en Google</a>');if(INFO.hours)ct.push('<span>🕒 '+esc(INFO.hours)+'</span>');
 ft.innerHTML=SEAS+'<div class="fin"><div class="fbr">'+lg+'<div><b>'+esc(n)+'</b>'+(INFO.tag?'<small>'+esc(INFO.tag)+'</small>':'')+'</div></div>'+
 (ct.length?'<div class="fcol"><h4>Contacto</h4>'+ct.join('')+'</div>':'')+
 '<div class="fcol"><h4>Comprar</h4><button data-fn="ini">Inicio</button><button data-fn="fav">Mis favoritos</button><button data-fn="sr">Buscar</button><button data-fn="cart">Ver mi pedido</button></div>'+
@@ -2005,6 +2014,7 @@ if(i!=null)h+='<div class="psteps">'+pasos.map(function(n,k){return '<div class=
 h+='<div class="lbl">Pedido #'+esc(pedCod(p.id))+' · '+(p.tipo=='mesa'?'Mesa '+esc(p.mesa||''):p.tipo=='env'?'Envío':'Retiro en el local')+'</div>'+(p.it||[]).map(function(l){return '<div class="pli"><span>'+(l.w?String(l.q).replace('.',',')+' kg':l.q+' ×')+' '+esc(l.n)+(l.x?'<small>'+esc(l.x)+'</small>':'')+'</span><b>'+money(l.u*l.q)+'</b></div>'}).join('')+
 (p.env?'<div class="pli"><span>🛵 Envío</span><b>'+money(p.env)+'</b></div>':'')+'<div class="tot"><span>Total</span><span>'+money(p.tot||0)+'</span></div>'+(p.pago?'<div class="k" style="color:var(--mut);text-align:center">'+esc(p.pago)+(p.pag||p.pg?' · <b style="color:#1a8f4c">pagado ✓</b>':'')+'</div>':'');
 if(compVa(p))h+=compHtml(p);
+var rvl=revLink(INFO.grev);if(rvl&&(p.st=='entregado'||p.st=='rendir'||p.st=='servido'))h+='<a class="revb" href="'+esc(rvl)+'" target="_blank" rel="noopener">'+esc(REV_TXT)+'</a>';
 if(activo&&p.tipo!='mesa'&&avisoSop()){var avOk=false;try{avOk=localStorage.getItem('pk_av_'+PEDV.id)=='1'}catch(e){}var avT=p.tipo=='env'?'cuando salga':'cuando esté listo';
 h+=avOk&&Notification.permission=='granted'?'<div class="note avon">🔔 Te vamos a avisar con una notificación '+avT+'.</div>':Notification.permission=='denied'?'':'<button type="button" class="avb" data-avisame="1">🔔 Avisame '+avT+'</button><div class="k" style="color:var(--mut);text-align:center;font-size:13px;margin-top:6px">Te llega un aviso al celular aunque cierres esta página.</div>'}
 if(WAS.length){var wm=p.st=='nuevo'&&p.tipo!='mesa';h+=(wm?'<div class="note" style="margin-top:14px">✅ Tu pedido ya está en el sistema del local. Si querés, avisales también por WhatsApp (no hace falta).</div>':'')+

@@ -14,6 +14,7 @@ import { fotoId, makePhotos } from './fotos.js';
 import { abrirInsta } from './insta.js';
 import { tkConfig, imprimirTicket, abrirTiketera } from './ticket.js';
 import { cfgWt, textoTicket, waNumero, numeroOk } from './wa-ticket.js';
+import { revLink } from './resenas.js';
 import { calcular as sanCalc, limpiarCfg as sanCfg, activo as sanActivo } from './sanguche.js';
 import { abrirSueltos } from './sueltos.js';
 import { limpiarOps, calcOps, tocarOps, selInicial, reglaOps, MODELOS_OPS, MAX_GRUPOS, MAX_OPCIONES, selDe } from './opciones.js';
@@ -1210,7 +1211,7 @@ export function createAlmacen(X) {
   }
   function waAbrir(tel, t, nombre) {
     const c = cfgWt(X.pub()), link = c.cat && (X.pub() || {}).enabled && X.catLink ? X.catLink() : '';
-    window.open('https://wa.me/' + waNumero(tel) + '?text=' + encodeURIComponent(textoTicket(t, { pie: c.pie, link, nombre })), '_blank');
+    window.open('https://wa.me/' + waNumero(tel) + '?text=' + encodeURIComponent(textoTicket(t, { pie: c.pie, link, nombre, rev: revLink((X.pub() || {}).grev) })), '_blank');
   }
   // Si ya se sabe el teléfono (eligió quién compra o escaneó el QR), se abre directo; si no, se pide.
   function waMandar(t) {

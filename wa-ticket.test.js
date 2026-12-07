@@ -29,3 +29,15 @@ test('mensaje con el local, los productos, el total y el catálogo', () => {
   const sin = textoTicket(t, {});
   assert.ok(!/catálogo/.test(sin) && !/Hola/.test(sin));
 });
+
+import { revLink } from './resenas.js';
+test('reseñas: link de Google', () => {
+  assert.equal(revLink('ChIJN1t_tDeuEmsRUsoyG83frY4'), 'https://search.google.com/local/writereview?placeid=ChIJN1t_tDeuEmsRUsoyG83frY4');
+  assert.equal(revLink('g.page/r/CV-R1dQUijMSEB0/review'), 'https://g.page/r/CV-R1dQUijMSEB0/review');
+  assert.equal(revLink('https://maps.app.goo.gl/abc123'), 'https://maps.app.goo.gl/abc123');
+  assert.equal(revLink('https://evil.com/g.page'), '');
+  assert.equal(revLink('javascript:alert(1)'), '');
+  assert.equal(revLink(''), '');
+  const t = { tienda: 'X', fecha: new Date(2026, 0, 1), lineas: [{ n: 'A', q: 1, u: 100 }], tot: 100 };
+  assert.match(textoTicket(t, { rev: 'https://g.page/r/abc/review' }), /Contanos tu experiencia en Google: https:\/\/g\.page\/r\/abc\/review/);
+});
