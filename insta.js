@@ -297,6 +297,8 @@ const FA = '"Anton", Impact, "Arial Narrow", sans-serif', FC = '"Caveat", "Comic
   FL = '"Lobster", Georgia, serif', FN = '"Monoton", Impact, sans-serif', FP = '"Playfair Display", Georgia, "Times New Roman", serif';
 export const VAR = {
   navidad: [['nv-feliz', '¡Feliz Navidad!', 'Reservá el tuyo 📞'], ['nv-estilo', 'Con estilo', '¡Pedí el tuyo! 💬'], ['nv-especial', 'Edición especial', 'Consultanos ↗'], ['nv-ya', '¡Probalo ya!', '¡Reservas limitadas! 🏃']],
+  // Ropa, calzado y los demás rubros: primero los dos de regalo, después los cuatro de siempre.
+  navidadR: [['nv-regalo', 'El regalo ideal', 'Pedilo por mensaje 💬'], ['nv-urbana', 'Navidad urbana', 'Consultanos por DM / WhatsApp']],
   cocina: [['ck-antojo', 'Antojo', 'Pedilo desde el catálogo ↑'], ['ck-combo', 'Combo', 'Lo quiero'], ['ck-mantel', 'Mantel', 'Reservá el tuyo'], ['ck-pizarra', 'Pizarra', 'Pedí por WhatsApp'], ['ck-comanda', 'Comanda', 'Armá tu pedido en el catálogo'], ['ck-abierto', 'Abierto', 'Hacé tu pedido']]
 };
 const ctaDe = (v) => { for (const k in VAR) { const x = VAR[k].find((y) => y[0] === v); if (x) return x[2]; } return ''; };
@@ -401,6 +403,67 @@ function nvYa(ctx, W, H, o, img, st) {
   centrado(ctx, pieV(o, 'nv-ya', st), W, st ? Math.max(y + 110, H - 250) : H - 40, '700 ' + (st ? 40 : 32) + 'px ' + FD, '#fff', 1);
 }
 
+// ---------- NAVIDAD para ropa, calzado y los demás rubros ----------
+function tallesTxt(t) { if (!t || !t.length) return ''; const n = t.map(Number); return n.every((x) => !isNaN(x)) && t.length > 2 ? 'Talles: ' + Math.min.apply(null, n) + ' - ' + Math.max.apply(null, n) : 'Talles: ' + t.join(' · '); }
+function copo(ctx, x, y, r, c, a) {
+  ctx.save(); ctx.translate(x, y); ctx.strokeStyle = c; ctx.globalAlpha = a; ctx.lineWidth = Math.max(2, r / 9); ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) { ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.moveTo(0, -r * 0.55); ctx.lineTo(-r * 0.25, -r * 0.8); ctx.moveTo(0, -r * 0.55); ctx.lineTo(r * 0.25, -r * 0.8); ctx.stroke(); }
+  ctx.restore();
+}
+function estrellaLinea(ctx, x, y, r, c, a) {
+  ctx.save(); ctx.strokeStyle = c; ctx.globalAlpha = a; ctx.lineWidth = 2.5; ctx.beginPath();
+  for (let i = 0; i < 10; i++) { const an = -Math.PI / 2 + i * Math.PI / 5, rr2 = i % 2 ? r * 0.45 : r; ctx.lineTo(x + Math.cos(an) * rr2, y + Math.sin(an) * rr2); }
+  ctx.closePath(); ctx.stroke(); ctx.restore();
+}
+function nvRegalo(ctx, W, H, o, img, st) {
+  const T = o.tema || {}, g = ctx.createRadialGradient(W / 2, H * 0.4, 60, W / 2, H * 0.45, H * 0.8); g.addColorStop(0, '#11452b'); g.addColorStop(1, '#05200f');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); const oro = '#D8B76A', rnd = semilla(41);
+  for (let i = 0; i < 34; i++) { ctx.globalAlpha = 0.1 + rnd() * 0.22; ctx.fillStyle = rnd() > 0.5 ? oro : '#ffffff'; ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 2 + rnd() * 6, 0, Math.PI * 2); ctx.fill(); } ctx.globalAlpha = 1;
+  const lado = () => (rnd() > 0.5 ? W - 20 - rnd() * 50 : 20 + rnd() * 50);
+  for (let i = 0; i < 8; i++) copo(ctx, lado(), 60 + rnd() * (H - 120), 22 + rnd() * 16, '#cfe3d6', 0.22);
+  for (let i = 0; i < 8; i++) estrella(ctx, lado(), 60 + rnd() * (H - 120), 12 + rnd() * 14, oro, 4, 0.2);
+  const top = st ? 150 : 76; ctx.textAlign = 'center';
+  if (o._lg) { logoCirc(ctx, o._lg, W / 2 - 34, top - 58, 68, '#fff'); }
+  ctx.fillStyle = '#fff'; ctx.font = '800 40px ' + FD; ctx.fillText(lineas(ctx, o.tienda || '', W - 160, 1)[0] || '', W / 2, top + (o._lg ? 56 : 0));
+  const ty = top + (o._lg ? 56 : 0) + (st ? 150 : 110); ctx.fillStyle = '#fff'; const TT = ajustar(ctx, 'ESPECIAL NAVIDAD', W - 120, 1, '900', st ? 100 : 84, 50, FD); ctx.fillText(TT.l[0], W / 2, ty);
+  ctx.fillStyle = oro; ctx.font = '400 ' + (st ? 80 : 64) + 'px ' + FP; const sub = 'El regalo ideal', sw = ctx.measureText(sub).width; ctx.fillText(sub, W / 2 - (st ? 40 : 32), ty + (st ? 100 : 80));
+  adorno(ctx, '🎁', W / 2 - (st ? 40 : 32) + sw / 2 + (st ? 56 : 46), ty + (st ? 72 : 56), st ? 72 : 58, 0);
+  const pw = W - 180, ph = st ? 860 : 560, px = 90, py = ty + (st ? 170 : 130);
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = '#fff'; rr(ctx, px - 14, py - 14, pw + 28, ph + 28, 40); ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, px, py, pw, ph, 28); ctx.clip(); if (img) cover(ctx, img, px, py, pw, ph); else { ctx.fillStyle = '#e9e4dc'; ctx.fillRect(px, py, pw, ph); } ctx.restore();
+  if (T.cuenta) { ctx.font = '800 ' + (st ? 36 : 30) + 'px ' + FD; const cw = ctx.measureText(T.cuenta).width + 56, ch = st ? 72 : 60; ctx.fillStyle = '#B3261E'; rr(ctx, px + pw - cw + 10, py - ch / 2 - 10, cw, ch, ch / 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(T.cuenta, px + pw - cw / 2 + 10, py - 10 + (st ? 13 : 11)); }
+  let y = py + ph + (st ? 120 : 90); const n = centrado(ctx, o.nombre, W, y, '800 ' + (st ? 66 : 54) + 'px ' + FD, '#fff', 2, st ? 72 : 60); y += (n - 1) * (st ? 72 : 60);
+  const pr = precioT(o); if (pr) { y += st ? 34 : 24; ctx.font = '900 ' + (st ? 70 : 56) + 'px ' + FD; const w = ctx.measureText(pr).width + 90, h = st ? 112 : 92; ctx.fillStyle = '#fff'; rr(ctx, W / 2 - w / 2, y, w, h, 22); ctx.fill(); ctx.strokeStyle = '#B3261E'; ctx.lineWidth = 7; rr(ctx, W / 2 - w / 2 + 4, y + 4, w - 8, h - 8, 18); ctx.stroke();
+    ctx.fillStyle = '#C9A24E'; ctx.fillText(pr, W / 2, y + h * 0.73); y += h; }
+  const tl = tallesTxt(o.talles); if (tl) { y += st ? 66 : 52; centrado(ctx, tl, W, y, '600 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1); }
+  centrado(ctx, pieV(o, 'nv-regalo', st), W, st ? Math.max(y + 120, H - 230) : H - 36, '600 ' + (st ? 40 : 32) + 'px ' + FD, oro, 1);
+}
+function nvUrbana(ctx, W, H, o, img, st) {
+  let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0b1626'); g.addColorStop(0.55, '#0a1220'); g.addColorStop(1, '#141018'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rnd = semilla(53), cols = ['255,170,80', '255,210,120', '120,200,255', '255,120,90', '255,240,200'];
+  for (let i = 0; i < 46; i++) { const x = rnd() * W, y = H * (0.25 + rnd() * 0.75), r = 20 + rnd() * 70, c = cols[Math.floor(rnd() * cols.length)], a = 0.08 + rnd() * 0.22;
+    const b = ctx.createRadialGradient(x, y, 0, x, y, r); b.addColorStop(0, 'rgba(' + c + ',' + a + ')'); b.addColorStop(0.7, 'rgba(' + c + ',' + a * 0.6 + ')'); b.addColorStop(1, 'rgba(' + c + ',0)'); ctx.fillStyle = b; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+  const oro = '#D9B56C', top = st ? 150 : 76; ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
+  const TT = ajustar(ctx, 'NAVIDAD URBANA', W - 110, 1, '500', st ? 104 : 86, 50, FD); ctx.fillText(TT.l[0], W / 2, top + TT.t * 0.8);
+  ctx.globalAlpha = 0.92; ctx.font = '400 ' + (st ? 50 : 42) + 'px ' + FD; ctx.fillText('Edición especial fiestas', W / 2, top + TT.t * 0.8 + (st ? 80 : 64)); ctx.globalAlpha = 1;
+  const cx = 110, cw = W - 220, cy = top + TT.t * 0.8 + (st ? 160 : 120), ps0 = cw - 80, ph0 = st ? ps0 : ps0 * 0.6;
+  ctx.font = '800 ' + (st ? 60 : 48) + 'px ' + FD; const nL = lineas(ctx, o.nombre, W - 128, 2).length, pr0 = precioT(o), tl0 = tallesTxt(o.talles);
+  const chh = 40 + ph0 + (st ? 100 : 76) + (st ? 84 : 64) + (nL - 1) * (st ? 66 : 54) + (pr0 ? (st ? 34 : 22) + (st ? 108 : 86) : 0) + (tl0 ? (st ? 60 : 46) : 0) + (st ? 56 : 40);
+  [[cx - 40, cy + 60, 46], [cx + cw + 36, cy + 130, 38], [cx - 30, cy + chh * 0.55, 34], [cx + cw + 30, cy + chh * 0.7, 44]].forEach((p, i) => (i % 2 ? copo : (c, x, y, r, col, a) => estrellaLinea(c, x, y, r, col, a))(ctx, p[0], p[1], p[2], oro, 0.75));
+  copo(ctx, cx + cw + 40, cy + chh * 0.35, 30, oro, 0.6); estrella(ctx, cx + cw + 10, cy - 20, 16, oro, 4, 0.2); estrella(ctx, cx - 10, cy + chh * 0.85, 14, oro, 4, 0.2);
+  ctx.save(); ctx.fillStyle = 'rgba(20,24,34,.55)'; rr(ctx, cx, cy, cw, chh, 30); ctx.fill(); ctx.strokeStyle = 'rgba(217,181,108,.75)'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore();
+  const ps = cw - 80, px = cx + 40, py = cy + 40, ph = ph0;
+  ctx.fillStyle = '#fff'; rr(ctx, px - 10, py - 10, ps + 20, ph + 20, 28); ctx.fill(); ctx.save(); rr(ctx, px, py, ps, ph, 22); ctx.clip(); if (img) cover(ctx, img, px, py, ps, ph); ctx.restore();
+  let y = py + ph + (st ? 100 : 76); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = '400 ' + (st ? 42 : 34) + 'px ' + FD; ctx.fillText(lineas(ctx, o.tienda || '', cw - 60, 1)[0] || '', W / 2, y);
+  y += st ? 84 : 64; const n = centrado(ctx, o.nombre, W, y, '800 ' + (st ? 60 : 48) + 'px ' + FD, '#fff', 2, st ? 66 : 54); y += (n - 1) * (st ? 66 : 54);
+  const pr = precioT(o); if (pr) { y += st ? 34 : 22; ctx.font = '800 ' + (st ? 66 : 52) + 'px ' + FD; const w = ctx.measureText(pr).width + 110, h = st ? 108 : 86; const gg = ctx.createLinearGradient(W / 2 - w / 2, 0, W / 2 + w / 2, 0); gg.addColorStop(0, '#a98549'); gg.addColorStop(0.5, '#e8cf8e'); gg.addColorStop(1, '#a98549');
+    ctx.fillStyle = gg; rr(ctx, W / 2 - w / 2, y, w, h, h / 2); ctx.fill(); ctx.fillStyle = '#1a1408'; ctx.fillText(pr, W / 2, y + h * 0.72); y += h; }
+  const tl = tallesTxt(o.talles); if (tl) { y += st ? 60 : 46; centrado(ctx, tl.replace('Talles: ', 'Talles '), W, y, '500 ' + (st ? 34 : 28) + 'px ' + FD, '#fff', 1); }
+  const fy = st ? Math.max(cy + chh + 110, H - 260) : Math.min(H - 84, Math.max(cy + chh + 64, H - 110)); ctx.fillStyle = '#fff';
+  if (o.wa || o.consultar) centrado(ctx, pieV(o, 'nv-urbana', st), W, fy + 40, '700 ' + (st ? 40 : 32) + 'px ' + FD, '#fff', 1);
+  else { ctx.font = '800 ' + (st ? 44 : 34) + 'px ' + FD; const t1 = '¡Regalo ideal!'; ctx.fillText(t1, W / 2 + 26, fy); adorno(ctx, '🎁', W / 2 + 26 - ctx.measureText(t1).width / 2 - 34, fy - 14, st ? 44 : 34, 0); centrado(ctx, 'Consultanos por DM / WhatsApp', W, fy + (st ? 58 : 44), '700 ' + (st ? 40 : 30) + 'px ' + FD, '#fff', 1); }
+}
+
 // ---------- COCINA ----------
 function rojoDe(o) { const c = parse(o.marca || ''); return o.marca && lum(c) < 0.5 ? c : { r: 227, g: 30, b: 36 }; }
 function ckAntojo(ctx, W, H, o, img, st) {
@@ -492,7 +555,7 @@ function ckAbierto(ctx, W, H, o, img, st) {
   if (pr) { y += st ? 64 : 52; centrado(ctx, pr, W, y, '400 ' + (st ? 64 : 50) + 'px ' + FA, '#ff8aa1', 1); }
   if (!o.wa) boton(ctx, pieV(o, 'ck-abierto', st), W, H - (st ? 300 : 120), hex(rojoDe(o)), '#fff'); else { ctx.globalAlpha = 0.85; centrado(ctx, pie(o, st), W, H - (st ? 250 : 50), '600 32px ' + FD, '#fff', 1); ctx.globalAlpha = 1; }
 }
-const VFN = { 'nv-feliz': nvFeliz, 'nv-estilo': nvEstilo, 'nv-especial': nvEspecial, 'nv-ya': nvYa, 'ck-antojo': ckAntojo, 'ck-combo': ckCombo, 'ck-mantel': ckMantel, 'ck-pizarra': ckPizarra, 'ck-comanda': ckComanda, 'ck-abierto': ckAbierto };
+const VFN = { 'nv-regalo': nvRegalo, 'nv-urbana': nvUrbana, 'nv-feliz': nvFeliz, 'nv-estilo': nvEstilo, 'nv-especial': nvEspecial, 'nv-ya': nvYa, 'ck-antojo': ckAntojo, 'ck-combo': ckCombo, 'ck-mantel': ckMantel, 'ck-pizarra': ckPizarra, 'ck-comanda': ckComanda, 'ck-abierto': ckAbierto };
 
 export function dibujar(cv, o, img, fmt, est, vr, sc) {
   const F = FMT[fmt] || FMT.post, W = F.w, H = F.h, ctx = cv.getContext('2d'); sc = sc || 1;
@@ -519,7 +582,8 @@ export function abrirInsta(o) {
   if (o.tema) ES.temporada = o.tema.emoji + ' ' + (o.tema.nombre.length > 12 ? o.tema.nombre.split(' ').slice(-1)[0] : o.tema.nombre);
   if (o.cocina) ES.cocina = '🍽️ Cocina';
   Object.assign(ES, EST);
-  const VR = { temporada: nav ? VAR.navidad : null, cocina: VAR.cocina }, vsel = { temporada: nav ? 'nv-feliz' : '', cocina: 'ck-antojo' };
+  const NV = o.cocina ? VAR.navidad.concat(VAR.navidadR) : VAR.navidadR.concat(VAR.navidad);
+  const VR = { temporada: nav ? NV : null, cocina: VAR.cocina }, vsel = { temporada: nav ? NV[0][0] : '', cocina: 'ck-antojo' };
   let est = o.tema ? 'temporada' : o.cocina ? 'cocina' : 'moderno', dest = o.dest === 'wa' ? 'wa' : 'ig', conP = o.precio > 0 ? 'si' : 'no';
   const old = document.getElementById('igdlg'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'igdlg';
