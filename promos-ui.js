@@ -154,6 +154,8 @@ export function createPromos(X) {
       const L = vigentes(X.prm(), Date.now());
       return '<div class="card"><b>🔥 Promociones</b><div class="k" style="margin:4px 0 0">Combos, precios especiales y descuentos por cantidad que se muestran en tu catálogo.</div>' +
         (L.length ? '<div class="k" style="margin-top:8px"><b>' + L.length + ' activa' + (L.length === 1 ? '' : 's') + ':</b> ' + L.slice(0, 3).map((p) => esc(p.t === 'cant' ? tituloCant(p, unidad()) : p.titulo)).join(' · ') + (L.length > 3 ? '…' : '') + '</div>' : '') +
+        // Las ofertas de un producto (precio tachado) se ponen en la ficha del producto, no acá: lo avisamos para que se encuentre.
+        (X.biz() === 'productos' || X.biz() === 'ambos' ? '<div class="k" style="margin-top:8px">🏷️ <b>¿Un producto en oferta, con el precio tachado?</b> Andá a Stock, tocá <b>Editar</b> en el producto y usá <b>Poner en oferta</b>.</div>' : '') +
         '<button class="go alt" data-t="promo">Administrar promociones</button></div>';
     }
   };

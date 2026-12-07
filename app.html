@@ -1605,7 +1605,7 @@ var h='<div class="card"><b>'+esc(g.n)+'</b>'+(g.s?'<small style="display:block"
 '<label style="margin-top:14px">Categoría</label><input id="ecat" list="rcats" placeholder="Ej: '+esc(EX('cat'))+'" autocomplete="off" maxlength="30" value="'+esc(fieldOf(b,'cat')||'')+'"><datalist id="rcats">'+catOpts()+'</datalist>'+
 '<label style="margin-top:14px">Mínimo de unidades para precio mayorista</label><input id="emm" type="number" inputmode="numeric" min="0" placeholder="Ej: 4 (vacío = sin mínimo)" value="'+(fieldOf(b,'mm')||'')+'">'+
 '<label style="margin-top:14px">Descripción para el catálogo (opcional)</label><textarea id="edsc" maxlength="160" rows="2" placeholder="Ej: '+esc(EX('d'))+'" style="width:100%;padding:14px 16px;border:0;border-radius:14px;background-color:var(--line);color:var(--ink);font:inherit;font-weight:600;outline:none;resize:vertical">'+esc(fieldOf(b,'d')||'')+'</textarea>'+
-'<label style="margin-top:14px">Precio anterior (opcional)</label><input id="epa" type="number" inputmode="decimal" min="0" placeholder="Ej: 55000" value="'+(fieldOf(b,'pa')||'')+'"><div class="k" style="margin-top:6px">Se muestra tachado en el catálogo, con el % de descuento. Tiene que ser mayor que el precio de venta.</div>'+
+'<div id="eofs">'+ofHtml(g.pn||0,fieldOf(b,'pa')||0)+'</div>'+
 '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="edt" type="checkbox" style="width:auto"'+(baseDocs(b).some(function(d){return d.dt})?' checked':'')+'> ⭐ Destacar en el catálogo (sale arriba, en el carrusel)</label>'+
 '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="eoh" type="checkbox" style="width:auto"'+(baseDocs(b).some(function(d){return d.oh})?' checked':'')+'> No mostrar en el catálogo</label>'+
 (photoOf(b)&&!baseDocs(b).some(function(d){return d.hd})?'<div class="bn warn" style="margin:18px 0 0;font-size:13px">Esta foto se subió con la versión anterior y se ve en baja calidad. Volvé a elegirla abajo para que se vea nítida en el catálogo.</div>':'')+'<label style="margin-top:18px">Foto</label><div style="display:flex;gap:12px;align-items:center"><img id="epv" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px;'+(photoOf(b)?'':'display:none')+'" src="'+photoOf(b)+'"><div style="flex:1"><input id="eph" type="file" accept="image/*">'+(FOTOSOK?'<button class="x" data-edx="pxph" style="display:block;font-size:13px;font-weight:700;text-decoration:underline;margin-top:6px;color:var(--ink)">🖼️ Buscar foto publicitaria</button>':'')+'<button class="x" data-edx="rmph" style="font-size:13px;text-decoration:underline;margin-top:6px">Quitar foto</button></div></div>'+
@@ -1666,7 +1666,23 @@ else{b.set(sref(k0),{n:mv.p,s:mv.s||'',z:mv.z||'',q:increment(-e0)},{merge:true}
 b.set(sref(k1),{n:mv.p,s:mv.s||'',z:z,q:increment(e1)},{merge:true})}
 $('em_ok').disabled=true;
 b.commit().then(function(){o.remove();if(EDK)setTimeout(drawEdit,150)}).catch(function(e){$('em_ok').disabled=false;fail(e)})}}
+// ---------- Oferta en el catálogo (ficha del producto) ----------
+// En oferta = precio de venta más bajo + "precio anterior" (pa) que se ve tachado con el % de descuento.
+// Sin oferta: escribís el precio de oferta (o tocás un %) y al guardar el precio actual pasa a ser el tachado.
+function ofHtml(pn,pa){var on=pa>0&&pa>pn,css='margin-top:16px;padding:14px;border-radius:16px;background:'+(on?'#FEF2F2':'var(--line)');
+if(on)return '<div style="'+css+'"><b style="display:block">🏷️ Está en oferta</b><div class="k" style="margin-top:4px">Se vende a <b>'+money(pn)+'</b> y en el catálogo se ve tachado el precio de antes, con <b>-'+Math.round((1-pn/pa)*100)+'%</b>.</div>'+
+'<label style="margin-top:10px">Precio sin oferta (el tachado)</label><input id="epa" type="number" inputmode="decimal" min="0" value="'+pa+'">'+
+'<button type="button" class="go alt" data-edx="ofno" style="margin-top:10px">Quitar la oferta</button><div class="k" style="margin-top:6px">Al quitarla, el precio de venta vuelve a '+money(pa)+'.</div></div>';
+return '<div style="'+css+'"><b style="display:block">🏷️ Poner en oferta</b><div class="k" style="margin-top:4px">Escribí el precio de oferta o tocá un descuento. En el catálogo se ve el precio actual tachado y el % de descuento.</div>'+
+'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+[10,15,20,25,30,40].map(function(x){return '<button type="button" class="chip" data-edx="of" data-i="'+x+'" style="border:0;border-radius:99px;padding:8px 13px;font:inherit;font-weight:800;background:var(--card);color:var(--ink);cursor:pointer">-'+x+'%</button>'}).join('')+'</div>'+
+'<label style="margin-top:10px">Precio de oferta</label><input id="eof" type="number" inputmode="decimal" min="0" placeholder="Vacío = sin oferta"><input id="epa" type="hidden" value="">'+
+'<div class="k" id="eofk" style="margin-top:6px"></div></div>'}
+function ofPct(x){var pn=+$('epn').value||0;if(!pn){alert('Primero poné el precio de venta por menor.');return}var st=pn>=10000?100:10,v=Math.round(pn*(1-x/100)/st)*st;$('eof').value=v;ofInfo()}
+function ofInfo(){var e=$('eofk'),pn=+$('epn').value||0,v=+($('eof')||{}).value||0;if(!e)return;e.textContent=v&&pn&&v<pn?'Va a quedar: '+money(v)+' (antes '+money(pn)+', -'+Math.round((1-v/pn)*100)+'%).':v&&pn?'El precio de oferta tiene que ser menor que '+money(pn)+'.':''}
+document.addEventListener('input',function(e){var t=e.target;if(t&&(t.id=='eof'||t.id=='epn'))ofInfo()});
 function editAction(a,i){
+if(a=='of'){ofPct(+i);return}
+if(a=='ofno'){var pa0=+$('epa').value||0;if(pa0)$('epn').value=pa0;$('eofs').innerHTML=ofHtml(+$('epn').value||0,0);return}
 if(a=='add'){ESZ.push({z:'',q:'1'});drawEdit()}
 else if(a=='del'){ESZ.splice(+i,1);drawEdit()}
 else if(a=='cancel')closeEdit();
@@ -1677,6 +1693,7 @@ else if(a=='delprod')delProduct();
 else if(a=='save')saveEdit()}
 function saveEdit(){
 var b=EDK,pm=+$('epm').value||0,pn=+$('epn').value||0,mm=Math.max(0,Math.floor(+$('emm').value)||0),oh=$('eoh').checked,cat=$('ecat').value.trim().slice(0,30);
+var ofv=$('eof')?+$('eof').value||0:0;if(ofv){if(!(pn>0)||ofv>=pn){alert('El precio de oferta tiene que ser menor que el precio de venta ('+money(pn)+').');return}$('epa').value=pn;pn=ofv}
 var dsc=$('edsc').value.trim().replace(/\s+/g,' ').slice(0,160),pa=+$('epa').value||0,dt0=fieldOf(b,'dt'),dt=$('edt').checked?(dtOk(dt0)?dt0:dtNext()):false;
 if(pm<0||pn<0||pa<0){alert('Los precios no pueden ser negativos.');return}
 if(pa>0&&pa<=(pn||pm)){alert('El precio anterior tiene que ser mayor que el precio de venta ('+money(pn||pm)+'). Si no hay descuento, dejalo vacío.');return}
