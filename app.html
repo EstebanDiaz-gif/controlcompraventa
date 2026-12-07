@@ -475,6 +475,8 @@ var PRM=[],PREVTAB='';
 var PRO=createPromos({db:db,$:$,esc:esc,money:money,rnd:rnd,fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},
 sid:function(){return SID},biz:function(){return biz()},prm:function(){return PRM},tab:function(){return TAB},show:function(t){show(t)},volver:function(){return PREVTAB||'team'},
 readPhoto:function(f,cb){readPhoto(f,cb)},
+igBase:function(){return {tienda:SNAME,logo:(PUB&&PUB.logo)||'',money:money,marca:(PUB&&PUB.color)||'',link:catLink()}},
+fotoDe:function(id){if(biz()=='almacen'){var p=ST.filter(function(x){return x.id==id})[0];return (p&&p.img)||''}return photoOf(id)},
 productos:function(){var b=biz();if(b=='servicios')return [];if(b=='almacen')return ST.map(function(p){return {id:p.id,n:p.n,pn:p.pn,s:p.s}});
 return stkRows().map(function(g){return {id:g.b,n:g.n,pn:g.pn||g.pm,s:g.s}})},
 cats:function(){var o={};ST.forEach(function(d){if(d.cat)o[d.cat]=1});return Object.keys(o).sort()}});

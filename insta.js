@@ -69,6 +69,7 @@ function vivo(img) {
 }
 
 export function textoInsta(o, est, vr) {
+  if (o.promo && est === 'promo') return textoPromo(o);
   const T = est === 'temporada' && o.tema, l = [];
   if (T) { l.push(T.emoji + ' ' + T.titulo + ' ' + T.emoji, ''); }
   else if (VTX[vr]) l.push(VTX[vr], '');
@@ -83,6 +84,21 @@ export function textoInsta(o, est, vr) {
   if (o.link && !o.consultar) l.push(o.link);
   const m1 = String(o.nombre || '').split(/\s+/)[0] || '', tags = [tag(o.tienda), tag(o.cat), m1.length > 2 ? tag(m1) : '', T ? tag(T.nombre) : ''].filter((x, i, a) => x && a.indexOf(x) === i);
   if (tags.length) l.push('', tags.join(' '));
+  return l.join('\n');
+}
+
+function textoPromo(o) {
+  const P = o.promo, l = [], it = (P.items || []).map((i) => (i.q > 1 ? i.q + '× ' : '') + i.n).join(' + ');
+  const f = (ms) => { const d = new Date(ms); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  if (P.t === 'cant') l.push('🔥 ¡PROMO! ' + P.pct + '% OFF', '🏷️ Llevando ' + P.min + ' o más' + (P.cat ? ' en ' + P.cat : ''));
+  else l.push('🔥 ¡PROMO! ' + o.nombre);
+  if (it) l.push('🛒 ' + it);
+  if (P.desc) l.push(P.desc);
+  if (o.precio > 0) l.push('💲 ' + o.money(o.precio) + (o.antes > o.precio ? ' (antes ' + o.money(o.antes) + ', ahorrás ' + Math.round((1 - o.precio / o.antes) * 100) + '%)' : ''));
+  if (P.hasta) l.push('⏰ Válida hasta el ' + f(P.hasta));
+  if (o.wa) { l.push('', P.t === 'cant' ? '📲 Respondé este estado y aprovechala' : '📲 Respondé este estado y pedila'); if (o.link) l.push('🛍️ ' + o.link); return l.join('\n'); }
+  l.push('', '📲 Pedila por WhatsApp o desde nuestro catálogo (link en la bio)'); if (o.link) l.push(o.link);
+  l.push('', [tag(o.tienda), '#promo', '#oferta'].filter(Boolean).join(' '));
   return l.join('\n');
 }
 
@@ -302,6 +318,8 @@ export const VAR = {
   navidadR: [['nv-regalo', 'El regalo ideal', 'Pedilo por mensaje 💬'], ['nv-urbana', 'Navidad urbana', 'Consultanos por DM / WhatsApp']],
   ropa: [['ro-lookbook', 'Lookbook', 'Catálogo exclusivo · pedilo por mensaje'], ['ro-street', 'Streetwear', 'Pedilo por WhatsApp →'], ['ro-sale', 'Sale', '¡Corré que vuelan! 🏃']],
   almacen: [['al-frescos', 'Frescos', 'Pedilo por WhatsApp 🛵'], ['al-combo', 'Combo', 'Pedilo por WhatsApp 💬'], ['al-promo', 'Promo relámpago', '¡Aprovechá, solo por hoy! ⚡']],
+  promo: [['pr-combo', 'Combo', 'Pedila por WhatsApp 💬'], ['pr-flash', 'Relámpago', '¡Aprovechala! ⚡'], ['pr-ticket', 'Cupón', 'Pedila por mensaje 💬']],
+  promoC: [['pr-off', '% OFF', 'Pedí por WhatsApp 💬'], ['pr-ticket', 'Cupón', 'Pedila por mensaje 💬']],
   cocina: [['ck-antojo', 'Antojo', 'Pedilo desde el catálogo ↑'], ['ck-combo', 'Combo', 'Lo quiero'], ['ck-mantel', 'Mantel', 'Reservá el tuyo'], ['ck-pizarra', 'Pizarra', 'Pedí por WhatsApp'], ['ck-comanda', 'Comanda', 'Armá tu pedido en el catálogo'], ['ck-abierto', 'Abierto', 'Hacé tu pedido']]
 };
 const ctaDe = (v) => { for (const k in VAR) { const x = VAR[k].find((y) => y[0] === v); if (x) return x[2]; } return ''; };
@@ -583,6 +601,96 @@ function alPromo(ctx, W, H, o, img, st) {
   centrado(ctx, pieV(o, 'al-promo', st), W, fy + (st ? 40 : 36), '800 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1);
 }
 
+// ---------- PROMOS (combos y descuentos por cantidad), desde la pantalla Promociones ----------
+// o.promo = la promo; o._imgs = fotos de los productos que incluye (o la foto propia de la promo).
+const fechaC = (ms) => { const d = new Date(ms); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+function itemsTxt(P) { return (P.items || []).map((i) => (i.q > 1 ? i.q + '× ' : '') + i.n).join(' + '); }
+function pctAhorro(o) { return o.precio > 0 && o.antes > o.precio ? Math.round((1 - o.precio / o.antes) * 100) : 0; }
+function fotosDe(o, img) { return o._imgs && o._imgs.length ? o._imgs : img ? [img] : []; }
+function ctaPr(o, v) { const c = o.promo && o.promo.t === 'cant'; return o.wa ? (c ? 'Respondé este estado y aprovechala 💬' : 'Respondé este estado y pedila 💬') : (c && v === 'pr-ticket' ? 'Escribinos y aprovechala 💬' : ctaDe(v)); }
+// Varias fotos en un recuadro: 1 entera, 2 lado a lado, 3 una grande y dos chicas, 4 en cuadrícula.
+function collage(ctx, imgs, x, y, w, h, r, fondo) {
+  ctx.save(); rr(ctx, x, y, w, h, r); ctx.clip(); ctx.fillStyle = fondo || '#eee'; ctx.fillRect(x, y, w, h);
+  const l = imgs.slice(0, 4), g = 8, n = l.length;
+  const c = (im, a, b, c2, d) => { if (im) cover(ctx, im, a, b, c2, d); };
+  if (n === 1) c(l[0], x, y, w, h);
+  else if (n === 2) { c(l[0], x, y, (w - g) / 2, h); c(l[1], x + (w + g) / 2, y, (w - g) / 2, h); }
+  else if (n === 3) { const a = w * 0.58; c(l[0], x, y, a - g / 2, h); c(l[1], x + a + g / 2, y, w - a - g / 2, (h - g) / 2); c(l[2], x + a + g / 2, y + (h + g) / 2, w - a - g / 2, (h - g) / 2); }
+  else if (n >= 4) { const a = (w - g) / 2, b = (h - g) / 2; c(l[0], x, y, a, b); c(l[1], x + a + g, y, a, b); c(l[2], x, y + b + g, a, b); c(l[3], x + a + g, y + b + g, a, b); }
+  ctx.restore();
+}
+function sello(ctx, x, y, R, rot, fill, ink, l1, l2) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = fill; ctx.beginPath();
+  for (let i = 0; i < 28; i++) { const a = (i / 28) * Math.PI * 2, r = i % 2 ? R : R * 0.9; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath(); ctx.fill();
+  ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.font = '800 ' + Math.round(R * 0.26) + 'px ' + FD; ctx.fillText(l1, 0, -R * 0.08); ctx.font = '900 ' + Math.round(R * 0.4) + 'px ' + FD; ctx.fillText(l2, 0, R * 0.36); ctx.restore();
+}
+function prCombo(ctx, W, H, o, img, st) {
+  const P = o.promo || {}, amar = '#FCA311', fotos = fotosDe(o, img);
+  ctx.fillStyle = '#14213D'; ctx.fillRect(0, 0, W, H); const g = ctx.createRadialGradient(W * 0.85, 0, 40, W * 0.85, 0, W); g.addColorStop(0, 'rgba(252,163,17,.22)'); g.addColorStop(1, 'rgba(252,163,17,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  let y = st ? 170 : 80; marcaCentro(ctx, o, W, y, '#fff', st ? 40 : 34);
+  y += st ? 46 : 34; pastilla(ctx, '🔥 PROMO', W / 2, y, '900 ' + (st ? 34 : 30) + 'px ' + FD, amar, '#14213D', 30, st ? 70 : 60); y += (st ? 70 : 60) + (st ? 100 : 80);
+  const T = ajustar(ctx, o.nombre, W - 140, 2, '900', st ? 84 : 70, 44, FD); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; T.l.forEach((t, i) => ctx.fillText(t, W / 2, y + i * T.t * 1.05)); y += (T.l.length - 1) * T.t * 1.05;
+  const it = itemsTxt(P), pr = precioK(o), an = antesDe(o), ab = pctAhorro(o);
+  const resto = (it ? (st ? 76 : 62) : 0) + (pr ? (st ? 110 : 92) : 0) + (an ? (st ? 60 : 50) : 0) + (P.hasta ? (st ? 56 : 46) : 0), fin = st ? H - 330 : H - 110;
+  if (fotos.length) { const cy = y + (st ? 50 : 36), ch = Math.min(st ? 860 : 680, fin - cy - resto), cw = W - 180;
+    if (ch > 160) { ctx.fillStyle = '#fff'; rr(ctx, 80, cy - 10, cw + 20, ch + 20, 34); ctx.fill(); collage(ctx, fotos, 90, cy, cw, ch, 26, '#f1eee8'); y = cy + ch + 10; if (ab) sello(ctx, W - 120, cy + 20, st ? 110 : 96, 0.2, amar, '#14213D', 'AHORRÁS', ab + '%'); } }
+  if (it) { y += st ? 76 : 62; ctx.globalAlpha = 0.9; centrado(ctx, it, W, y, '600 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1; }
+  if (pr) { y += st ? 110 : 92; centrado(ctx, pr, W, y, '900 ' + (st ? 96 : 80) + 'px ' + FD, amar, 1); }
+  if (an) { y += st ? 60 : 50; tachado(ctx, o, W / 2, y, st ? 36 : 30, 'rgba(255,255,255,.7)'); }
+  if (P.hasta) { y += st ? 56 : 46; centrado(ctx, '⏰ Hasta el ' + fechaC(P.hasta), W, y, '700 ' + (st ? 32 : 28) + 'px ' + FD, '#fff', 1); }
+  ctx.globalAlpha = 0.85; centrado(ctx, ctaPr(o, 'pr-combo'), W, st ? Math.max(y + 100, H - 250) : Math.max(y + 56, H - 44), '700 ' + (st ? 34 : 28) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1;
+}
+function prFlash(ctx, W, H, o, img, st) {
+  const P = o.promo || {}, fotos = fotosDe(o, img);
+  let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FF7A1A'); g.addColorStop(1, '#E94E04'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.translate(W / 2, H * 0.36); ctx.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 16; i++) { ctx.rotate(Math.PI / 8); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-90, -H); ctx.lineTo(90, -H); ctx.closePath(); ctx.fill(); } ctx.restore();
+  const top = st ? 180 : 80; centrado(ctx, o.tienda || '', W, top, '900 ' + (st ? 50 : 42) + 'px ' + FD, '#fff', 1);
+  const by = top + (st ? 200 : 160), bw = W - 170, bh = st ? 270 : 224;
+  ctx.save(); ctx.translate(W / 2, by); ctx.rotate(-0.06); ctx.shadowColor = 'rgba(120,40,0,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(-bw / 2 + 30, -bh / 2); ctx.lineTo(bw / 2, -bh / 2); ctx.lineTo(bw / 2 - 30, bh / 2); ctx.lineTo(-bw / 2, bh / 2); ctx.closePath(); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; const T = ajustar(ctx, o.nombre, bw - 160, 1, '900', st ? 76 : 64, 36, FD); ctx.fillText(T.l[0], 24, -bh * 0.08);
+  const pr = precioK(o) || '¡Consultá!', PP = ajustar(ctx, pr, bw - 200, 1, '900', st ? 104 : 88, 48, FD); ctx.fillStyle = '#E94E04'; ctx.fillText(PP.l[0], 24, bh * 0.36); ctx.restore();
+  sello(ctx, 140, by - bh / 2 - 6, st ? 100 : 86, -0.2, '#FFD60A', '#B3261E', P.hasta ? 'HASTA EL' : '¡SOLO', P.hasta ? fechaC(P.hasta) : 'HOY!');
+  let y = by + bh / 2 + 24; const an = antesDe(o), ab = pctAhorro(o);
+  if (an) { y += st ? 54 : 44; tachado(ctx, o, W / 2, y, st ? 36 : 30, '#fff'); if (ab) { ctx.font = '800 ' + (st ? 36 : 30) + 'px ' + FD; } }
+  const it = itemsTxt(P); if (it) { y += st ? 60 : 50; centrado(ctx, it, W, y, '700 ' + (st ? 34 : 29) + 'px ' + FD, '#FFF1E0', 1); }
+  const fy = st ? H - 300 : H - 70;
+  if (fotos.length) { const py = y + (st ? 44 : 32), ph = fy - py - (st ? 60 : 40), pw = W - 200; if (ph > 160) { ctx.fillStyle = '#fff'; rr(ctx, 90, py - 10, pw + 20, ph + 20, 34); ctx.fill(); collage(ctx, fotos, 100, py, pw, ph, 26, '#FFE6D2'); if (ab) sello(ctx, W - 110, py + ph - 20, st ? 100 : 88, 0.18, '#FFD60A', '#B3261E', 'AHORRÁS', ab + '%'); } }
+  centrado(ctx, ctaPr(o, 'pr-flash'), W, fy + (st ? 40 : 36), '800 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1);
+}
+function prTicket(ctx, W, H, o, img, st) {
+  const P = o.promo || {}, cant = P.t === 'cant', fotos = cant ? [] : fotosDe(o, img), c = parse(o.marca || ''), bg = o.marca && lum(c) < 0.35 ? hex(c) : '#1E3A8A';
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H); ctx.fillStyle = 'rgba(255,255,255,.06)'; for (let i = -H; i < W; i += 70) { ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 30, 0); ctx.lineTo(i + 30 + H, H); ctx.lineTo(i + H, H); ctx.closePath(); ctx.fill(); }
+  const tx = 90, tw = W - 180, ink = '#16181d', it = cant ? '' : itemsTxt(P), pr = cant ? P.pct + '% OFF' : precioK(o), an = antesDe(o);
+  ctx.font = '900 ' + (st ? 76 : 64) + 'px ' + FD; const nL = lineas(ctx, cant ? (P.cat ? 'En ' + P.cat : 'En toda la tienda') : o.nombre, tw - 100, 2).length, lh = st ? 82 : 70;
+  const fh = fotos.length ? (st ? 560 : 400) : 0;
+  const arriba = (st ? 70 : 60) + (fh ? fh + 50 : 0) + (st ? 80 : 66) + (nL - 1) * lh + (it ? (st ? 62 : 52) : 0) + (cant ? (st ? 62 : 52) : 0) + (st ? 50 : 40);
+  const abajo = (st ? 150 : 124) + (an ? (st ? 56 : 46) : 0) + (P.hasta ? (st ? 54 : 46) : 0) + (st ? 50 : 40);
+  const th = arriba + abajo, ty = st ? Math.max(200, (H - th) / 2 - 60) : Math.max(60, (H - 60 - th) / 2), cutY = ty + arriba;
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.3)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = '#FFFDF7'; rr(ctx, tx, ty, tw, th, 30); ctx.fill(); ctx.restore();
+  ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(tx, cutY, 34, 0, Math.PI * 2); ctx.arc(tx + tw, cutY, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 4; ctx.setLineDash([16, 14]); ctx.beginPath(); ctx.moveTo(tx + 50, cutY); ctx.lineTo(tx + tw - 50, cutY); ctx.stroke(); ctx.setLineDash([]);
+  let y = ty + (st ? 70 : 60); ctx.fillStyle = bg; ctx.font = '800 ' + (st ? 30 : 26) + 'px ' + FD; ctx.textAlign = 'center'; espaciado(ctx, ('CUPÓN · ' + (o.tienda || '')).toUpperCase(), W / 2, y, 5, 'center');
+  if (fh) { collage(ctx, fotos, tx + 40, y + 30, tw - 80, fh, 22, '#efeae0'); y += fh + 50; }
+  if (cant) { y += st ? 80 : 66; centrado(ctx, 'Llevando ' + P.min + ' o más', W, y, '900 ' + (st ? 76 : 64) + 'px ' + FD, ink, 1); y += st ? 62 : 52; centrado(ctx, P.cat ? 'en ' + P.cat : 'en toda la tienda', W, y, '600 ' + (st ? 40 : 34) + 'px ' + FD, '#555', 1); }
+  else { y += st ? 80 : 66; centrado(ctx, o.nombre, W, y, '900 ' + (st ? 76 : 64) + 'px ' + FD, ink, 2, lh); y += (nL - 1) * lh; if (it) { y += st ? 62 : 52; centrado(ctx, it, W, y, '600 ' + (st ? 34 : 29) + 'px ' + FD, '#555', 1); } }
+  y = cutY + (st ? 150 : 124); centrado(ctx, pr || '¡Consultá!', W, y, '900 ' + (st ? 110 : 92) + 'px ' + FD, bg, 1);
+  if (an) { y += st ? 56 : 46; tachado(ctx, o, W / 2, y, st ? 34 : 30, '#777'); }
+  if (P.hasta) { y += st ? 54 : 46; centrado(ctx, 'Válido hasta el ' + fechaC(P.hasta), W, y, '700 ' + (st ? 32 : 28) + 'px ' + FD, ink, 1); }
+  ctx.globalAlpha = 0.9; centrado(ctx, ctaPr(o, 'pr-ticket'), W, st ? Math.max(ty + th + 100, H - 250) : H - 30, '700 ' + (st ? 34 : 28) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1;
+}
+function prOff(ctx, W, H, o, img, st) {
+  const P = o.promo || {}; let g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#D6246E'); g.addColorStop(1, '#FF8A00'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.beginPath(); ctx.arc(W * 0.85, H * 0.18, 300, 0, Math.PI * 2); ctx.fill(); ctx.beginPath(); ctx.arc(W * 0.1, H * 0.85, 260, 0, Math.PI * 2); ctx.fill();
+  let y = st ? 190 : 100; marcaCentro(ctx, o, W, y, '#fff', st ? 44 : 38);
+  const cy = st ? H * 0.43 : H * 0.44; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(0,0,0,.18)'; ctx.shadowBlur = 30;
+  ctx.font = '900 ' + (st ? 360 : 300) + 'px ' + FD; ctx.fillText((P.pct || 0) + '%', W / 2, cy); ctx.font = '900 ' + (st ? 150 : 124) + 'px ' + FD; ctx.fillText('OFF', W / 2, cy + (st ? 150 : 126)); ctx.shadowBlur = 0;
+  y = cy + (st ? 270 : 220); centrado(ctx, 'Llevando ' + (P.min || 2) + ' o más', W, y, '800 ' + (st ? 62 : 52) + 'px ' + FD, '#fff', 1);
+  y += st ? 66 : 56; centrado(ctx, P.cat ? 'en ' + P.cat : 'en toda la tienda', W, y, '600 ' + (st ? 42 : 36) + 'px ' + FD, '#FFF1E6', 1);
+  if (P.hasta) { y += st ? 90 : 70; pastilla(ctx, '⏰ Hasta el ' + fechaC(P.hasta), W / 2, y - (st ? 50 : 44), '800 ' + (st ? 34 : 30) + 'px ' + FD, '#fff', '#D6246E', 30, st ? 70 : 60); }
+  centrado(ctx, ctaPr(o, 'pr-off'), W, st ? Math.max(y + 110, H - 250) : H - 50, '700 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1);
+}
+
 // ---------- COCINA ----------
 function rojoDe(o) { const c = parse(o.marca || ''); return o.marca && lum(c) < 0.5 ? c : { r: 227, g: 30, b: 36 }; }
 function ckAntojo(ctx, W, H, o, img, st) {
@@ -674,7 +782,7 @@ function ckAbierto(ctx, W, H, o, img, st) {
   if (pr) { y += st ? 64 : 52; centrado(ctx, pr, W, y, '400 ' + (st ? 64 : 50) + 'px ' + FA, '#ff8aa1', 1); }
   if (!o.wa) boton(ctx, pieV(o, 'ck-abierto', st), W, H - (st ? 300 : 120), hex(rojoDe(o)), '#fff'); else { ctx.globalAlpha = 0.85; centrado(ctx, pie(o, st), W, H - (st ? 250 : 50), '600 32px ' + FD, '#fff', 1); ctx.globalAlpha = 1; }
 }
-const VFN = { 'ro-lookbook': roLookbook, 'ro-street': roStreet, 'ro-sale': roSale, 'al-frescos': alFrescos, 'al-combo': alCombo, 'al-promo': alPromo, 'nv-regalo': nvRegalo, 'nv-urbana': nvUrbana, 'nv-feliz': nvFeliz, 'nv-estilo': nvEstilo, 'nv-especial': nvEspecial, 'nv-ya': nvYa, 'ck-antojo': ckAntojo, 'ck-combo': ckCombo, 'ck-mantel': ckMantel, 'ck-pizarra': ckPizarra, 'ck-comanda': ckComanda, 'ck-abierto': ckAbierto };
+const VFN = { 'pr-combo': prCombo, 'pr-flash': prFlash, 'pr-ticket': prTicket, 'pr-off': prOff, 'ro-lookbook': roLookbook, 'ro-street': roStreet, 'ro-sale': roSale, 'al-frescos': alFrescos, 'al-combo': alCombo, 'al-promo': alPromo, 'nv-regalo': nvRegalo, 'nv-urbana': nvUrbana, 'nv-feliz': nvFeliz, 'nv-estilo': nvEstilo, 'nv-especial': nvEspecial, 'nv-ya': nvYa, 'ck-antojo': ckAntojo, 'ck-combo': ckCombo, 'ck-mantel': ckMantel, 'ck-pizarra': ckPizarra, 'ck-comanda': ckComanda, 'ck-abierto': ckAbierto };
 
 export function dibujar(cv, o, img, fmt, est, vr, sc) {
   const F = FMT[fmt] || FMT.post, W = F.w, H = F.h, ctx = cv.getContext('2d'); sc = sc || 1;
@@ -700,11 +808,14 @@ export function abrirInsta(o) {
   const nav = !!(o.tema && o.tema.id === 'navidad'), ES = {};
   if (o.tema) ES.temporada = o.tema.emoji + ' ' + (o.tema.nombre.length > 12 ? o.tema.nombre.split(' ').slice(-1)[0] : o.tema.nombre);
   if (o.cocina) ES.cocina = '🍽️ Cocina';
-  Object.assign(ES, EST);
+  // Una promo: su pestaña va primero (y sola si es un descuento por cantidad, que no tiene foto ni precio).
+  if (o.promo) { delete ES.temporada; delete ES.cocina; ES.promo = '🔥 Promo'; }
+  if (!o.promo || o.promo.t !== 'cant') Object.assign(ES, EST);
   const NV = o.cocina ? VAR.navidad.concat(VAR.navidadR) : VAR.navidadR.concat(VAR.navidad);
   const VR = { temporada: nav ? NV : null, cocina: VAR.cocina }, vsel = { temporada: nav ? NV[0][0] : '', cocina: 'ck-antojo' };
+  if (o.promo) { VR.promo = o.promo.t === 'cant' ? VAR.promoC : VAR.promo; vsel.promo = VR.promo[0][0]; }
   const RB = RUB[o.rubro]; if (RB) Object.keys(RB).forEach((k) => { VR[k] = [VAR[o.rubro].find((x) => x[0] === RB[k]), ['', 'Clásico']]; vsel[k] = RB[k]; });
-  let est = o.tema ? 'temporada' : o.cocina ? 'cocina' : 'moderno', dest = o.dest === 'wa' ? 'wa' : 'ig', conP = o.precio > 0 ? 'si' : 'no';
+  let est = o.promo ? 'promo' : o.tema ? 'temporada' : o.cocina ? 'cocina' : 'moderno', dest = o.dest === 'wa' ? 'wa' : 'ig', conP = o.precio > 0 ? 'si' : 'no';
   const old = document.getElementById('igdlg'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'igdlg';
   d.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center';
@@ -713,7 +824,7 @@ export function abrirInsta(o) {
     '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><b style="font-size:19px" id="igtit"></b><button type="button" class="x" data-igx="1" style="font-size:15px;font-weight:700;text-decoration:underline">Cerrar</button></div>' +
     seg('igd', DEST, dest) +
     '<div id="igest">' + seg('ige', ES, est) + '</div><div id="igvar" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px"></div><div id="igfmt">' + seg('igf', FMT, 'post') + '</div>' +
-    (o.precio > 0 ? seg('igp', PRE, conP) : '<div class="k" style="margin-top:8px">Este producto no tiene precio cargado: se publica con <b>Consultá precio</b>.</div>') +
+    (o.precio > 0 ? seg('igp', PRE, conP) : o.promo ? '' : '<div class="k" style="margin-top:8px">Este producto no tiene precio cargado: se publica con <b>Consultá precio</b>.</div>') +
     '<div style="display:flex;justify-content:center;background:var(--card,#f4f3f0);border-radius:16px;padding:10px;margin-top:10px"><canvas id="igcv" style="width:auto;max-width:100%;max-height:48vh;border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.2)"></canvas></div>' +
     '<label for="igtx" style="margin-top:14px" id="igtl">Texto de la publicación</label><textarea id="igtx" rows="7" style="width:100%;font:inherit;font-size:15px;line-height:1.4"></textarea>' +
     '<button type="button" class="go" id="igsh" style="margin-top:12px"></button>' +
@@ -781,6 +892,7 @@ export function abrirInsta(o) {
   };
   destino(); render();
   Promise.all([fuentes(), loadImg(o.logo).then((l) => { o._lg = l; })]).then(render);
+  if (o.fotos && o.fotos.length) Promise.all(o.fotos.slice(0, 4).map(loadImg)).then((l) => { o._imgs = l.filter(Boolean); if (!img && o._imgs.length) img = o._imgs[0]; render(); });
   loadImg(o.foto).then((i) => { if (i) { img = i; render(); } return o.fotoHD ? o.fotoHD() : ''; })
     .then((hd) => (hd ? loadImg(hd) : null)).then((i) => { if (i && document.body.contains(d)) { img = i; render(); } }).catch(() => {});
   return d;

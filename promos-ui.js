@@ -1,7 +1,8 @@
 // Pantalla "Promociones" de la app (administrador). Sirve para todos los rubros.
 // Guarda en stores/{sid}/public/promos = {list:[...]} y la foto de cada promo en public/promoimg_{id}.
-import { doc, setDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { doc, getDoc, setDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { MAX_PROMOS, vigentes, tituloCant, precioNormal, ahorro } from './promos.js';
+import { abrirInsta } from './insta.js';
 
 // X: db, $, esc, money, fail, canWrite, blockedCard, sid(), biz(), prm(), productos() → [{id,n,pn,img}], cats() → [..], readPhoto, rnd, tab(), show(t)
 export function createPromos(X) {
@@ -37,9 +38,21 @@ export function createPromos(X) {
       const t = p.t === 'cant' ? tituloCant(p, unidad()) : p.titulo;
       const det = p.t === 'cant' ? 'Descuento automático en el pedido' : money(p.precio) + (p.antes > p.precio ? ' <s style="opacity:.6">' + money(p.antes) + '</s> · ahorrás ' + ahorro(p) + '%' : '') + (p.items && p.items.length ? ' · ' + p.items.map((i) => (i.q > 1 ? i.q + '× ' : '') + esc(i.n)).join(' + ') : '');
       h += '<div class="it"><div><b>' + (p.t === 'cant' ? '🏷️ ' : '🔥 ') + esc(t) + '</b><small>' + det + '</small><small>' + (venc ? '<span class="neg">Vencida el ' + fdate(p.hasta) + '</span>' : p.on === false ? 'Pausada' : (p.hasta ? 'Activa hasta el ' + fdate(p.hasta) : 'Activa')) + '</small></div>' +
-        '<div style="white-space:nowrap"><button class="x" data-pm="edit" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">Editar</button> <button class="x" data-pm="tog" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">' + (p.on === false ? 'Activar' : 'Pausar') + '</button> <button class="x" data-pm="del" data-id="' + esc(p.id) + '" aria-label="Borrar">×</button></div></div>';
+        '<div style="white-space:nowrap">' + (X.igBase && !venc ? '<button class="x" data-pm="ig" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">📲 Publicar</button> ' : '') + '<button class="x" data-pm="edit" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">Editar</button> <button class="x" data-pm="tog" data-id="' + esc(p.id) + '" style="font-size:14px;text-decoration:underline">' + (p.on === false ? 'Activar' : 'Pausar') + '</button> <button class="x" data-pm="del" data-id="' + esc(p.id) + '" aria-label="Borrar">×</button></div></div>';
     });
     box.innerHTML = h + '</div>';
+  }
+
+  // Publicar la promo en el estado de WhatsApp o en Instagram, con las fotos de sus productos (o la foto propia de la promo).
+  function publicar(id) {
+    const p = list().find((x) => x.id === id); if (!p || !X.igBase) return;
+    const fotos = (p.items || []).map((i) => X.fotoDe && X.fotoDe(i.id)).filter(Boolean);
+    const abrir = (propia) => abrirInsta(Object.assign(X.igBase(), {
+      dest: 'wa', promo: p, nombre: p.t === 'cant' ? tituloCant(p, unidad()) : p.titulo, precio: p.t === 'cant' ? 0 : +p.precio || 0, antes: +p.antes || 0,
+      foto: propia || fotos[0] || '', fotos: propia ? [propia] : fotos, detalle: p.desc || ''
+    }));
+    if (p.img && p.t === 'combo') getDoc(ref('promoimg_' + id)).then((d) => abrir((d.exists() && d.data().f) || ''), () => abrir(''));
+    else abrir('');
   }
 
   function nuevo(t) {
@@ -134,6 +147,7 @@ export function createPromos(X) {
     if (a === 'back') X.show(X.volver());
     else if (a === 'new') nuevo(el.dataset.t2);
     else if (a === 'edit') editar(id);
+    else if (a === 'ig') publicar(id);
     else if (a === 'cancel') { E = null; draw(); }
     else if (a === 'save') save();
     else if (a === 'tog') { const L = list(), p = L.find((x) => x.id === id); if (p) { p.on = p.on === false; guardar(L); } }
