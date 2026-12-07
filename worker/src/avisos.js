@@ -2,6 +2,7 @@
 import { aGet, aMerge, aQuery } from './admin.js';
 import { enviar, subOk, aUno } from './push.js';
 import { deriveState } from '../../access.js';
+import { revLink } from '../../resenas.js';
 
 const DAY = 864e5;
 const APP = (env) => (env.APP_URL || 'https://pekeronapp.com') + '/app.html';
@@ -253,9 +254,15 @@ export async function clienteEstado(env, sid, id) {
   const sub = await env.MP.get('cli:' + sid + ':' + id, 'json'); if (!sub) return false;
   const d = await aGet(env, 'stores/' + sid + '/pedidos/' + id);
   if (!d || !(Math.abs(Date.now() - (d.upd || 0)) < 10 * 60000)) return false;
-  const m = msgCliente(Object.assign({ id }, d), await nombreTienda(env, sid)); if (!m) return false;
+  let m = msgCliente(Object.assign({ id }, d), await nombreTienda(env, sid));
+  // Entregado: si el local cargó su link de reseñas de Google, el aviso lleva a dejar la reseña (se le manda a todos por igual).
+  if (!m && ['entregado', 'rendir', 'servido'].includes(d.st)) {
+    const rv = revLink(((await aGet(env, 'stores/' + sid + '/public/info')) || {}).grev);
+    if (rv) m = { t: '🎉 ¡Gracias por tu pedido!', b: '¿Cómo te atendimos? Tocá acá y contanos tu experiencia en Google.', u: rv };
+  }
+  if (!m) return false;
   if (!await una(env, 'cli:' + sid + ':' + id + ':' + d.st)) return false;
-  const vivo = await aUno(env, sub, Object.assign(m, { u: linkPedido(env, sid, id), tag: 'ped-' + id }));
+  const vivo = await aUno(env, sub, Object.assign(m, { u: m.u || linkPedido(env, sid, id), tag: 'ped-' + id }));
   if (!vivo || FIN.includes(d.st)) await env.MP.delete('cli:' + sid + ':' + id);
   return true;
 }

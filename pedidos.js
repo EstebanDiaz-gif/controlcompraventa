@@ -9,6 +9,7 @@ import { collection, doc, onSnapshot, query, where, updateDoc, setDoc, getDocs, 
 import { tkConfig, imprimirComanda, codPedido } from './ticket.js';
 import { qrCanvas } from './qr.js';
 import { PAGOS_URL } from './pagos-config.js';
+import { revLink, REV_TXT } from './resenas.js';
 import { canalPedido, apNombreHtml } from './almacen-calc.js';
 
 const ACTIVOS = ['nuevo', 'ok', 'listo', 'camino', 'rendir', 'servido'];
@@ -347,6 +348,8 @@ export function createPedidos(X) {
     if (p.st === 'camino') return h + 'Tu pedido ' + c + ' de ' + t + ' ya salió y va en camino 🛵' + lk;
     if (p.st === 'listo' && p.tipo === 'ret') return h + 'Tu pedido ' + c + ' de ' + t + ' ya está listo para retirar ✅' + lk;
     if (p.st === 'ok') return h + 'Confirmamos tu pedido ' + c + ' en ' + t + '. Ya lo estamos preparando 👨‍🍳' + lk;
+    const rv = revLink(((X.pub && X.pub()) || {}).grev);
+    if (/^(entregado|rendir|servido)$/.test(p.st) || p.cob) return h + '¡Gracias por tu pedido ' + c + ' en ' + t + '! 🙌' + (rv ? '\n\n' + REV_TXT + ': ' + rv : '');
     return h + 'Te escribimos por tu pedido ' + c + ' en ' + t + '.';
   }
   function avisarListo(p) { if (p.tipo === 'mesa' && PAGOS_URL) setTimeout(() => fetch(PAGOS_URL + '/push/listo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sid: sidOn, id: p.id }) }).catch(() => {}), 1500); }

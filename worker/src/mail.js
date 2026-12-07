@@ -4,6 +4,7 @@
 // Solo reciben los clientes que tildaron "Quiero recibir promos" (cr.mk) y cada mail trae su link para darse de baja.
 import { aGet, aQuery, aMerge, aCommit } from './admin.js';
 import { qrPng } from './qrpng.js';
+import { revLink } from '../../resenas.js';
 
 const BREVO = 'https://api.brevo.com/v3/smtp/email';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -56,7 +57,7 @@ export function armar(o) {
     '<h1 style="margin:14px 0 12px;font-size:28px;line-height:1.2;color:#111827">' + esc(o.as) + '</h1>' +
     '<div style="font-size:16px;line-height:1.6;color:#374151">' + parr + '</div></td></tr>' +
     cup +
-    (o.link ? '<tr><td style="padding:20px 24px 6px"><a href="' + esc(o.link) + '" style="display:block;background:' + c + ';color:' + ink + ';text-decoration:none;font-weight:bold;font-size:17px;padding:16px 22px;border-radius:14px;text-align:center">Ver el menú y pedir →</a></td></tr>' : '') +
+    (o.link ? '<tr><td style="padding:20px 24px 6px"><a href="' + esc(o.link) + '" style="display:block;background:' + c + ';color:' + ink + ';text-decoration:none;font-weight:bold;font-size:17px;padding:16px 22px;border-radius:14px;text-align:center">' + esc(o.btn || 'Ver el menú y pedir →') + '</a></td></tr>' : '') +
     (datos.length ? '<tr><td style="padding:16px 24px 4px;font-size:14px;line-height:1.8;color:#4B5563;text-align:center">' + datos.join(' &nbsp;·&nbsp; ') + '</td></tr>' : '') +
     '<tr><td style="height:22px;line-height:22px;font-size:0">&nbsp;</td></tr>' +
     '</table>' +
@@ -155,6 +156,34 @@ export async function promo(env, uid, email, b, origen) {
   await env.MP.put(kt, String(Date.now()), { expirationTtl: 86400 });
   await env.MP.put(kd, String(usados + van.length), { expirationTtl: 2 * 86400 });
   return { ok: true, n: van.length, falta: dest.length > van.length ? 'Por el tope diario quedaron ' + (dest.length - van.length) + ' sin mandar. Mandales la promo mañana.' : '' };
+}
+
+// Después de entregar un pedido del catálogo: un mail para que el cliente deje su reseña en Google.
+// Solo a clientes con cuenta que aceptaron recibir mails del local (cr.mk), una vez por pedido y como mucho uno cada 30 días
+// por cliente. Se le manda a todos por igual (Google no permite pedirle reseña solo a los conformes). El local lo puede apagar (info.rvm = false).
+export async function resenaMail(env, sid, id, origen) {
+  if (!env.BREVO_KEY) return false;
+  if (!env.MAIL_FROM) env = { ...env, MAIL_FROM: 'promos@pekeronapp.com' };
+  if (!/^[A-Za-z0-9]{12,40}$/.test(String(id)) || !/^[A-Za-z0-9_-]{1,64}$/.test(String(sid))) return false;
+  const d = await aGet(env, 'stores/' + sid + '/pedidos/' + id);
+  if (!d || !d.uid || !['entregado', 'rendir', 'servido'].includes(d.st) || !(Math.abs(Date.now() - (d.upd || 0)) < 10 * 60000)) return false;
+  const info = (await aGet(env, 'stores/' + sid + '/public/info')) || {}, rv = revLink(info.grev);
+  if (!rv || info.rvm === false) return false;
+  const c = await aGet(env, 'stores/' + sid + '/cr/' + d.uid);
+  if (!c || !c.mk || !emailOk(c.em)) return false;
+  const k1 = 'mail:rv:' + sid + ':' + id, k2 = 'mail:rvc:' + sid + ':' + d.uid;
+  if (await env.MP.get(k1) || await env.MP.get(k2)) return false;
+  const kd = 'mail:d:' + hoy(), usados = +(await env.MP.get(kd) || 0);
+  if (usados >= (+env.MAIL_DIA || 300)) return false;
+  await env.MP.put(k1, '1', { expirationTtl: 7 * 86400 }); await env.MP.put(k2, '1', { expirationTtl: 30 * 86400 }); await env.MP.put(kd, String(usados + 1), { expirationTtl: 2 * 86400 });
+  const tienda = String(info.name || 'el local').slice(0, 60), nom = String(c.n || '').trim().split(/\s+/)[0].replace(/[<>"]/g, '').slice(0, 30);
+  const logo = /^data:image\/(png|jpeg|gif|webp);base64,/.test(String(info.logo || '')) ? origen + '/mail/logo?s=' + encodeURIComponent(sid) + '&v=' + String(info.logo).length : '';
+  const was = Array.isArray(info.was) && info.was[0] && info.was[0].w ? info.was[0].w : info.wa;
+  const baja = origen + '/mail/baja?s=' + encodeURIComponent(sid) + '&u=' + encodeURIComponent(d.uid) + '&k=' + await firma(env, sid + ':' + d.uid);
+  const tx = '¡Hola' + (nom ? ' ' + nom : '') + '! Gracias por tu pedido en ' + tienda + '.\n\n¿Cómo te atendimos? Si tenés un minuto, contanos tu experiencia en Google. Nos ayuda a mejorar y a que más gente nos conozca.';
+  await brevo(env, { sender: { name: tienda.replace(/[<>"]/g, ''), email: env.MAIL_FROM }, to: [{ email: c.em, name: nom || undefined }], subject: '¿Cómo estuvo tu pedido en ' + tienda + '?',
+    htmlContent: armar({ as: '¿Cómo estuvo tu pedido?', tx, link: rv, btn: '⭐ Dejar mi reseña en Google', tienda, color: info.color, logo, addr: info.addr, wa: was, ig: info.ig, baja }), tags: ['resena', 'sid-' + sid] });
+  return true;
 }
 
 // GET /mail/baja?s=&u=&k=  → deja de mandarle promos de ese local.

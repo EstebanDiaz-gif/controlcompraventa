@@ -121,3 +121,27 @@ test('vence a las 23:59 de Argentina', () => {
   assert.equal(new Date(vence(7, ahora)).toISOString(), '2026-11-28T02:59:59.000Z');
   assert.equal(venceTxt(vence(7, ahora)), 'el viernes 27/11');
 });
+
+import { resenaMail } from './src/mail.js';
+test('reseña por mail: una vez por pedido, solo a quien aceptó mails y con link de Google', async () => {
+  const now = Date.now();
+  const docs = {
+    'stores/s1/public/info': { name: 'Burger Town', grev: 'https://g.page/r/abc/review', color: '#E11D48' },
+    'stores/s1/pedidos/AAAAAAAAAAAAAAAA': { st: 'entregado', uid: 'u1', upd: now },
+    'stores/s1/pedidos/BBBBBBBBBBBBBBBB': { st: 'entregado', uid: 'u2', upd: now },
+    'stores/s1/pedidos/CCCCCCCCCCCCCCCC': { st: 'ok', uid: 'u1', upd: now },
+    'stores/s1/cr/u1': { em: 'ana@x.com', n: 'Ana Pérez', mk: true },
+    'stores/s1/cr/u2': { em: 'beto@x.com', n: 'Beto', mk: false }
+  };
+  const E = await entorno(docs);
+  assert.equal(await resenaMail(E.env, 's1', 'CCCCCCCCCCCCCCCC', 'https://w'), false);   // todavía no entregado
+  assert.equal(await resenaMail(E.env, 's1', 'BBBBBBBBBBBBBBBB', 'https://w'), false);   // no aceptó mails
+  assert.equal(await resenaMail(E.env, 's1', 'AAAAAAAAAAAAAAAA', 'https://w'), true);
+  assert.equal(await resenaMail(E.env, 's1', 'AAAAAAAAAAAAAAAA', 'https://w'), false);   // ya se mandó
+  assert.equal(E.enviados.length, 1);
+  const m = E.enviados[0];
+  assert.equal(m.to[0].email, 'ana@x.com'); assert.match(m.subject, /Burger Town/);
+  assert.match(m.htmlContent, /g\.page\/r\/abc\/review/); assert.match(m.htmlContent, /Dejar mi reseña en Google/); assert.match(m.htmlContent, /mail\/baja/);
+  docs['stores/s1/public/info'].rvm = false; docs['stores/s1/pedidos/DDDDDDDDDDDDDDDD'] = { st: 'entregado', uid: 'u3', upd: now }; docs['stores/s1/cr/u3'] = { em: 'c@x.com', mk: true };
+  assert.equal(await resenaMail(E.env, 's1', 'DDDDDDDDDDDDDDDD', 'https://w'), false);   // el local lo apagó
+});
