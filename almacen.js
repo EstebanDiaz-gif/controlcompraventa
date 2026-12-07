@@ -595,7 +595,7 @@ export function createAlmacen(X) {
   function instaProd(id, dest) {
     const p = prod(id); if (!p) return; const L = X.catLink ? X.catLink() : '';
     abrirInsta({ dest, historia: X.isAdm && X.isAdm() ? () => X.hist(p.id) : null, nombre: p.n, precio: p.pn, porKg: !!p.w, cat: p.cat, foto: p.img || '', logo: (X.pub() || {}).logo || '', tema: X.igTema ? X.igTema() : null, tienda: X.sname() || '', money,
-      cocina: !!(X.gastro && X.gastro()), horario: (X.pub() || {}).hours || '', marca: (X.pub() || {}).color || '',
+      cocina: !!(X.gastro && X.gastro()), rubro: X.gastro && X.gastro() ? '' : 'almacen', antes: +p.pa || 0, horario: (X.pub() || {}).hours || '', marca: (X.pub() || {}).color || '',
       link: L ? L + (L.indexOf('?') >= 0 ? '&' : '?') + 'p=' + encodeURIComponent(p.id) : '',
       fotoHD: () => (p.hd ? getDoc(ref('public', fotoId(p.id))).then((s) => (s.exists() && s.data().f) || '').catch(() => '') : Promise.resolve('')) });
   }

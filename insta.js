@@ -68,11 +68,12 @@ function vivo(img) {
   } catch (e) { return null; }
 }
 
-export function textoInsta(o, est) {
+export function textoInsta(o, est, vr) {
   const T = est === 'temporada' && o.tema, l = [];
   if (T) { l.push(T.emoji + ' ' + T.titulo + ' ' + T.emoji, ''); }
+  else if (VTX[vr]) l.push(VTX[vr], '');
   l.push('✨ ' + o.nombre);
-  if (o.precio > 0) l.push('💲 ' + o.money(o.precio) + (o.porKg ? ' el kilo' : ''));
+  if (o.precio > 0) l.push('💲 ' + o.money(o.precio) + (o.porKg ? ' el kilo' : '') + (o.antes > o.precio ? ' (antes ' + o.money(o.antes) + ')' : ''));
   else if (o.consultar) l.push('💬 Consultá el precio ' + (o.wa ? 'respondiendo este estado' : 'por mensaje'));
   if (o.detalle) l.push(o.detalle);
   if (T && T.regalo && T.wa) l.push('🎁 Ideal ' + T.wa);
@@ -80,7 +81,7 @@ export function textoInsta(o, est) {
   if (o.wa) { if (o.link && !o.consultar) l.push('', '🛍️ Pedilo desde el catálogo: ' + o.link); else if (!o.consultar) l.push('', '📲 Respondé este estado para pedirlo'); return l.join('\n'); }
   l.push('', o.consultar ? '📲 Escribinos por mensaje o mirá nuestro catálogo (link en la bio)' : '📲 Pedilo por WhatsApp o desde nuestro catálogo (link en la bio)');
   if (o.link && !o.consultar) l.push(o.link);
-  const tags = [tag(o.tienda), tag(o.cat), T ? tag(T.nombre) : ''].filter(Boolean);
+  const m1 = String(o.nombre || '').split(/\s+/)[0] || '', tags = [tag(o.tienda), tag(o.cat), m1.length > 2 ? tag(m1) : '', T ? tag(T.nombre) : ''].filter((x, i, a) => x && a.indexOf(x) === i);
   if (tags.length) l.push('', tags.join(' '));
   return l.join('\n');
 }
@@ -299,6 +300,8 @@ export const VAR = {
   navidad: [['nv-feliz', '¡Feliz Navidad!', 'Reservá el tuyo 📞'], ['nv-estilo', 'Con estilo', '¡Pedí el tuyo! 💬'], ['nv-especial', 'Edición especial', 'Consultanos ↗'], ['nv-ya', '¡Probalo ya!', '¡Reservas limitadas! 🏃']],
   // Ropa, calzado y los demás rubros: primero los dos de regalo, después los cuatro de siempre.
   navidadR: [['nv-regalo', 'El regalo ideal', 'Pedilo por mensaje 💬'], ['nv-urbana', 'Navidad urbana', 'Consultanos por DM / WhatsApp']],
+  ropa: [['ro-lookbook', 'Lookbook', 'Catálogo exclusivo · pedilo por mensaje'], ['ro-street', 'Streetwear', 'Pedilo por WhatsApp →'], ['ro-sale', 'Sale', '¡Corré que vuelan! 🏃']],
+  almacen: [['al-frescos', 'Frescos', 'Pedilo por WhatsApp 🛵'], ['al-combo', 'Combo', 'Pedilo por WhatsApp 💬'], ['al-promo', 'Promo relámpago', '¡Aprovechá, solo por hoy! ⚡']],
   cocina: [['ck-antojo', 'Antojo', 'Pedilo desde el catálogo ↑'], ['ck-combo', 'Combo', 'Lo quiero'], ['ck-mantel', 'Mantel', 'Reservá el tuyo'], ['ck-pizarra', 'Pizarra', 'Pedí por WhatsApp'], ['ck-comanda', 'Comanda', 'Armá tu pedido en el catálogo'], ['ck-abierto', 'Abierto', 'Hacé tu pedido']]
 };
 const ctaDe = (v) => { for (const k in VAR) { const x = VAR[k].find((y) => y[0] === v); if (x) return x[2]; } return ''; };
@@ -464,6 +467,122 @@ function nvUrbana(ctx, W, H, o, img, st) {
   else { ctx.font = '800 ' + (st ? 44 : 34) + 'px ' + FD; const t1 = '¡Regalo ideal!'; ctx.fillText(t1, W / 2 + 26, fy); adorno(ctx, '🎁', W / 2 + 26 - ctx.measureText(t1).width / 2 - 34, fy - 14, st ? 44 : 34, 0); centrado(ctx, 'Consultanos por DM / WhatsApp', W, fy + (st ? 58 : 44), '700 ' + (st ? 40 : 30) + 'px ' + FD, '#fff', 1); }
 }
 
+// ---------- RUBROS: ropa y calzado (Lookbook, Streetwear, Sale) y almacén (Frescos, Combo, Promo relámpago) ----------
+// Cada estilo (Minimal, Moderno, Impacto) suma un diseño del rubro, que viene elegido; el de siempre queda como "Clásico".
+const RUB = { ropa: { minimal: 'ro-lookbook', moderno: 'ro-street', impacto: 'ro-sale' }, almacen: { minimal: 'al-frescos', moderno: 'al-combo', impacto: 'al-promo' } };
+const VTX = { 'ro-lookbook': '✨ Nuevo en el catálogo', 'ro-street': '🔥 ¡Nuevo ingreso!', 'ro-sale': '⚠️ ¡Últimas unidades en SALE!', 'al-frescos': '🥬 Fresco del día', 'al-combo': '🍯 ¡Combo ahorro!', 'al-promo': '⚡ ¡Promo relámpago! Solo por hoy' };
+function precioK(o) { return o.precio > 0 ? o.money(o.precio) + (o.porKg ? ' x kg' : '') : (o.consultar ? CONS : ''); }
+function antesDe(o) { return o.precio > 0 && o.antes > o.precio ? o.antes : 0; }
+function sonPares(o) { return !!(o.talles && o.talles.length && o.talles.every((t) => !isNaN(Number(t)))); }
+// "Antes $70.000" centrado, con el monto tachado.
+function tachado(ctx, o, cx, y, tam, ink) {
+  const a = 'Antes ', m = o.money(antesDe(o)); ctx.font = '600 ' + tam + 'px ' + FD; const wa = ctx.measureText(a).width, wm = ctx.measureText(m).width, x0 = cx - (wa + wm) / 2;
+  ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(a, x0, y); ctx.fillText(m, x0 + wa, y);
+  ctx.strokeStyle = ink; ctx.lineWidth = Math.max(3, tam / 11); ctx.beginPath(); ctx.moveTo(x0 + wa - 4, y - tam * 0.32); ctx.lineTo(x0 + wa + wm + 4, y - tam * 0.32); ctx.stroke(); ctx.textAlign = 'center';
+}
+// Logo y nombre de la tienda centrados en una línea.
+function marcaCentro(ctx, o, W, y, ink, tam) {
+  ctx.font = '800 ' + tam + 'px ' + FD; const t = lineas(ctx, o.tienda || '', W - 260, 1)[0] || '', d = Math.round(tam * 1.6), tw = ctx.measureText(t).width, gw = (o._lg ? d + 18 : 0) + tw;
+  let x = (W - gw) / 2; if (o._lg) { logoCirc(ctx, o._lg, x, y - d * 0.68, d, null); x += d + 18; }
+  ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(t, x, y); ctx.textAlign = 'center';
+}
+
+function roLookbook(ctx, W, H, o, img, st) {
+  const ink = '#1b1a18'; ctx.fillStyle = '#F2EFE9'; ctx.fillRect(0, 0, W, H);
+  const M = 100, top = st ? 170 : 84; marcaCentro(ctx, o, W, top, ink, st ? 42 : 36);
+  const fx = M, fw = W - M * 2, fy = top + (st ? 56 : 44), fh = st ? 1040 : 720;
+  ctx.fillStyle = '#fff'; ctx.fillRect(fx, fy, fw, fh); ctx.strokeStyle = ink; ctx.lineWidth = 3; ctx.strokeRect(fx + 1.5, fy + 1.5, fw - 3, fh - 3);
+  if (img) { ctx.save(); ctx.beginPath(); ctx.rect(fx + 20, fy + 20, fw - 40, fh - 40); ctx.clip(); cover(ctx, img, fx + 20, fy + 20, fw - 40, fh - 40); ctx.restore(); }
+  let y = fy + fh + (st ? 110 : 88); const n = centrado(ctx, o.nombre, W, y, '800 ' + (st ? 62 : 52) + 'px ' + FD, ink, 2, st ? 70 : 60); y += (n - 1) * (st ? 70 : 60) + (st ? 104 : 86);
+  const pr = precioK(o), tz = o.talles || [], s = st ? 64 : 56, fp = '800 ' + (st ? 64 : 54) + 'px ' + FD, ft = '700 ' + (st ? 30 : 26) + 'px ' + FD;
+  ctx.font = fp; const pw = pr ? ctx.measureText(pr).width : 0; ctx.font = ft;
+  const bws = tz.map((t) => Math.max(s, ctx.measureText(String(t)).width + 24)), bw = bws.reduce((a, b) => a + b, 0) + Math.max(0, tz.length - 1) * 10, tot = pw + (pr && tz.length ? 40 : 0) + bw;
+  const caja = (x) => { const cy = y - (st ? 64 : 54) * 0.36; tz.forEach((t, i) => { ctx.strokeStyle = ink; ctx.lineWidth = 2.5; rr(ctx, x, cy - s / 2, bws[i], s, 9); ctx.stroke(); ctx.font = ft; ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.fillText(String(t), x + bws[i] / 2, cy + s * 0.17); x += bws[i] + 10; }); };
+  if (tot <= W - M * 2) { let x = (W - tot) / 2; if (pr) { ctx.font = fp; ctx.fillStyle = ink; ctx.textAlign = 'left'; ctx.fillText(pr, x, y); x += pw + 40; } caja(x); }
+  else { if (pr) centrado(ctx, pr, W, y, fp, ink, 1); if (tz.length) { y += st ? 64 : 52; centrado(ctx, tallesTxt(tz), W, y, '600 ' + (st ? 32 : 28) + 'px ' + FD, ink, 1); } }
+  if (antesDe(o)) { y += st ? 62 : 50; tachado(ctx, o, W / 2, y, st ? 32 : 28, '#8a8580'); }
+  ctx.globalAlpha = 0.65; centrado(ctx, pieV(o, 'ro-lookbook', st), W, st ? Math.max(y + 130, H - 250) : H - 46, '600 ' + (st ? 32 : 26) + 'px ' + FD, ink, 1); ctx.globalAlpha = 1;
+}
+function roStreet(ctx, W, H, o, img, st) {
+  ctx.fillStyle = '#121212'; ctx.fillRect(0, 0, W, H); const rnd = semilla(17), lima = '#C8F53A';
+  ctx.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 1400; i++) ctx.fillRect(rnd() * W, rnd() * H, 2, 2);
+  const px = st ? 110 : 170, pw = W - px * 2, py = st ? 230 : 90, ph = st ? 900 : 600;
+  ctx.fillStyle = '#fff'; rr(ctx, px - 12, py - 12, pw + 24, ph + 24, 46); ctx.fill();
+  ctx.save(); rr(ctx, px, py, pw, ph, 36); ctx.clip(); if (img) cover(ctx, img, px, py, pw, ph); else { ctx.fillStyle = '#2a2a2a'; ctx.fillRect(px, py, pw, ph); } ctx.restore();
+  ctx.font = '900 ' + (st ? 34 : 30) + 'px ' + FD; const et = 'NUEVO INGRESO', ew = ctx.measureText(et).width + 56; pastilla(ctx, et, px + pw - ew / 2 - 20, py + 22, ctx.font, lima, '#111', 28, st ? 74 : 64);
+  let y = py + ph + (st ? 110 : 92); ctx.globalAlpha = 0.9; centrado(ctx, o.tienda || '', W, y, '700 ' + (st ? 46 : 40) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1;
+  y += st ? 78 : 64; const n = centrado(ctx, o.nombre, W, y, '800 ' + (st ? 64 : 54) + 'px ' + FD, '#fff', 2, st ? 72 : 60); y += (n - 1) * (st ? 72 : 60);
+  const pr = precioK(o); if (pr) { y += st ? 46 : 34; const h = st ? 96 : 80; pastilla(ctx, pr, W / 2, y, '900 ' + (st ? 58 : 48) + 'px ' + FD, '#fff', '#111', 40, h); y += h; }
+  if (antesDe(o)) { y += st ? 58 : 46; tachado(ctx, o, W / 2, y, st ? 32 : 28, 'rgba(255,255,255,.7)'); }
+  const tl = tallesTxt(o.talles); if (tl) { y += st ? 58 : 46; ctx.globalAlpha = 0.85; centrado(ctx, tl, W, y, '600 ' + (st ? 32 : 28) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1; }
+  const t = pieV(o, 'ro-street', st);
+  if (st) { const by = Math.max(y + 70, H - 380); ctx.fillStyle = lima; ctx.fillRect(0, by, W, 110); centrado(ctx, t, W, by + 70, '800 40px ' + FD, '#111', 1); }
+  else { ctx.fillStyle = lima; ctx.fillRect(0, H - 96, W, 96); centrado(ctx, t, W, H - 34, '800 36px ' + FD, '#111', 1); }
+}
+function roSale(ctx, W, H, o, img, st) {
+  ctx.fillStyle = '#0d0d0d'; ctx.fillRect(0, 0, W, H); const amar = '#FFD400', rojo = '#E3262F';
+  ctx.textAlign = 'center'; ctx.font = '400 ' + (st ? 330 : 300) + 'px ' + FA; ctx.fillStyle = '#242424'; const step = st ? 300 : 272;
+  for (let k = 0, yy = st ? 430 : 330; yy < H + step; yy += step, k++) ctx.fillText('SALE', W / 2 + (k % 2 ? 70 : -70), yy);
+  const top = st ? 170 : 58, ph = st ? 78 : 66; pastilla(ctx, sonPares(o) ? '¡ÚLTIMOS PARES!' : '¡ÚLTIMAS UNIDADES!', W / 2, top, '900 ' + (st ? 40 : 34) + 'px ' + FD, amar, '#111', 34, ph);
+  const r = st ? 320 : 262, cx = W / 2, cy = top + ph + (st ? 60 : 42) + r;
+  ctx.fillStyle = amar; ctx.beginPath(); ctx.arc(cx, cy, r + 18, 0, Math.PI * 2); ctx.fill(); circFoto(ctx, img, cx, cy, r, '#333');
+  const an = antesDe(o), et = an ? '-' + Math.round((1 - o.precio / an) * 100) + '%' : '¡LIQUIDACIÓN!';
+  ctx.save(); ctx.translate(cx + r * 0.8, cy - r * 0.55); ctx.rotate(0.32); ctx.font = '900 ' + (st ? (an ? 52 : 34) : (an ? 46 : 30)) + 'px ' + FD;
+  const tw = ctx.measureText(et).width + 70, th = st ? 96 : 84; ctx.fillStyle = rojo; ctx.beginPath(); ctx.moveTo(-tw / 2, 0); ctx.lineTo(-tw / 2 + 30, -th / 2); ctx.lineTo(tw / 2, -th / 2); ctx.lineTo(tw / 2, th / 2); ctx.lineTo(-tw / 2 + 30, th / 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#0d0d0d'; ctx.beginPath(); ctx.arc(-tw / 2 + 30, 0, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(et, 14, 3); ctx.textBaseline = 'alphabetic'; ctx.restore();
+  let y = cy + r + (st ? 104 : 86); const n = centrado(ctx, o.nombre, W, y, '700 ' + (st ? 46 : 38) + 'px ' + FD, '#fff', 2, st ? 54 : 46); y += (n - 1) * (st ? 54 : 46);
+  y += st ? 128 : 104; ctx.font = '900 ' + (st ? 120 : 98) + 'px ' + FD; ctx.textAlign = 'center'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#000'; ctx.lineWidth = 14; ctx.strokeText('¡SALE!', W / 2, y); ctx.fillStyle = amar; ctx.fillText('¡SALE!', W / 2, y);
+  if (an) { y += st ? 66 : 54; tachado(ctx, o, W / 2, y, st ? 40 : 34, '#fff'); }
+  const pr = precioK(o); if (pr) { y += st ? 30 : 22; const h = st ? 110 : 92; pastilla(ctx, pr, W / 2, y, '900 ' + (st ? 70 : 58) + 'px ' + FD, amar, '#111', 44, h); y += h; }
+  const tl = tallesTxt(o.talles); if (tl) { y += st ? 62 : 48; ctx.globalAlpha = 0.85; centrado(ctx, tl, W, y, '600 ' + (st ? 32 : 28) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1; }
+  ctx.globalAlpha = 0.85; centrado(ctx, pieV(o, 'ro-sale', st), W, st ? Math.max(y + 100, H - 250) : Math.max(y + 60, H - 40), '700 ' + (st ? 34 : 28) + 'px ' + FD, '#fff', 1); ctx.globalAlpha = 1;
+}
+function alFrescos(ctx, W, H, o, img, st) {
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); const g = ctx.createRadialGradient(W / 2, 0, 40, W / 2, 0, W * 0.9); g.addColorStop(0, 'rgba(120,190,90,.16)'); g.addColorStop(1, 'rgba(120,190,90,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const top = st ? 160 : 56, h0 = st ? 74 : 64; if (o._lg) logoCirc(ctx, o._lg, 64, top - 4, h0 + 8, null);
+  pastilla(ctx, 'Fresco del día 🌿', W / 2, top, '700 ' + (st ? 34 : 30) + 'px ' + FD, '#E3F4DA', '#2E7D32', 34, h0);
+  const px = 110, pw = W - 220, py = top + h0 + 36, ph = st ? 980 : 740;
+  ctx.save(); rr(ctx, px, py, pw, ph, 44); ctx.clip(); ctx.fillStyle = '#F3F7F1'; ctx.fillRect(px, py, pw, ph); if (img) cover(ctx, img, px, py, pw, ph); ctx.restore();
+  let y = py + ph + (st ? 100 : 78); centrado(ctx, o.tienda || '', W, y, '700 ' + (st ? 46 : 40) + 'px ' + FD, '#3E8E41', 1);
+  y += st ? 76 : 64; const n = centrado(ctx, o.nombre, W, y, '800 ' + (st ? 62 : 52) + 'px ' + FD, '#1F4D2B', 2, st ? 70 : 60); y += (n - 1) * (st ? 70 : 60);
+  const pr = precioK(o); if (pr) { y += st ? 100 : 84; centrado(ctx, pr, W, y, '900 ' + (st ? 84 : 70) + 'px ' + FD, '#2E7D32', 1); }
+  if (antesDe(o)) { y += st ? 60 : 48; tachado(ctx, o, W / 2, y, st ? 32 : 28, '#7a8a7c'); }
+  centrado(ctx, pieV(o, 'al-frescos', st), W, st ? Math.max(y + 110, H - 250) : Math.max(y + 56, H - 44), '600 ' + (st ? 32 : 28) + 'px ' + FD, '#5c6b5e', 1);
+}
+function alCombo(ctx, W, H, o, img, st) {
+  ctx.fillStyle = '#E8D9BC'; ctx.fillRect(0, 0, W, H); const azul = '#1C2F5E';
+  ctx.font = '800 ' + (st ? 60 : 50) + 'px ' + FD; const nL = lineas(ctx, o.nombre, W - 300, 2).length, pr = precioK(o), lh = st ? 68 : 58;
+  const cx = 120, cw = W - 240, cy = st ? 230 : 120, fh = st ? 760 : 540, ch = 40 + fh + (st ? 90 : 76) + (st ? 70 : 60) + (nL - 1) * lh + (pr ? (st ? 40 : 30) + (st ? 96 : 80) : 0) + (st ? 54 : 44);
+  ctx.save(); ctx.shadowColor = 'rgba(60,40,10,.25)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 16; ctx.fillStyle = '#fff'; rr(ctx, cx, cy, cw, ch, 40); ctx.fill(); ctx.restore();
+  ctx.save(); rr(ctx, cx + 40, cy + 40, cw - 80, fh, 26); ctx.clip(); ctx.fillStyle = '#F4EFE6'; ctx.fillRect(cx + 40, cy + 40, cw - 80, fh); if (img) cover(ctx, img, cx + 40, cy + 40, cw - 80, fh); ctx.restore();
+  let y = cy + 40 + fh + (st ? 90 : 76); centrado(ctx, o.tienda || '', W, y, '800 ' + (st ? 50 : 44) + 'px ' + FD, azul, 1);
+  y += st ? 70 : 60; centrado(ctx, o.nombre, W, y, '800 ' + (st ? 60 : 50) + 'px ' + FD, azul, 2, lh); y += (nL - 1) * lh;
+  if (pr) { y += st ? 40 : 30; pastilla(ctx, pr, W / 2, y, '900 ' + (st ? 58 : 48) + 'px ' + FD, '#6FB3E6', '#fff', 44, st ? 96 : 80); }
+  const R = st ? 112 : 98, com = /combo|\+|pack|kit/i.test(o.nombre || '');
+  ctx.save(); ctx.translate(cx + cw - 36, cy + 30); ctx.rotate(0.22); ctx.fillStyle = '#C62828'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, R - 12, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.font = '900 ' + (st ? 32 : 28) + 'px ' + FD; ctx.fillText(com ? '¡COMBO' : '¡PRECIO', 0, -4); ctx.fillText('AHORRO!', 0, st ? 32 : 28); ctx.restore();
+  y = cy + ch + (st ? 80 : 64); const ex = o.detalle || (antesDe(o) ? '' : o.cat || '');
+  if (antesDe(o)) tachado(ctx, o, W / 2, y, st ? 38 : 32, '#3b3020'); else if (ex) centrado(ctx, ex, W, y, '600 ' + (st ? 40 : 34) + 'px ' + FD, '#3b3020', 1);
+  ctx.globalAlpha = 0.75; centrado(ctx, pieV(o, 'al-combo', st), W, st ? Math.max(y + 110, H - 250) : Math.max(y + 60, H - 42), '600 ' + (st ? 32 : 28) + 'px ' + FD, '#3b3020', 1); ctx.globalAlpha = 1;
+}
+function alPromo(ctx, W, H, o, img, st) {
+  let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#FF7A1A'); g.addColorStop(1, '#F25405'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(W / 2, H * 0.3, 20, W / 2, H * 0.3, W * 0.8); g.addColorStop(0, 'rgba(255,220,150,.35)'); g.addColorStop(1, 'rgba(255,220,150,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const top = st ? 180 : 84; centrado(ctx, o.tienda || '', W, top, '900 ' + (st ? 58 : 50) + 'px ' + FD, '#fff', 1);
+  const n = centrado(ctx, o.nombre, W, top + (st ? 64 : 56), '700 ' + (st ? 44 : 38) + 'px ' + FD, '#FFF1E0', 2, st ? 52 : 44), by = top + (st ? 64 : 56) + (n - 1) * (st ? 52 : 44) + (st ? 210 : 170), bw = W - 170, bh = st ? 280 : 236;
+  ctx.save(); ctx.translate(W / 2, by); ctx.rotate(-0.06); ctx.shadowColor = 'rgba(120,40,0,.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.moveTo(-bw / 2 + 30, -bh / 2); ctx.lineTo(bw / 2, -bh / 2); ctx.lineTo(bw / 2 - 30, bh / 2); ctx.lineTo(-bw / 2, bh / 2); ctx.closePath(); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#111'; ctx.textAlign = 'center'; ctx.font = '900 ' + (st ? 92 : 78) + 'px ' + FD; ctx.fillText('¡OFERTA!', 30, -bh * 0.06);
+  const pr = precioK(o) || '¡Consultá!', P = ajustar(ctx, pr, bw - 200, 1, '900', st ? 112 : 94, 50, FD); ctx.fillText(P.l[0], 30, bh * 0.36); ctx.restore();
+  const R = st ? 100 : 86; ctx.save(); ctx.translate(140, by - bh / 2 - 6); ctx.rotate(-0.2); ctx.fillStyle = '#FFD60A'; ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#E0A800'; ctx.lineWidth = 4; ctx.stroke(); ctx.fillStyle = '#C62828'; ctx.textAlign = 'center'; ctx.font = '900 ' + (st ? 36 : 31) + 'px ' + FD; ctx.fillText('¡SOLO', 0, -4); ctx.fillText('HOY!', 0, st ? 36 : 31); ctx.restore();
+  let y = by + bh / 2 + 30; if (antesDe(o)) { y += st ? 50 : 40; tachado(ctx, o, W / 2, y, st ? 38 : 32, '#fff'); }
+  const fy = st ? H - 300 : H - 70, py = y + (st ? 50 : 36), ph = Math.max(160, fy - py - (st ? 60 : 40)), pw = Math.min(W - 220, st ? 860 : 820), px = (W - pw) / 2;
+  ctx.fillStyle = '#fff'; rr(ctx, px - 10, py - 10, pw + 20, ph + 20, 34); ctx.fill(); ctx.save(); rr(ctx, px, py, pw, ph, 26); ctx.clip(); ctx.fillStyle = '#FFE6D2'; ctx.fillRect(px, py, pw, ph); if (img) cover(ctx, img, px, py, pw, ph); ctx.restore();
+  centrado(ctx, pieV(o, 'al-promo', st), W, fy + (st ? 40 : 36), '800 ' + (st ? 36 : 30) + 'px ' + FD, '#fff', 1);
+}
+
 // ---------- COCINA ----------
 function rojoDe(o) { const c = parse(o.marca || ''); return o.marca && lum(c) < 0.5 ? c : { r: 227, g: 30, b: 36 }; }
 function ckAntojo(ctx, W, H, o, img, st) {
@@ -555,7 +674,7 @@ function ckAbierto(ctx, W, H, o, img, st) {
   if (pr) { y += st ? 64 : 52; centrado(ctx, pr, W, y, '400 ' + (st ? 64 : 50) + 'px ' + FA, '#ff8aa1', 1); }
   if (!o.wa) boton(ctx, pieV(o, 'ck-abierto', st), W, H - (st ? 300 : 120), hex(rojoDe(o)), '#fff'); else { ctx.globalAlpha = 0.85; centrado(ctx, pie(o, st), W, H - (st ? 250 : 50), '600 32px ' + FD, '#fff', 1); ctx.globalAlpha = 1; }
 }
-const VFN = { 'nv-regalo': nvRegalo, 'nv-urbana': nvUrbana, 'nv-feliz': nvFeliz, 'nv-estilo': nvEstilo, 'nv-especial': nvEspecial, 'nv-ya': nvYa, 'ck-antojo': ckAntojo, 'ck-combo': ckCombo, 'ck-mantel': ckMantel, 'ck-pizarra': ckPizarra, 'ck-comanda': ckComanda, 'ck-abierto': ckAbierto };
+const VFN = { 'ro-lookbook': roLookbook, 'ro-street': roStreet, 'ro-sale': roSale, 'al-frescos': alFrescos, 'al-combo': alCombo, 'al-promo': alPromo, 'nv-regalo': nvRegalo, 'nv-urbana': nvUrbana, 'nv-feliz': nvFeliz, 'nv-estilo': nvEstilo, 'nv-especial': nvEspecial, 'nv-ya': nvYa, 'ck-antojo': ckAntojo, 'ck-combo': ckCombo, 'ck-mantel': ckMantel, 'ck-pizarra': ckPizarra, 'ck-comanda': ckComanda, 'ck-abierto': ckAbierto };
 
 export function dibujar(cv, o, img, fmt, est, vr, sc) {
   const F = FMT[fmt] || FMT.post, W = F.w, H = F.h, ctx = cv.getContext('2d'); sc = sc || 1;
@@ -584,6 +703,7 @@ export function abrirInsta(o) {
   Object.assign(ES, EST);
   const NV = o.cocina ? VAR.navidad.concat(VAR.navidadR) : VAR.navidadR.concat(VAR.navidad);
   const VR = { temporada: nav ? NV : null, cocina: VAR.cocina }, vsel = { temporada: nav ? NV[0][0] : '', cocina: 'ck-antojo' };
+  const RB = RUB[o.rubro]; if (RB) Object.keys(RB).forEach((k) => { VR[k] = [VAR[o.rubro].find((x) => x[0] === RB[k]), ['', 'Clásico']]; vsel[k] = RB[k]; });
   let est = o.tema ? 'temporada' : o.cocina ? 'cocina' : 'moderno', dest = o.dest === 'wa' ? 'wa' : 'ig', conP = o.precio > 0 ? 'si' : 'no';
   const old = document.getElementById('igdlg'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'igdlg';
@@ -605,7 +725,7 @@ export function abrirInsta(o) {
   const $ = (id) => d.querySelector('#' + id), cv = $('igcv'), tx = $('igtx'), msg = (t) => { $('igmsg').textContent = t; };
   // Lo que se dibuja y escribe: el producto con el destino y el precio elegidos.
   const ver = () => Object.assign({}, o, { precio: conP === 'si' ? o.precio : 0, consultar: conP !== 'si', wa: dest === 'wa' });
-  let auto = textoInsta(ver(), est); tx.value = auto;
+  let auto = textoInsta(ver(), est, vsel[est]); tx.value = auto;
   let fmt = 'post', img = null, file = null, gen = 0;
   const F = () => (dest === 'wa' ? 'story' : fmt);
   const nombreArch = (o.nombre || 'producto').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase().slice(0, 40) || 'producto';
@@ -622,7 +742,7 @@ export function abrirInsta(o) {
     if (box.dataset.k !== est + F()) { box.dataset.k = est + F(); box.innerHTML = l.map((v) => '<button type="button" data-igv="' + v[0] + '" style="border:0;background:var(--card,#f4f3f0);border-radius:14px;padding:6px 6px 8px;cursor:pointer;font:inherit;color:inherit;outline:3px solid transparent;outline-offset:-3px"><canvas style="width:100%;display:block;border-radius:9px"></canvas><span style="display:block;font-weight:700;font-size:13.5px;margin-top:6px">' + esc(v[1]) + '</span></button>').join(''); }
     box.querySelectorAll('[data-igv]').forEach((b) => { b.style.outlineColor = b.dataset.igv === vsel[est] ? 'var(--btn,#1D3FAF)' : 'transparent'; dibujar(b.querySelector('canvas'), ver(), img, F(), est, b.dataset.igv, F() === 'story' ? 0.26 : 0.3); });
   };
-  const textoNuevo = () => { const nu = textoInsta(ver(), est); if (tx.value === auto) tx.value = nu; auto = nu; };
+  const textoNuevo = () => { const nu = textoInsta(ver(), est, vsel[est]); if (tx.value === auto) tx.value = nu; auto = nu; };
   const destino = () => {
     $('igtit').textContent = TIT[dest]; $('igayu').innerHTML = AYU[dest];
     $('igsh').textContent = dest === 'wa' ? 'Compartir en mi estado' : 'Compartir en Instagram';
@@ -636,7 +756,7 @@ export function abrirInsta(o) {
   const marcar = (attr, val) => d.querySelectorAll('[data-' + attr + ']').forEach((b) => { const on = b.dataset[attr] === val; b.setAttribute('aria-pressed', on); b.style.background = on ? 'var(--btn,#1D3FAF)' : 'transparent'; b.style.color = on ? 'var(--btnink,#fff)' : 'var(--ink,#111)'; });
   d.addEventListener('click', (e) => {
     if (e.target === d || e.target.closest('[data-igx]')) { d.remove(); return; }
-    const v = e.target.closest('[data-igv]'); if (v) { vsel[est] = v.dataset.igv; render(); cv.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+    const v = e.target.closest('[data-igv]'); if (v) { vsel[est] = v.dataset.igv; render(); textoNuevo(); cv.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const f = e.target.closest('[data-igf]'); if (f) { fmt = f.dataset.igf; marcar('igf', fmt); render(); return; }
     const t = e.target.closest('[data-igd]'); if (t) { dest = t.dataset.igd; marcar('igd', dest); destino(); render(); textoNuevo(); msg(''); return; }
     const pr = e.target.closest('[data-igp]'); if (pr) { conP = pr.dataset.igp; marcar('igp', conP); render(); textoNuevo(); return; }
