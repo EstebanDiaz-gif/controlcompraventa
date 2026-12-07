@@ -1005,6 +1005,16 @@ html body .bnav>.on .ic{stroke-width:2.4}
 html body .bnav .cartc{flex:0 0 auto;width:50px!important;height:50px;margin:0 4px;border:0!important;border-radius:50%!important;background:var(--ink)!important;color:#fff!important;box-shadow:0 6px 14px -6px rgba(0,0,0,.5)}
 html body .bnav .cartc i{top:-2px;right:-2px;background:#FF3040;color:#fff;border:2px solid #fff}
 html body .vpill{bottom:calc(80px + env(safe-area-inset-bottom,0px))}
+/* Mesa con QR: Llamar al mozo / Pedir la cuenta, arriba de la barra de abajo */
+#mesall{position:fixed;left:12px;right:12px;bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:5;max-width:500px;margin:0 auto;display:flex;gap:8px;pointer-events:none}
+body:has(.vpill button) #mesall{bottom:calc(142px + env(safe-area-inset-bottom,0px))}
+#mesall button{pointer-events:auto;flex:1;border:0;border-radius:999px;padding:11px 10px;font:inherit;font-weight:800;font-size:14px;background:rgba(255,255,255,.92);color:#111;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 8px 22px -8px rgba(0,0,0,.35),0 0 0 1px rgba(15,23,42,.08);white-space:nowrap;cursor:pointer}
+#mesall button.on{background:#16A34A;color:#fff}
+#mesdl{position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+#mesdl>div{background:#fff;color:#111;width:100%;max-width:480px;border-radius:22px 22px 0 0;padding:20px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+#mesdl h3{margin:0 0 4px;font-size:20px}#mesdl p{margin:0 0 12px;color:#555;font-size:14px}
+#mesdl .op{display:grid;gap:8px}#mesdl .op button{border:1px solid #E5E7EB;background:#F9FAFB;border-radius:14px;padding:14px;font:inherit;font-weight:800;font-size:16px;text-align:left;cursor:pointer;color:#111}
+#mesdl .x{margin-top:10px;width:100%;border:0;background:transparent;font:inherit;font-weight:700;text-decoration:underline;color:#555;padding:10px;cursor:pointer}
 /* Moderno (oscuro): vidrio oscuro como el de Instagram */
 html body.mv .bnav{background:rgba(28,25,23,.82);border-color:rgba(255,255,255,.08);box-shadow:0 14px 34px -10px rgba(0,0,0,.7)}
 html body.mv .bnav>button,html body.mv .bnav>a{color:#E7E5E4}html body.mv .bnav>.on{background:rgba(255,255,255,.1);color:#fff}
@@ -1364,7 +1374,24 @@ function menuInfo(){OPEN='';var pr=envOn()?(+INFO.env.precio||0):0;$('sh').class
 // Dirección: abre Google Maps (en el celu, la app de Maps) con la dirección del negocio.
 function mapsUrl(){return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(INFO.addr||'')}
 function mapA(t,cls){return '<a class="'+(cls||'mapa')+'" href="'+esc(mapsUrl())+'" target="_blank" rel="noopener" title="Ver en Google Maps">'+(t||'📍 '+esc(INFO.addr))+'</a>'}
-function almChips(){var c=[];if(pedOn()&&INFO.cerr)c.push('<span class="cerrc">🔴 Cerrado ahora · no toma pedidos</span>');if(pedOn()&&MESA)c.push('<span class="mesac">🍽️ Pedís para la Mesa '+esc(MESA)+'</span>');if(INFO.hours)c.push('<span>🕒 '+esc(INFO.hours)+'</span>');if(INFO.addr)c.push(mapA('📍 <em class="mpa">'+esc(INFO.addr)+'</em><b class="mpv">· Cómo llegar</b>','mapa'));
+// ---------- Mesa con QR: Llamar al mozo y Pedir la cuenta (avisa al celular del mozo y a la caja) ----------
+var LLM=null,LLU=null,LLLOC={};
+function llK(q){return 'k_'+String(MESA).toLowerCase().replace(/[^a-z0-9]/g,'_').slice(0,14)+'_'+q}
+function mesaBar(){if(!(pedOn()&&MESA&&INFO.ped&&INFO.ped.mesa&&PAGOS_URL&&!INFO.cerr)){var x=$('mesall');if(x)x.remove();return}
+var e=$('mesall');if(!e){e=document.createElement('div');e.id='mesall';document.body.appendChild(e);e.addEventListener('click',mesaClic);
+if(!LLU)LLU=onSnapshot(doc(db,'stores',sid,'public','llamados'),function(s){LLM=s.exists()?s.data():{};LLLOC={};mesaPint()},function(){})}
+mesaPint()}
+function llOn(q){return !!((LLM&&LLM[llK(q)])||(LLLOC[q]&&Date.now()-LLLOC[q]<20000))}
+function mesaPint(){var e=$('mesall');if(!e)return;var m=llOn('mozo'),c=llOn('cuenta');
+e.innerHTML='<button type="button" data-ll="mozo"'+(m?' class="on"':'')+'>'+(m?'✓ Ya viene el mozo':'🙋 Llamar al mozo')+'</button><button type="button" data-ll="cuenta"'+(c?' class="on"':'')+'>'+(c?'✓ Te traen la cuenta':'🧾 Pedir la cuenta')+'</button>'}
+function mesaClic(ev){var b=ev.target.closest('[data-ll]');if(!b)return;var q=b.dataset.ll;if(llOn(q))return;if(q=='cuenta')cuentaDlg();else llamarMesa('mozo','')}
+function cuentaDlg(){var l=medios().map(function(m){return [m.ic,m.n]});if(!l.some(function(x){return /tarjeta/i.test(x[1])}))l.push(['💳','Tarjeta']);if(!l.some(function(x){return /efectivo/i.test(x[1])}))l.unshift(['💵','Efectivo']);
+var d=document.createElement('div');d.id='mesdl';d.innerHTML='<div><h3>🧾 Pedir la cuenta · Mesa '+esc(MESA)+'</h3><p>¿Cómo vas a pagar? Así el mozo viene preparado.</p><div class="op">'+l.map(function(x){return '<button type="button" data-pg="'+esc(x[1])+'">'+x[0]+' '+esc(x[1])+'</button>'}).join('')+'</div><button type="button" class="x" data-pg="">Cancelar</button></div>';
+d.addEventListener('click',function(ev){var b=ev.target.closest('[data-pg]');if(ev.target===d||(b&&!b.dataset.pg)){d.remove();return}if(b){d.remove();llamarMesa('cuenta',b.dataset.pg)}});document.body.appendChild(d)}
+function llamarMesa(q,pago){LLLOC[q]=Date.now();mesaPint();
+fetch(PAGOS_URL+'/push/llamar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sid:sid,mesa:MESA,q:q,pago:pago})}).then(function(r){return r.json().catch(function(){return {}}).then(function(d){if(!r.ok)throw d})})
+.catch(function(d){delete LLLOC[q];mesaPint();alert((d&&d.error)||'No se pudo avisar. Probá de nuevo o hacele señas al mozo.')})}
+function almChips(){mesaBar();var c=[];if(pedOn()&&INFO.cerr)c.push('<span class="cerrc">🔴 Cerrado ahora · no toma pedidos</span>');if(pedOn()&&MESA)c.push('<span class="mesac">🍽️ Pedís para la Mesa '+esc(MESA)+'</span>');if(INFO.hours)c.push('<span>🕒 '+esc(INFO.hours)+'</span>');if(INFO.addr)c.push(mapA('📍 <em class="mpa">'+esc(INFO.addr)+'</em><b class="mpv">· Cómo llegar</b>','mapa'));
 if(envOn())c.push('<span>🛵 Envío a domicilio</span>');c.push('<span>🏪 Retiro en el local</span>');
 return '<div class="achips">'+c.join('')+'</div>'}
 
@@ -1702,7 +1729,7 @@ $('rnl').onclick=function(){hold();ringGo(-1)};$('rnr').onclick=function(){hold(
 window.addEventListener('resize',ringLay)})();
 function draw(){
 var t=key(Q).split(/\s+/).filter(Boolean);
-drawCats();drawPromos();drawDest();favUI();drawFoot();if(!ALM)almStories();
+drawCats();drawPromos();drawDest();favUI();drawFoot();if(!ALM)almStories();try{mesaBar()}catch(e){}
 $('tools').hidden=!G.length&&!$('promos').hidden;
 var l=G.filter(function(g){if(FAVM&&!isFav(g.k))return false;if(CAT=='__of'){if(!pct(g))return false}else if(CAT&&g.cat!=CAT)return false;var h=key(g.n+' '+g.s+' '+g.cat+' '+(g.d||'')+' '+g.sz.map(function(s){return s.z+' t'+s.z}).join(' '));return t.every(function(w){return h.indexOf(w)>=0})});
 l.sort(function(a,b){return ORD=='menor'?base(a)-base(b):ORD=='mayor'?base(b)-base(a):ORD=='dest'?(((+a.dt||(a.dt?999:1e4))-(+b.dt||(b.dt?999:1e4)))||a.n.localeCompare(b.n)):a.n.localeCompare(b.n)});

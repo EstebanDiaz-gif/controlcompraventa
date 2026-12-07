@@ -432,12 +432,14 @@ base:function(){return catBase()},modal:function(h){return CJ.modal(h)},changed:
 VD.desdeLink();
 function paintTr(){var e=$('trbar');if(!e)return;var v=TAB=='stk'&&!lockState();e.hidden=!v;e.innerHTML=v?TR.bar():''}
 function payOpts(sel){return PAGOS.map(function(p){return '<option value="'+p[0]+'"'+(p[0]==(sel||'ef')?' selected':'')+'>'+p[1]+'</option>'}).join('')}
-var PED0=(function(){try{return new URLSearchParams(location.search).get('ped')=='1'}catch(e){return false}})();
+var PED0=(function(){try{return new URLSearchParams(location.search).get('ped')=='1'}catch(e){return false}})(),MES0=(function(){try{return new URLSearchParams(location.search).get('mesas')=='1'}catch(e){return false}})();
 var PD=window.PD=createPedidos({db:db,esc:esc,money:money,fail:function(e){fail(e)},tienda:function(){return SNAME},isAdm:function(){return ROLE=='admin'},pub:function(){return PUB},cads:function(){return (CS&&CS.cads)||[]},guardarCads:function(l){return setDoc(doc(db,'stores',SID,'cfg','servicios'),{cads:l},{merge:true}).catch(fail)},
 uid:function(){return U&&U.uid},misMesas:function(){return (((CS&&CS.mozos)||{})[U&&U.uid])||''},
 push:{est:function(){return pushEst()},alta:function(b){pushAlta(b)}},catLink:function(){return catLink()},
 nuevoPedido:function(pre){show('caja');if(pre&&ALM.prePedido)ALM.prePedido(pre);setTimeout(function(){alert(pre&&pre.mesa?'Cargá los productos para la Mesa '+pre.mesa+' y tocá "🛎️ Guardar como pedido". Va directo a la cocina.':'Cargá los productos del pedido en la caja y tocá "🛎️ Guardar como pedido".')},150)},
-abrirAlInicio:function(){var r=PED0;PED0=false;return r},
+abrirAlInicio:function(){var r=PED0;PED0=false;return r},mesasAlInicio:function(){var r=MES0;MES0=false;return r},
+token:function(){return auth.currentUser?auth.currentUser.getIdToken():Promise.resolve('')},
+mozos:function(){var mz=(CS&&CS.mozos)||{},fn=(CS&&CS.fun)||{};var l=MEM.filter(function(m){return !m.sop}).map(function(m){return {n:String(m.name||String(m.email||'').split('@')[0]||'').slice(0,30),mesas:mz[m.id]||'',f:fn[m.id]||''}}).filter(function(m){return m.n});var mo=l.filter(function(m){return m.mesas||m.f=='mozo'});return mo.length?mo:l},
 tiketera:function(){abrirTiketera({tienda:SNAME,dir:(PUB||{}).addr||'',lineas:[{n:'Producto de prueba',q:1,u:1000}],tot:1000,pago:'Efectivo'})},
 cambio:function(){iniDraw()},cobrar:function(p,pay){if(biz()!='almacen'||!ALM.ventaPedido)return null;return ALM.ventaPedido(p,pay)},apps:function(){return biz()=='almacen'&&ALM.apps?ALM.apps():[]},
 aCaja:function(p){if(biz()!='almacen'||!ALM.cargarPedido)return false;show('caja');return ALM.cargarPedido(p)}});

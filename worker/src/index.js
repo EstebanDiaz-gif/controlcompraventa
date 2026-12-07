@@ -236,12 +236,14 @@ async function pushRuta(req, env, path) {
   if (path === '/push/cadete') { if (!sidOk(b.sid)) return err(req, env, 'Link inválido.', 400); try { const r = await AV.cadete(env, b.sid, String(b.id || ''), String(b.k || ''), String(b.a || '')); return r.error ? err(req, env, r.error, 404) : json(req, env, r); } catch (e) { console.error(e && e.message); return err(req, env, 'No se pudo cargar el pedido. Probá de nuevo.', 502); } }
   if (path === '/push/cliente') { if (!sidOk(b.sid)) return err(req, env, 'Link inválido.', 400); const r = await AV.clienteAlta(env, b.sid, String(b.id || ''), b.sub); return r.error ? err(req, env, r.error, 400) : json(req, env, r); }
   if (path === '/push/estado') { if (sidOk(b.sid)) { try { await AV.clienteEstado(env, b.sid, String(b.id || '')); } catch (e) { console.error(e && e.message); } } return json(req, env, { ok: true }); }
+  if (path === '/push/llamar') { if (!sidOk(b.sid)) return err(req, env, 'Link inválido.', 400); try { const r = await AV.llamar(env, b.sid, b.mesa, String(b.q || ''), b.pago); return r.error ? err(req, env, r.error, 400) : json(req, env, r); } catch (e) { console.error(e && e.message); return err(req, env, 'No se pudo avisar. Probá de nuevo.', 502); } }
   if (path === '/push/listo') { if (sidOk(b.sid)) { try { await AV.pedidoListo(env, b.sid, String(b.id || '')); } catch (e) { console.error(e && e.message); } } return json(req, env, { ok: true }); }
   if (path === '/push/turno') { if (sidOk(b.sid)) { try { await AV.turnoNuevo(env, b.sid, String(b.id || '')); } catch (e) { console.error(e && e.message); } } return json(req, env, { ok: true }); }
   if (path === '/push/pago') { if (sidOk(b.sid)) { try { const t = await claveDe(env, b.sid); if (t) await AV.pagoCatalogo(env, b.sid, String(b.id || ''), t.at); } catch (e) { console.error(e && e.message); } } return json(req, env, { ok: true }); }
   const uid = await verificar(env, tokenDe(req)); if (!uid) return err(req, env, 'Iniciá sesión de nuevo.', 401);
   try {
     if (path === '/push/alta') return json(req, env, { ok: true, n: await PUSH.alta(env, uid, b.sub) });
+    if (path === '/push/atender') { if (!sidOk(b.sid)) return err(req, env, 'Link inválido.', 400); const r = await AV.atender(env, b.sid, uid, String(b.k || '')); return r.error ? err(req, env, r.error, 403) : json(req, env, r); }
     if (path === '/push/baja') { await PUSH.baja(env, uid, String(b.endpoint || '')); return json(req, env, { ok: true }); }
     if (path === '/push/prueba') return json(req, env, { n: await PUSH.enviar(env, [uid], { t: '🔔 Avisos activados', b: 'Así te van a llegar los avisos de Pekeron a este dispositivo.', u: (env.APP_URL || 'https://pekeronapp.com') + '/app.html', tag: 'prueba' }) });
     // Soporte: el dueño de la plataforma entra como administrador a una tienda (si perdió el acceso o para ayudar a un cliente).

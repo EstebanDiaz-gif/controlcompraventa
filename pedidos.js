@@ -39,6 +39,7 @@ export function createPedidos(X) {
   const { db, esc, money } = X;
   let un = null, sidOn = '', L = [], abierto = false, vistos = null, sonT = null, titT = null, titulo = '', audio = null, impresos = {};
   let prevCmp = {};
+  let LLM = {}, prevLL = null, llT = null, unLL = null, mzSel = '';   // llamados desde las mesas (public/llamados)
   let tab = 'nuevo', modo = 'act', busca = '', canalF = '', HIST = null, det = null, prevSt = {}, soloMias = null, toastT = null;
   const MIAS = () => mesasDe(X.misMesas ? X.misMesas() : '');
   const mia = (p) => p.tipo === 'mesa' && MIAS().has(String(p.mesa || '').trim().toLowerCase());
@@ -121,6 +122,10 @@ export function createPedidos(X) {
       '.mt{position:relative;aspect-ratio:1;border:0;border-radius:20px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px;background:#fff;color:#9CA3AF;border:2px dashed #D1D5DB}',
       '.mt b{font-size:30px;font-weight:900;line-height:1}.mt span{font-size:13px;font-weight:800}.mt em{font-style:normal;font-size:12.5px;font-weight:800;opacity:.9}.mt i{position:absolute;top:6px;right:9px;font-style:normal;font-size:11.5px;font-weight:800;opacity:.8}',
       '.mt.nuevo,#pedm .mlg .nuevo i{background:#FDE68A;color:#78350F;border:0}.mt.ok,#pedm .mlg .ok i{background:#DDD6FE;color:#4C1D95;border:0}.mt.listo,#pedm .mlg .listo i{background:#16A34A;color:#fff;border:0}.mt.listo{animation:pedpul 1.2s infinite}',
+      '.mt.ll{background:#DC2626!important;color:#fff!important;border:0!important;animation:pedpul .9s infinite}.mt.ll.cu{background:#2563EB!important}.mt small{font-size:11px;font-weight:700;opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#pedm .mlg .ll i{background:#DC2626}#pedm .mlg .ocu{color:#111827}',
+      '#llban{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:92;width:min(520px,calc(100% - 20px));display:grid;gap:8px}#llban .lr{display:flex;align-items:center;gap:8px;border-radius:16px;padding:10px 10px 10px 14px;background:#DC2626;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.3);font-weight:800;animation:pedpul 1.4s infinite}#llban .lr.cu{background:#2563EB}#llban .lr span{flex:1;min-width:0;line-height:1.25}#llban .lr small{display:block;font-weight:600;opacity:.9}#llban button{border:0;border-radius:12px;padding:10px 12px;font:inherit;font-weight:800;background:rgba(255,255,255,.95);color:#111;cursor:pointer;white-space:nowrap}#llban .mas{text-align:center;font-weight:800;background:#111827;color:#fff;border-radius:12px;padding:8px;cursor:pointer;border:0;font:inherit}',
+      '#pedd .pll{display:flex;align-items:center;gap:10px;border-radius:14px;padding:10px 12px;margin-top:10px;background:#FEE2E2;color:#991B1B;font-weight:800}#pedd .pll.cu{background:#DBEAFE;color:#1E3A8A}#pedd .pll span{flex:1}#pedd .pll button{border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;background:#fff;color:#111;cursor:pointer}',
+      '#pedd .pmz{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}#pedd .pmz button{border:2px solid #E5E7EB;background:#fff;border-radius:99px;padding:9px 14px;font:inherit;font-weight:800;cursor:pointer;color:#111827}#pedd .pmz button.on{border-color:var(--btn,#1D3FAF);background:var(--btn,#1D3FAF);color:#fff}',
       '.mt.servido,#pedm .mlg .servido i{background:#BFDBFE;color:#1E3A8A;border:0}.mt.camino,.mt.rendir{background:#E5E7EB;color:#111827;border:0}#pedm .mlg .libre i{background:#fff;border:2px dashed #D1D5DB}',
       '#pedd .plk{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#pedd .plk button{flex:1 1 auto;border:0;border-radius:12px;background:#F3F4F8;color:#111827;font:inherit;font-weight:700;font-size:14px;padding:11px 12px;cursor:pointer}#pedd .plk .rj{background:none;color:#B91C1C;text-decoration:underline;flex:0 0 auto}',
     ].join('');
@@ -194,8 +199,11 @@ export function createPedidos(X) {
       alerta(); comandas(); pintar(); pintarK(); pintarM();
       if (X.abrirAlInicio && X.abrirAlInicio() && L.length) abrir();
     }, (e) => { console.warn('Pedidos:', e && e.code); });
+    unLL = onSnapshot(doc(db, 'stores', sid, 'public', 'llamados'), (s) => { LLM = s.exists() ? s.data() : {}; llamadosCambio(); }, () => {});
+    if (X.mesasAlInicio && X.mesasAlInicio()) setTimeout(mesas, 300);
   }
   function stop() {
+    if (unLL) { unLL(); unLL = null; } LLM = {}; prevLL = null; clearInterval(llT); llT = null; const lb = document.getElementById('llban'); if (lb) lb.remove();
     if (un) { un(); un = null; } sidOn = ''; L = []; clearInterval(sonT); clearInterval(titT); sonT = titT = null;
     if (titulo) { document.title = titulo; titulo = ''; }
     const f = document.getElementById('pedfab'); if (f) f.remove(); cerrar();
@@ -579,6 +587,51 @@ export function createPedidos(X) {
     if (a === 'listo') { set(p.id, { st: 'listo' }); avisarListo(p); delete kHechos[p.id]; kGuardar(); }
   }
 
+  // ================= LLAMADOS DESDE LA MESA: "Llamar al mozo" y "Pedir la cuenta" =================
+  // Suenan y se ven arriba en cualquier pantalla (caja, encargado o mozo). El mozo con mesas asignadas ve solo las suyas.
+  const llList = () => Object.keys(LLM).filter((k) => /^k_/.test(k) && LLM[k] && LLM[k].m).map((k) => Object.assign({ k }, LLM[k])).sort((a, b) => (a.at || 0) - (b.at || 0));
+  const llMios = () => { const mias = MIAS(), adm = X.isAdm && X.isAdm(); return llList().filter((c) => adm || !mias.size || mias.has(mkey(c.m))); };
+  const llDe = (n) => llList().filter((c) => mkey(c.m) === mkey(n));
+  const llTxt = (c) => (c.q === 'cuenta' ? '🧾 Mesa ' + c.m + ' pide la cuenta' : '🙋 Mesa ' + c.m + ' llama al mozo');
+  const mozosL = () => (X.mozos ? X.mozos() : []);
+  const mozoDe = (n) => { const k = mkey(n), m = mozosL().find((x) => x.mesas && mesasDe(x.mesas).has(k)); return m ? m.n : ''; };
+  function sonarLlamado() {
+    try {
+      if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+      if (audio.state === 'suspended') audio.resume();
+      const t0 = audio.currentTime;
+      [[0, 1319], [0.32, 988], [0.9, 1319], [1.22, 988]].forEach((n) => {
+        const o = audio.createOscillator(), g = audio.createGain(); o.type = 'triangle'; o.frequency.value = n[1];
+        g.gain.setValueAtTime(0.0001, t0 + n[0]); g.gain.exponentialRampToValueAtTime(0.4, t0 + n[0] + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[0] + 0.5);
+        o.connect(g); g.connect(audio.destination); o.start(t0 + n[0]); o.stop(t0 + n[0] + 0.52);
+      });
+    } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([400, 120, 400]); } catch (e) {}
+  }
+  function llamadosCambio() {
+    const l = llMios(), nuevo = prevLL && l.some((c) => prevLL[c.k] !== c.at);
+    prevLL = {}; llList().forEach((c) => { prevLL[c.k] = c.at; });
+    if (nuevo) sonarLlamado();
+    clearInterval(llT); llT = null;
+    if (l.length) llT = setInterval(() => { if (llMios().length) { sonarLlamado(); llBanner(); } }, 15000);
+    llBanner(); if (X.cambio) X.cambio();
+    if (mOn) pintarM(); else { const ab = document.getElementById('pedd'); if (ab && ab.dataset.mesa) mesaDlg(ab.dataset.mesa, true); }
+  }
+  function llBanner() {
+    let e = document.getElementById('llban'); const l = llMios();
+    if (!l.length || mOn) { if (e) e.remove(); return; }
+    if (!e) { e = document.createElement('div'); e.id = 'llban'; document.body.appendChild(e); e.addEventListener('click', (ev) => { const b = ev.target.closest('[data-ll]'); if (!b) return; if (b.dataset.ll === 'ok') atender(b.dataset.k); else if (b.dataset.ll === 'ver') { if (b.dataset.m) mesaDlg(b.dataset.m); else mesas(); } }); }
+    e.innerHTML = l.slice(0, 3).map((c) => '<div class="lr' + (c.q === 'cuenta' ? ' cu' : '') + '"><span>' + esc(llTxt(c)) + '<small>' + (c.q === 'cuenta' && c.pago ? 'Paga con ' + esc(c.pago) + ' · ' : '') + 'hace ' + reloj(c.at || Date.now()) + (mozoDe(c.m) ? ' · atiende ' + esc(mozoDe(c.m)) : '') + '</small></span>' +
+      '<button type="button" data-ll="ver" data-m="' + esc(c.m) + '">Ver</button><button type="button" data-ll="ok" data-k="' + esc(c.k) + '">✓ Atendido</button></div>').join('') +
+      (l.length > 3 ? '<button type="button" class="mas" data-ll="ver" data-m="">Ver las ' + l.length + ' mesas que llaman</button>' : '');
+  }
+  function atender(k) {
+    const c = LLM[k]; if (!c) return; delete LLM[k]; llamadosCambio();
+    Promise.resolve(X.token ? X.token() : '').then((t) => fetch(PAGOS_URL + '/push/atender', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ sid: sidOn, k }) }))
+      .then((r) => { if (!r.ok) throw new Error('atender ' + r.status); })
+      .catch(() => { if (!LLM[k]) { LLM[k] = c; llamadosCambio(); } alert('No se pudo marcar como atendido. Revisá la conexión y probá de nuevo.'); });
+  }
+
   // ================= PANTALLA DEL MOZO: MAPA DE MESAS =================
   let mOn = false, mSoloMias = null;
   const mesasOn = () => { const c = ((X.pub && X.pub()) || {}).ped || {}; return !!c.mesa; };
@@ -596,27 +649,30 @@ export function createPedidos(X) {
     kSalir(); mOn = true;
     let e = document.getElementById('pedm');
     if (!e) { e = document.createElement('div'); e.id = 'pedm'; e.addEventListener('click', clicM); document.body.appendChild(e); }
-    despierto(true); pintar(); pintarM();
+    despierto(true); pintar(); pintarM(); llBanner();
   }
-  function mSalir() { if (!mOn) return; mOn = false; despierto(false); const e = document.getElementById('pedm'); if (e) e.remove(); pintar(); }
+  function mSalir() { if (!mOn) return; mOn = false; despierto(false); const e = document.getElementById('pedm'); if (e) e.remove(); pintar(); llBanner(); }
   function pintarM() {
     if (!mOn) return; const e = document.getElementById('pedm'); if (!e) return;
     const nm = Math.max(0, Math.min(80, +((((X.pub && X.pub()) || {}).ped || {}).nm) || 0)), set1 = {}, nums = [];
     for (let i = 1; i <= nm; i++) { nums.push(String(i)); set1[String(i)] = 1; }
     L.forEach((p) => { if (p.tipo === 'mesa' && !set1[mkey(p.mesa)]) { set1[mkey(p.mesa)] = 1; nums.push(String(p.mesa)); } });
+    llList().forEach((c) => { if (!set1[mkey(c.m)]) { set1[mkey(c.m)] = 1; nums.push(String(c.m)); } });
     const mias = MIAS(), filtro = mMisOn(), ver = filtro ? nums.filter((n) => mias.has(mkey(n))) : nums;
-    const cuenta = (st) => ver.filter((n) => mesaDe(n).st === st).length;
+    const cuenta = (st) => ver.filter((n) => mesaDe(n).st === st).length, llN = ver.filter((n) => llDe(n).length).length;
     e.innerHTML = '<div class="mh"><b>🍽️ Mesas</b>' + (mias.size ? '<button type="button" class="mf' + (filtro ? ' on' : '') + '" data-m="mias">' + (filtro ? 'Mis mesas' : 'Todas') + '</button>' : '') +
       '<button type="button" data-m="pedidos">🛎️ Pedidos</button><button type="button" data-m="salir">Salir</button></div>' +
-      '<div class="mlg">' + ['listo', 'nuevo', 'ok', 'servido', 'libre'].map((st) => '<span class="' + st + '"><i></i>' + MLAB[st] + ' <b>' + cuenta(st) + '</b></span>').join('') + '</div>' +
-      (ver.length ? '<div class="mgr">' + ver.map((n) => { const d = mesaDe(n); return '<button type="button" class="mt ' + d.st + '" data-mesa="' + esc(n) + '"><b>' + esc(n) + '</b><span>' + MLAB[d.st] + '</span>' + (d.tot ? '<em>' + money(d.tot) + '</em>' : '') + (d.desde ? '<i>' + reloj(d.desde) + '</i>' : '') + '</button>'; }).join('') + '</div>'
+      '<div class="mlg"><span class="ocu">Ocupadas <b>' + (ver.length - cuenta('libre')) + '</b> de ' + ver.length + '</span>' + (llN ? '<span class="ll"><i></i>Llaman <b>' + llN + '</b></span>' : '') + ['listo', 'nuevo', 'ok', 'servido', 'libre'].map((st) => '<span class="' + st + '"><i></i>' + MLAB[st] + ' <b>' + cuenta(st) + '</b></span>').join('') + '</div>' +
+      (ver.length ? '<div class="mgr">' + ver.map((n) => { const d = mesaDe(n), ll = llDe(n), cu = ll.some((c) => c.q === 'cuenta'), mz = mozoDe(n); return '<button type="button" class="mt ' + d.st + (ll.length ? ' ll' + (cu ? ' cu' : '') : '') + '" data-mesa="' + esc(n) + '"><b>' + esc(n) + '</b><span>' + (ll.length ? (cu ? '🧾 Pide la cuenta' : '🙋 Llama') : MLAB[d.st]) + '</span>' + (mz && (ll.length || d.st !== 'libre') ? '<small>👤 ' + esc(mz) + '</small>' : '') + (d.tot ? '<em>' + money(d.tot) + '</em>' : '') + (d.desde ? '<i>' + reloj(d.desde) + '</i>' : '') + '</button>'; }).join('') + '</div>'
         : '<div class="kvac" style="color:#6B7280"><i>🍽️</i><b style="color:#111827">Sin mesas para mostrar</b>Cargá la cantidad de mesas en Ajustes → Mi catálogo → Pedidos en la app.</div>');
     const ab = document.getElementById('pedd'); if (ab && ab.dataset.mesa) mesaDlg(ab.dataset.mesa, true);
   }
   function mesaDlg(n, refresco) {
     if (refresco && document.querySelector('#pedd .pes, #pedd .pmn')) return;
     const d = mesaDe(n), porCobrar = d.ords.filter((p) => !p.cob);
-    let h = '<div class="pgr"></div><h3>Mesa ' + esc(n) + '</h3><div class="pds">' + (d.ords.length ? MLAB[d.st] + ' · hace ' + reloj(d.desde) : 'Libre') + '</div>';
+    const mz = mozoDe(n);
+    let h = '<div class="pgr"></div><h3>Mesa ' + esc(n) + '</h3><div class="pds">' + (d.ords.length ? MLAB[d.st] + ' · hace ' + reloj(d.desde) : 'Libre') + (mz ? ' · atiende ' + esc(mz) : '') + '</div>';
+    llDe(n).forEach((c) => { h += '<div class="pll' + (c.q === 'cuenta' ? ' cu' : '') + '"><span>' + (c.q === 'cuenta' ? '🧾 Pidió la cuenta' + (c.pago ? ' · paga con ' + esc(c.pago) : '') : '🙋 Llamó al mozo') + ' · hace ' + reloj(c.at || Date.now()) + '</span><button type="button" data-pd="llat" data-k="' + esc(c.k) + '">✓ Atendido</button></div>'; });
     d.ords.forEach((p) => {
       const e = EST[p.st] || ['', 'e'], nx = proxima(p);
       h += '<div class="pbx"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b>#' + esc(codPedido(p.id)) + ' · ' + esc(nombre(p)) + '</b><span class="pbg ' + e[1] + '">' + e[0] + '</span></div>' +
@@ -631,8 +687,12 @@ export function createPedidos(X) {
   }
   function cobrarMesa(n) {
     const ps = mesaDe(n).ords.filter((p) => !p.cob); if (!ps.length) return;
-    const tot = ps.reduce((a, p) => a + (p.tot || 0), 0), sug = payDe(ps[0].pago) || 'ef';
+    const tot = ps.reduce((a, p) => a + (p.tot || 0), 0), cu = llDe(n).find((c) => c.q === 'cuenta'), sug = payDe(cu && cu.pago) || payDe(ps[0].pago) || 'ef', ms = mozosL();
+    mzSel = mozoDe(n) || (ps.find((p) => p.mz) || {}).mz || '';
     hoja('<div class="pgr"></div><h3>Cobrar Mesa ' + esc(n) + '</h3><div class="pds">' + ps.length + ' pedido' + (ps.length === 1 ? '' : 's') + ' · <b>' + money(tot) + '</b></div><div class="pds" style="margin-top:6px">Se registra la venta y la mesa queda libre cuando ya está todo servido.</div>' +
+      (cu && cu.pago ? '<div class="pds" style="margin-top:6px;color:#1E3A8A;font-weight:800">🧾 Pidió pagar con ' + esc(cu.pago) + '</div>' : '') +
+      (ms.length ? '<div class="pds" style="margin-top:12px;font-weight:800;color:#111827">¿Quién atendió la mesa?</div><div class="pmz">' + ms.map((m) => '<button type="button" data-pd="mzsel" data-n="' + esc(m.n) + '" class="' + (m.n === mzSel ? 'on' : '') + '">' + esc(m.n) + '</button>').join('') + '</div>' : '') +
+      '<div class="pds" style="margin-top:12px;font-weight:800;color:#111827">¿Cómo pagó?</div>' +
       '<div class="pes">' + PAYS.map((x) => '<button type="button" data-pd="mcobpay" data-pay="' + x[0] + '" class="' + (x[0] === sug ? 'on' : '') + '">' + x[1] + ' ' + x[2] + '</button>').join('') + '</div>' +
       '<div class="pft"><button type="button" class="sec" data-pd="mvolver" style="flex:1">Volver</button></div>');
     const o = document.getElementById('pedd'); if (o) o.dataset.mesa = n;
@@ -647,11 +707,15 @@ export function createPedidos(X) {
     const a = b.dataset.pd, o = document.getElementById('pedd'), n = o && o.dataset.mesa; if (!n) return false;
     if (a === 'mnext') { const p = L.find((x) => x.id === b.dataset.id); if (p) { if (proxima(p)[0] === 'ok') aceptar(p); else avanzar(p); } return true; }
     if (a === 'mcob') { cobrarMesa(n); return true; }
+    if (a === 'llat') { atender(b.dataset.k); return true; }
+    if (a === 'mzsel') { mzSel = mzSel === b.dataset.n ? '' : b.dataset.n; o.querySelectorAll('[data-pd="mzsel"]').forEach((x) => x.classList.toggle('on', x.dataset.n === mzSel)); return true; }
     if (a === 'mvolver') { mesaDlg(n); return true; }
     if (a === 'mcarga') { cerrarDet(); mSalir(); X.nuevoPedido({ tipo: 'mesa', mesa: n, volver: 'mesas' }); return true; }
     if (a === 'mcobpay') {
       const ps = mesaDe(n).ords.filter((p) => !p.cob); b.disabled = true; b.textContent = 'Registrando…';
-      ps.reduce((pr, p) => pr.then(() => registrar(p, b.dataset.pay, p.st === 'servido' || p.st === 'listo' ? { st: 'entregado' } : null)), Promise.resolve()).then(() => cerrarDet());
+      const mz = mzSel;
+      ps.reduce((pr, p) => pr.then(() => { const ex = Object.assign({}, p.st === 'servido' || p.st === 'listo' ? { st: 'entregado' } : {}, mz ? { mz } : {}); return registrar(mz ? Object.assign({}, p, { mz }) : p, b.dataset.pay, Object.keys(ex).length ? ex : null); }), Promise.resolve())
+        .then(() => { llDe(n).forEach((c) => atender(c.k)); cerrarDet(); });
       return true;
     }
     return false;
@@ -662,7 +726,7 @@ export function createPedidos(X) {
     const pub = (X.pub && X.pub()) || {}, nu = nuevos();
     return { total: L.length, nuevos: nu.length, nuevosTxt: nu.slice(0, 2).map((p) => canalPedido(p)[0]).join(' · '),
       cocina: L.filter((p) => p.st === 'ok').length, listos: L.filter((p) => p.st === 'listo').length, camino: L.filter((p) => p.st === 'camino').length,
-      mesas: new Set(L.filter((p) => p.tipo === 'mesa' && p.mesa).map((p) => String(p.mesa))).size, nm: +((pub.ped || {}).nm) || 0, mesasOn: mesasOn(), cerr: !!pub.cerr };
+      mesas: new Set(L.filter((p) => p.tipo === 'mesa' && p.mesa).map((p) => String(p.mesa))).size, llaman: new Set(llList().map((c) => mkey(c.m))).size, nm: +((pub.ped || {}).nm) || 0, mesasOn: mesasOn(), cerr: !!pub.cerr };
   }
   function abiertoCerrado() {
     const c = !((X.pub && X.pub()) || {}).cerr;

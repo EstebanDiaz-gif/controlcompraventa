@@ -1109,6 +1109,7 @@ export function createAlmacen(X) {
     if (S.caja) { v.cj = S.caja.id; if (S.caja.nc) v.nc = S.caja.nc; }
     if (subt - obj > 1) v.dsc = { t: 'Descuento del pedido', m: Math.round(subt - obj) };
     if (APP) { v.ap = APP.id; v.apn = APP.n; }
+    if (p.mz) v.mz = String(p.mz).slice(0, 40);   // mozo que atendió la mesa
     const pp = partes(v), payInc = {}; Object.keys(pp).forEach((k) => { payInc[k] = increment(pp[k]); });
     const prInc = {}; it.forEach((x) => { if (!x.id || !prod(x.id)) return; const o = prInc[x.id] || (prInc[x.id] = { q: 0, v: 0, n: x.n }); o.q = r3(o.q + x.q); o.v += Math.round(x.q * x.u); });
     Object.keys(prInc).forEach((k) => { prInc[k] = { q: increment(prInc[k].q), v: increment(prInc[k].v), n: (prod(k) || {}).n || prInc[k].n }; });

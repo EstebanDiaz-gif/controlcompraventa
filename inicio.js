@@ -80,7 +80,7 @@ export function createInicio(X) {
     h += '<div class="inw-g"><div class="inst">¿Qué querés hacer?</div><div class="ing">';
     if (r) {
       h += tile('pedidos', '#D92D20', IC.ped, 'Pedidos', r.total ? r.total + ' activo' + (r.total === 1 ? '' : 's') : 'Sin pedidos ahora', r.nuevos || '');
-      if (r.mesasOn) h += tile('mesas', '#15803D', IC.mesa, 'Mesas', r.mesas ? r.mesas + ' ocupada' + (r.mesas === 1 ? '' : 's') + (r.nm ? ' de ' + r.nm : '') : 'Todas libres');
+      if (r.mesasOn) h += tile('mesas', '#15803D', IC.mesa, 'Mesas', (r.llaman ? '🙋 ' + r.llaman + ' llama' + (r.llaman === 1 ? '' : 'n') + ' · ' : '') + (r.mesas ? r.mesas + ' ocupada' + (r.mesas === 1 ? '' : 's') + (r.nm ? ' de ' + r.nm : '') : 'Todas libres'));
       h += tile('cocina', '#C2410C', IC.coc, 'Cocina', r.cocina ? r.cocina + ' preparando' : 'Nada para preparar');
     } else if (adm) h += tile('tab:team', '#475569', IC.ped, 'Pedidos online', 'Activalos en Ajustes');
     h += tile('tab:caja', '#6D28D9', IC.caja, 'Caja', d.caja ? 'Abierta' + (adm ? ' · ' + money(d.caja.ef) : '') : 'Cobrar y cerrar el día');

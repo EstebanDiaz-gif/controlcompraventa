@@ -103,6 +103,32 @@ export async function pedidoListo(env, sid, id) {
   await enviar(env, quien, { t: '🍽️ Mesa ' + (d.mesa || '') + ' · pedido listo', b: 'El pedido #' + String(id).slice(-4).toUpperCase() + (d.cl ? ' de ' + d.cl : '') + ' está listo para llevar a la mesa.', u: APP(env) + '?ped=1', tag: 'listo-' + id });
   return true;
 }
+// ---------- Llamados desde la mesa (carta del QR): "Llamar al mozo" y "Pedir la cuenta" ----------
+// Se guardan en public/llamados = { k_{mesa}_{mozo|cuenta}: { m, q, pago, at } } (lo ve el local y la carta de esa mesa)
+// y se avisa al celular de los mozos de esa mesa (o a los administradores si no hay mozos asignados).
+export const llaveMesa = (mesa, q) => 'k_' + String(mesa).toLowerCase().replace(/[^a-z0-9]/g, '_').slice(0, 14) + '_' + q;
+export async function llamar(env, sid, mesa0, q, pago0) {
+  const mesa = String(mesa0 || '').replace(/[^0-9A-Za-z -]/g, '').trim().slice(0, 12), pago = String(pago0 || '').slice(0, 40);
+  if (!mesa || (q !== 'mozo' && q !== 'cuenta')) return { error: 'Datos inválidos.' };
+  const info = (await aGet(env, 'stores/' + sid + '/public/info')) || {}, ped = info.ped || {};
+  if (!ped.on || !ped.mesa) return { error: 'Este local no atiende pedidos en las mesas.' };
+  const k = llaveMesa(mesa, q);
+  // Como mucho un llamado cada 30 segundos por mesa (si tocan varias veces, queda el primero).
+  if (!await una(env, 'll:' + sid + ':' + k + ':' + Math.floor(Date.now() / 30000))) return { ok: true, k };
+  await aMerge(env, 'stores/' + sid + '/public/llamados', { [k]: { m: mesa, q, pago, at: Date.now() } });
+  const cfg = (await aGet(env, 'stores/' + sid + '/cfg/servicios')) || {}, mz = cfg.mozos || {}, mk = mesa.toLowerCase();
+  let quien = Object.keys(mz).filter((u) => mesasDe(mz[u]).has(mk)); if (!quien.length) quien = await adminsDe(env, sid);
+  const t = q === 'cuenta' ? '🧾 Mesa ' + mesa + ' pide la cuenta' : '🙋 Mesa ' + mesa + ' llama al mozo';
+  await enviar(env, quien, { t, b: q === 'cuenta' ? (pago ? 'Paga con ' + pago + '.' : 'Quiere pagar.') : 'Te están llamando desde la mesa.', u: APP(env) + '?mesas=1', tag: k });
+  return { ok: true, k };
+}
+// Un empleado marca el llamado como atendido.
+export async function atender(env, sid, uid, k) {
+  if (!/^k_[a-z0-9_]{1,30}$/.test(String(k))) return { error: 'Datos inválidos.' };
+  if (!await aGet(env, 'stores/' + sid + '/members/' + uid)) return { error: 'No sos parte de este local.' };
+  await aMerge(env, 'stores/' + sid + '/public/llamados', { [k]: null });
+  return { ok: true };
+}
 // Turno reservado desde el catálogo (se verifica que el turno exista y sea de recién).
 export async function turnoNuevo(env, sid, tid) {
   if (!/^[A-Za-z0-9_-]{4,40}$/.test(String(tid))) return false;
