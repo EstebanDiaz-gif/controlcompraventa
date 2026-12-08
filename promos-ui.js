@@ -30,7 +30,7 @@ export function createPromos(X) {
     let h = '<button class="x" data-pm="back" style="font-size:14px;text-decoration:underline;margin-bottom:10px">← Volver</button>' +
       '<div class="card"><b style="font-size:19px">🔥 Promociones</b><div class="k" style="margin-top:4px">Aparecen arriba de todo en tu catálogo y tus clientes las agregan al pedido.' + (X.biz() === 'almacen' ? ' También las cobrás desde la Caja.' : '') + '</div>' +
       '<div class="row" style="gap:8px;margin-top:6px"><button class="go" data-pm="new" data-t2="combo">+ Combo o precio especial</button><button class="go alt" data-pm="new" data-t2="cant">+ Por cantidad (2 x $90.000 o % OFF)</button></div>' +
-      '<div class="k" style="margin-top:10px">Ejemplos: <i>Fernet + Coca a $12.000</i> · <i>2 x $90.000 en zapatillas</i> · <i>Llevando 3 o más prendas, 15% OFF</i>. Todas pueden tener fecha de vencimiento y se publican en tu estado o en Instagram con <b>📲 Publicar</b>.</div></div>';
+      '<div class="k" style="margin-top:10px">Ejemplos: <i>Fernet + Coca a $12.000</i> · <i>2 x $90.000 en zapatillas</i> · <i>Llevando 3 o más prendas, 15% OFF</i>. Todas pueden tener fecha de vencimiento y se publican en tu estado de WhatsApp o en tus redes con <b>📲 Publicar</b>.</div></div>';
     h += '<div class="card"><b>Tus promociones</b>';
     if (!L.length) h += '<div class="empty">Todavía no creaste promociones.</div>';
     L.forEach((p) => {
