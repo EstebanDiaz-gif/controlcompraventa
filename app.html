@@ -1537,9 +1537,25 @@ function instaRopa(b,dest){var g=stkRows().filter(function(x){return x.b==b})[0]
 var tz=g.sz.filter(function(z){return z.q>0}).map(function(z){return z.z});
 abrirInsta({dest:dest,historia:ROLE=='admin'?function(){openHist({k:'p',id:b})}:null,nombre:g.n,precio:g.pn||g.pm,talles:tz,detalle:tz.length?'Talles: '+tz.join(', '):'',cat:g.cat,foto:photoOf(b),logo:(PUB&&PUB.logo)||'',tema:igTema(),tienda:SNAME,money:money,marca:(PUB&&PUB.color)||'',rubro:'ropa',antes:+fieldOf(b,'pa')||0,
 link:L+(L.indexOf('?')>=0?'&':'?')+'p='+encodeURIComponent(b),fotoHD:function(){return getDoc(fref(b)).then(function(s){return (s.exists()&&s.data().f)||''}).catch(function(){return ''})}})}
+// Recuento del stock: cuántos pares (calzado), prendas (ropa) o unidades hay en total, por categoría y su valor.
+var CALZ_RE=/zapatill|botin|botín|borcego|sandalia|ojota|zapato|pantufla|calzado|mocas[ií]n|chancla|crocs|alpargata/i;
+function stkResumen(all,rows){
+var tp=catTp(),fmt=function(n){return Math.round(n).toLocaleString('es-AR')},es=function(g){return CALZ_RE.test((g.cat||'')+' '+g.n)};
+var uni=function(n,t){return t=='calzado'?(n==1?'par':'pares'):t=='ropa'?(n==1?'prenda':'prendas'):(n==1?'unidad':'unidades')};
+var tot=0,val=0,mods=0,sin=0,par=0,pre=0,cats={};
+all.forEach(function(g){var q=Math.max(0,g.q||0);tot+=q;val+=g.v||0;if(q>0)mods++;else sin++;if(es(g))par+=q;else pre+=q;var c=g.cat||'Sin categoría';cats[c]=(cats[c]||0)+q});
+var otro=function(n){return tp=='calzado'?(n==1?'otro producto':'otros productos'):(tp=='ropa'||tp=='ropaycalz')?uni(n,'ropa'):uni(n,'')};
+var cuenta=function(pa,pr){return pa&&pr?fmt(pa)+' '+uni(pa,'calzado')+' <span style="font-weight:600;color:var(--mut)">+</span> '+fmt(pr)+' '+otro(pr):pa?fmt(pa)+' '+uni(pa,'calzado'):fmt(pr)+' '+otro(pr)};
+var t=par&&!pre?'calzado':(tp=='ropa'||tp=='ropaycalz')&&!par?'ropa':par&&pre?'mix':'',big=cuenta(par,pre);
+var cl=Object.keys(cats).filter(function(c){return cats[c]>0}).sort(function(a,b){return cats[b]-cats[a]});
+var h='<div class="card" style="padding:14px 16px;margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px;line-height:1">'+(t=='ropa'?'👕':t=='mix'?'🛍️':t=='calzado'?'👟':'📦')+'</div><div style="flex:1;min-width:0"><div class="k" style="margin:0">Tenés en stock</div><b style="font-size:24px;line-height:1.15;display:block">'+big+'</b>'+
+'<small style="color:var(--mut)">'+fmt(mods)+' modelo'+(mods==1?'':'s')+' con stock'+(sin?' · '+fmt(sin)+' sin stock':'')+(ROLE=='admin'&&val>0?' · valor al costo '+money(val):'')+'</small></div></div>';
+if(cl.length>1)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+cl.slice(0,10).map(function(c){return '<span style="background:var(--line);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700">'+esc(c)+' · '+fmt(cats[c])+'</span>'}).join('')+'</div>';
+if(STQ.trim()&&rows.length!==all.length){var fp=0,fr=0;rows.forEach(function(g){var q=Math.max(0,g.q||0);if(es(g))fp+=q;else fr+=q});h+='<div class="k" style="margin-top:8px">En esta búsqueda: <b>'+(fp||fr?cuenta(fp,fr):'0 '+uni(0,t=='calzado'?'calzado':''))+'</b> en '+rows.length+' modelo'+(rows.length==1?'':'s')+'</div>'}
+return h+'</div>'}
 function stkBody(){
 var all=stkRows(),rows=all.filter(stkMatch),adm=ROLE=='admin';
-var h='<div class="card tbl"><table><tr><th>Producto</th><th>Stock</th>'+(adm?'<th>Costo prom.</th><th>Valor</th>':'')+'</tr>';
+var h=(all.length?stkResumen(all,rows):'')+'<div class="card tbl"><table><tr><th>Producto</th><th>Stock</th>'+(adm?'<th>Costo prom.</th><th>Valor</th>':'')+'</tr>';
 rows.forEach(function(g){var im=photoOf(g.b);h+='<tr><td>'+(im?'<img src="'+im+'" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:10px;float:left;margin:0 10px 4px 0">':'')+esc(g.n)+(g.s?'<br><small>'+esc(g.s)+'</small>':'')+(g.cat?'<br><em class="tag" style="margin-top:4px;display:inline-block">'+esc(g.cat)+'</em>':'')+(g.sz.length?'<br>'+szLine(g):'')+((g.pm||g.pn)?'<br><small>Mayor '+(g.pm?money(g.pm):'—')+' · Menor '+(g.pn?money(g.pn):'—')+'</small>':'')+(adm?'<br><button class="x" data-ed="'+esc(g.b)+'" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:4px">Editar</button>':'')+((adm||MECP)?'<button class="x" data-ig="'+esc(g.b)+'" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">📱 Redes</button><button class="x" data-igw="'+esc(g.b)+'" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">🟢 Estado</button>':'')+'</td><td class="'+(g.q<0?'neg':'')+'">'+g.q+'</td>'+(adm?'<td>'+money(g.avg)+'</td><td>'+money(g.v)+'</td>':'')+'</tr>'});
 if(!rows.length)h+='<tr><td colspan="'+(adm?4:2)+'" class="empty">'+(all.length?'No encontré productos con esa búsqueda.':(adm?'Cargá tu primera compra para ver el stock.':'Todavía no hay productos cargados.'))+'</td></tr>';
 $('stkbody').innerHTML=h+'</table></div>'}
