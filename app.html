@@ -1537,27 +1537,18 @@ function instaRopa(b,dest){var g=stkRows().filter(function(x){return x.b==b})[0]
 var tz=g.sz.filter(function(z){return z.q>0}).map(function(z){return z.z});
 abrirInsta({dest:dest,historia:ROLE=='admin'?function(){openHist({k:'p',id:b})}:null,nombre:g.n,precio:g.pn||g.pm,talles:tz,detalle:tz.length?'Talles: '+tz.join(', '):'',cat:g.cat,foto:photoOf(b),logo:(PUB&&PUB.logo)||'',tema:igTema(),tienda:SNAME,money:money,marca:(PUB&&PUB.color)||'',rubro:'ropa',antes:+fieldOf(b,'pa')||0,
 link:L+(L.indexOf('?')>=0?'&':'?')+'p='+encodeURIComponent(b),fotoHD:function(){return getDoc(fref(b)).then(function(s){return (s.exists()&&s.data().f)||''}).catch(function(){return ''})}})}
-// Recuento del stock: cuántos pares (calzado), prendas (ropa) o unidades hay en total, por categoría y su valor.
-var CALZ_RE=/zapatill|botin|botín|borcego|sandalia|ojota|zapato|pantufla|calzado|mocas[ií]n|chancla|crocs|alpargata|bota|guillermina|mocasin|sneaker|runner|nike|adidas|puma|reebok|fila|topper|vans|converse|new balance|jordan|asics|skechers|diadora|le coq/i;
-// Lo que seguro no es calzado (en una zapatería: medias, cordones, accesorios; o ropa).
-var NOCALZ_RE=/media|soquete|cord[oó]n|plantilla|limpiador|accesorio|gorr[ao]|mochila|bolso|cartera|riñonera|billetera|cintur[oó]n|remera|buzo|campera|jean|pantal|bermuda|short|vestido|pollera|camisa|chomba|musculosa|jogger|calzas?\b|\btop\b|bikini|malla|boxer|corpi|lencer/i;
+// Recuento del stock: el total exacto de unidades disponibles (en calzado, pares), sin mirar los nombres.
+// Debajo, cuántas hay por categoría, los modelos con y sin stock y el valor al costo.
 function stkResumen(all,rows){
 var tp=catTp(),fmt=function(n){return Math.round(n).toLocaleString('es-AR')};
-// Es calzado si: en una zapatería, todo lo que no sea medias/accesorios/ropa; en otros rubros, si el nombre o la categoría
-// lo dice, o si no parece ropa y todos sus talles son números de calzado (17 a 47).
-var es=function(g){var t=(g.cat||'')+' '+(g.n||'')+' '+(g.s||'');if(NOCALZ_RE.test(t)&&!/zapatill|botin|botín|borcego|sandalia|ojota|zapato/i.test(t))return false;if(tp=='calzado'||CALZ_RE.test(t))return true;
-var z=(g.sz||[]).map(function(x){return parseFloat(String(x.z).replace(',','.'))});return z.length>0&&z.every(function(n){return n>=17&&n<=47})&&tp!='ropa'};
-var uni=function(n,t){return t=='calzado'?(n==1?'par':'pares'):t=='ropa'?(n==1?'prenda':'prendas'):(n==1?'unidad':'unidades')};
-var tot=0,val=0,mods=0,sin=0,par=0,pre=0,cats={};
-all.forEach(function(g){var q=Math.max(0,g.q||0);tot+=q;val+=g.v||0;if(q>0)mods++;else sin++;if(es(g))par+=q;else pre+=q;var c=g.cat||'Sin categoría';cats[c]=(cats[c]||0)+q});
-var otro=function(n){return tp=='calzado'?(n==1?'accesorio u otro':'accesorios y otros'):(tp=='ropa'||tp=='ropaycalz')?uni(n,'ropa'):uni(n,'')};
-var cuenta=function(pa,pr){return pa&&pr?fmt(pa)+' '+uni(pa,'calzado')+' <span style="font-weight:600;color:var(--mut)">+</span> '+fmt(pr)+' '+otro(pr):pa?fmt(pa)+' '+uni(pa,'calzado'):fmt(pr)+' '+otro(pr)};
-var t=par&&!pre?'calzado':(tp=='ropa'||tp=='ropaycalz')&&!par?'ropa':par&&pre?'mix':'',big=cuenta(par,pre);
+var uni=function(n){return tp=='calzado'?(n==1?'par':'pares'):tp=='ropa'?(n==1?'prenda':'prendas'):(n==1?'unidad':'unidades')};
+var tot=0,val=0,mods=0,sin=0,cats={};
+all.forEach(function(g){var q=Math.max(0,g.q||0);tot+=q;val+=g.v||0;if(q>0)mods++;else sin++;var c=g.cat||'Sin categoría';cats[c]=(cats[c]||0)+q});
 var cl=Object.keys(cats).filter(function(c){return cats[c]>0}).sort(function(a,b){return cats[b]-cats[a]});
-var h='<div class="card" style="padding:14px 16px;margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px;line-height:1">'+(t=='ropa'?'👕':t=='mix'?'🛍️':t=='calzado'?'👟':'📦')+'</div><div style="flex:1;min-width:0"><div class="k" style="margin:0">Tenés en stock</div><b style="font-size:24px;line-height:1.15;display:block">'+big+'</b>'+
+var h='<div class="card" style="padding:14px 16px;margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px;line-height:1">'+(tp=='calzado'?'👟':tp=='ropa'?'👕':'📦')+'</div><div style="flex:1;min-width:0"><div class="k" style="margin:0">'+(tp=='calzado'?'Pares disponibles':'Tenés en stock')+'</div><b style="font-size:26px;line-height:1.15;display:block">'+fmt(tot)+' '+uni(tot)+'</b>'+
 '<small style="color:var(--mut)">'+fmt(mods)+' modelo'+(mods==1?'':'s')+' con stock'+(sin?' · '+fmt(sin)+' sin stock':'')+(ROLE=='admin'&&val>0?' · valor al costo '+money(val):'')+'</small></div></div>';
-if(cl.length>1)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+cl.slice(0,10).map(function(c){return '<span style="background:var(--line);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700">'+esc(c)+' · '+fmt(cats[c])+'</span>'}).join('')+'</div>';
-if(STQ.trim()&&rows.length!==all.length){var fp=0,fr=0;rows.forEach(function(g){var q=Math.max(0,g.q||0);if(es(g))fp+=q;else fr+=q});h+='<div class="k" style="margin-top:8px">En esta búsqueda: <b>'+(fp||fr?cuenta(fp,fr):'0 '+uni(0,t=='calzado'?'calzado':''))+'</b> en '+rows.length+' modelo'+(rows.length==1?'':'s')+'</div>'}
+if(cl.length>1)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+cl.slice(0,12).map(function(c){return '<span style="background:var(--line);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700">'+esc(c)+' · '+fmt(cats[c])+'</span>'}).join('')+'</div>';
+if(STQ.trim()&&rows.length!==all.length){var fq=rows.reduce(function(a,g){return a+Math.max(0,g.q||0)},0);h+='<div class="k" style="margin-top:8px">En esta búsqueda: <b>'+fmt(fq)+' '+uni(fq)+'</b> en '+rows.length+' modelo'+(rows.length==1?'':'s')+'</div>'}
 return h+'</div>'}
 function stkBody(){
 var all=stkRows(),rows=all.filter(stkMatch),adm=ROLE=='admin';
