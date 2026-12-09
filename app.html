@@ -1542,11 +1542,19 @@ link:L+(L.indexOf('?')>=0?'&':'?')+'p='+encodeURIComponent(b),fotoHD:function(){
 function stkResumen(all,rows){
 var tp=catTp(),fmt=function(n){return Math.round(n).toLocaleString('es-AR')};
 var uni=function(n){return tp=='calzado'?(n==1?'par':'pares'):tp=='ropa'?(n==1?'prenda':'prendas'):(n==1?'unidad':'unidades')};
-var tot=0,val=0,mods=0,sin=0,cats={};
-all.forEach(function(g){var q=Math.max(0,g.q||0);tot+=q;val+=g.v||0;if(q>0)mods++;else sin++;var c=g.cat||'Sin categoría';cats[c]=(cats[c]||0)+q});
+// El total es lo que muestran los talles (solo los que tienen stock). Aparte se avisa de lo que puede confundir:
+// unidades cargadas sin talle en modelos que sí tienen talles, talles en negativo y modelos repetidos.
+var tot=0,val=0,mods=0,sin=0,cats={},sinT=0,mSinT=[],neg=0,mNeg=[],nom={};
+all.forEach(function(g){var q;if(g.sz.length){var pos=0,st=0;g.sz.forEach(function(x){st+=x.q;if(x.q>0)pos+=x.q;else if(x.q<0){neg-=x.q;mNeg.push(g.n+' '+x.z)}});q=pos;var r=g.q-st;if(r>0){sinT+=r;mSinT.push(g.n)}}else q=Math.max(0,g.q||0);
+tot+=q;val+=g.v||0;if(q>0)mods++;else sin++;var c=g.cat||'Sin categoría';cats[c]=(cats[c]||0)+q;var kn=key(g.n);nom[kn]=(nom[kn]||[]).concat([g.n])});
+var dup=Object.keys(nom).filter(function(k){return nom[k].length>1}).map(function(k){return nom[k][0]});
 var cl=Object.keys(cats).filter(function(c){return cats[c]>0}).sort(function(a,b){return cats[b]-cats[a]});
 var h='<div class="card" style="padding:14px 16px;margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px;line-height:1">'+(tp=='calzado'?'👟':tp=='ropa'?'👕':'📦')+'</div><div style="flex:1;min-width:0"><div class="k" style="margin:0">'+(tp=='calzado'?'Pares disponibles':'Tenés en stock')+'</div><b style="font-size:26px;line-height:1.15;display:block">'+fmt(tot)+' '+uni(tot)+'</b>'+
 '<small style="color:var(--mut)">'+fmt(mods)+' modelo'+(mods==1?'':'s')+' con stock'+(sin?' · '+fmt(sin)+' sin stock':'')+(ROLE=='admin'&&val>0?' · valor al costo '+money(val):'')+'</small></div></div>';
+var av=[];if(sinT)av.push('Además hay <b>'+fmt(sinT)+' '+uni(sinT)+(tp=='calzado'?' cargados':' cargadas')+' sin talle</b> en modelos que sí tienen talles (no están sumados arriba): '+esc(mSinT.slice(0,4).join(', '))+(mSinT.length>4?'…':'')+'.');
+if(neg)av.push('<b>'+mNeg.length+' talle'+(mNeg.length==1?'':'s')+' en negativo</b> (se vendió más de lo cargado): '+esc(mNeg.slice(0,4).join(', '))+(mNeg.length>4?'…':'')+'.');
+if(dup.length)av.push('<b>Modelos repetidos</b> (mismo nombre en dos productos): '+esc(dup.slice(0,4).join(', '))+(dup.length>4?'…':'')+'.');
+if(av.length)h+='<div style="margin-top:10px;background:#FFF7E6;color:#7A4B00;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4">⚠️ '+av.join('<br>⚠️ ')+(ROLE=='admin'?'<br>Lo podés acomodar con <b>📋 Contar el stock y corregir</b>.':'')+'</div>';
 if(cl.length>1)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+cl.slice(0,12).map(function(c){return '<span style="background:var(--line);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700">'+esc(c)+' · '+fmt(cats[c])+'</span>'}).join('')+'</div>';
 if(ROLE=='admin'&&canWrite())h+='<button class="go alt" data-conteo="1" style="margin:12px 0 0">📋 Contar el stock y corregir</button>';
 if(STQ.trim()&&rows.length!==all.length){var fq=rows.reduce(function(a,g){return a+Math.max(0,g.q||0)},0);h+='<div class="k" style="margin-top:8px">En esta búsqueda: <b>'+fmt(fq)+' '+uni(fq)+'</b> en '+rows.length+' modelo'+(rows.length==1?'':'s')+'</div>'}
