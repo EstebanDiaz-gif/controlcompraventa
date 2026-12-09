@@ -308,7 +308,7 @@ var money=function(n){var r=Math.round(n||0);return (r<0?'−':'')+'$'+Math.abs(
 var key=function(s){return String(s||'').trim().toLowerCase()};
 // Movimientos: c compra, v venta, te llegó de otra sucursal (suma), ts enviado a otra sucursal (resta). te/ts no son compras ni ventas.
 var sgn=function(t){return t=='c'||t=='te'?1:-1};var esEnt=function(x){return x.t=='c'||(x.t=='te'&&x.u>0)};
-var tipoTxt=function(x){return x.tr=='import'?'Stock inicial (importado)':x.imp?'Deuda anterior (importada)':x.t=='c'?'Compra':x.t=='te'?'Llegó de '+(x.a||'otra sucursal'):x.t=='ts'?'Enviado a '+(x.a||'otra sucursal'):'Venta'};
+var tipoTxt=function(x){return x.tr=='conteo'?(x.t=='te'?'Ajuste por conteo (+)':'Ajuste por conteo (−)'):x.tr=='import'?'Stock inicial (importado)':x.imp?'Deuda anterior (importada)':x.t=='c'?'Compra':x.t=='te'?'Llegó de '+(x.a||'otra sucursal'):x.t=='ts'?'Enviado a '+(x.a||'otra sucursal'):'Venta'};
 function vz(r){return [String(r.z||'').trim(),String(r.c||'').trim()].filter(Boolean).join(' · ')}
 var skey=function(k){return k.replace(/\//g,'_')};
 var today=function(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
@@ -1510,7 +1510,7 @@ function drawHist(){
 var l=M.filter(function(x){return x.d.slice(0,7)==month}).sort(function(a,b){return b.d.localeCompare(a.d)||b.id-a.id});
 var h='<div class="card">'+mselect();
 if(!l.length)h+='<div class="empty">Todavía no cargaste nada este mes.</div>';
-l.forEach(function(x){var tp=x.tr=='import'?'stock inicial':x.imp?'deuda anterior':x.t=='c'?'compra':x.t=='te'?'llegó de '+(x.a||'sucursal'):x.t=='ts'?'enviado a '+(x.a||'sucursal'):x.k=='online'?'online':x.k=='mayor'?'mayor':'menor';h+='<div class="it"><div><b>'+esc(x.p)+'</b>'+(x.z?'<span class="sku">talle '+esc(x.z)+'</span>':'')+(x.s?'<span class="sku">'+esc(x.s)+'</span>':'')+'<small><em class="tag">'+tp+'</em>'+x.d.split('-').reverse().join('/')+(x.bn?'<span style="margin-left:8px">'+esc(x.bn)+'</span>':'')+'</small></div><div class="amt">'+(x.t=='te'||x.t=='ts'?'<b>'+(x.t=='te'?'+':'−')+x.q+' u.</b><small>no es compra ni venta</small>':'<b class="'+(x.t=='c'?'neg':'pos')+'">'+(x.t=='c'?'−':'+')+money(x.q*x.u)+'</b><small>'+x.q+' × '+money(x.u)+'</small>')+'</div><button class="x" data-em="'+esc(x.id)+'" aria-label="Corregir" style="font-size:14px;text-decoration:underline;margin-right:4px">Corregir</button><button class="x" data-del="'+esc(x.id)+'" aria-label="Borrar">×</button></div>'});
+l.forEach(function(x){var tp=x.tr=='conteo'?'ajuste por conteo':x.tr=='import'?'stock inicial':x.imp?'deuda anterior':x.t=='c'?'compra':x.t=='te'?'llegó de '+(x.a||'sucursal'):x.t=='ts'?'enviado a '+(x.a||'sucursal'):x.k=='online'?'online':x.k=='mayor'?'mayor':'menor';h+='<div class="it"><div><b>'+esc(x.p)+'</b>'+(x.z?'<span class="sku">talle '+esc(x.z)+'</span>':'')+(x.s?'<span class="sku">'+esc(x.s)+'</span>':'')+'<small><em class="tag">'+tp+'</em>'+x.d.split('-').reverse().join('/')+(x.bn?'<span style="margin-left:8px">'+esc(x.bn)+'</span>':'')+'</small></div><div class="amt">'+(x.t=='te'||x.t=='ts'?'<b>'+(x.t=='te'?'+':'−')+x.q+' u.</b><small>no es compra ni venta</small>':'<b class="'+(x.t=='c'?'neg':'pos')+'">'+(x.t=='c'?'−':'+')+money(x.q*x.u)+'</b><small>'+x.q+' × '+money(x.u)+'</small>')+'</div><button class="x" data-em="'+esc(x.id)+'" aria-label="Corregir" style="font-size:14px;text-decoration:underline;margin-right:4px">Corregir</button><button class="x" data-del="'+esc(x.id)+'" aria-label="Borrar">×</button></div>'});
 $('s-hist').innerHTML=h+'</div>'}
 var TLS=['XXXS','XXS','XS','S','M','L','XL','XXL','XXXL','XXXXL'];function tlIdx(z){z=String(z).trim().toUpperCase().replace(/^(\d)XL$/,function(_,n){return Array(+n+1).join('X')+'L'});return TLS.indexOf(z)}
 function sizeSort(a,b){var x=parseFloat(a.z),y=parseFloat(b.z);if(!isNaN(x)&&!isNaN(y)&&x!=y)return x-y;var i=tlIdx(a.z),j=tlIdx(b.z);if(i>=0&&j>=0)return i-j;return String(a.z).localeCompare(String(b.z),undefined,{numeric:true})}
@@ -1548,8 +1548,35 @@ var cl=Object.keys(cats).filter(function(c){return cats[c]>0}).sort(function(a,b
 var h='<div class="card" style="padding:14px 16px;margin-bottom:12px"><div style="display:flex;gap:12px;align-items:center"><div style="font-size:30px;line-height:1">'+(tp=='calzado'?'👟':tp=='ropa'?'👕':'📦')+'</div><div style="flex:1;min-width:0"><div class="k" style="margin:0">'+(tp=='calzado'?'Pares disponibles':'Tenés en stock')+'</div><b style="font-size:26px;line-height:1.15;display:block">'+fmt(tot)+' '+uni(tot)+'</b>'+
 '<small style="color:var(--mut)">'+fmt(mods)+' modelo'+(mods==1?'':'s')+' con stock'+(sin?' · '+fmt(sin)+' sin stock':'')+(ROLE=='admin'&&val>0?' · valor al costo '+money(val):'')+'</small></div></div>';
 if(cl.length>1)h+='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+cl.slice(0,12).map(function(c){return '<span style="background:var(--line);border-radius:99px;padding:5px 10px;font-size:13px;font-weight:700">'+esc(c)+' · '+fmt(cats[c])+'</span>'}).join('')+'</div>';
+if(ROLE=='admin'&&canWrite())h+='<button class="go alt" data-conteo="1" style="margin:12px 0 0">📋 Contar el stock y corregir</button>';
 if(STQ.trim()&&rows.length!==all.length){var fq=rows.reduce(function(a,g){return a+Math.max(0,g.q||0)},0);h+='<div class="k" style="margin-top:8px">En esta búsqueda: <b>'+fmt(fq)+' '+uni(fq)+'</b> en '+rows.length+' modelo'+(rows.length==1?'':'s')+'</div>'}
 return h+'</div>'}
+// ---------- Contar el stock (inventario) ----------
+// El dueño cuenta lo que hay de verdad, talle por talle; la app guarda la diferencia como "Ajuste por conteo"
+// (entrada te / salida ts sin costo): corrige el stock sin contar como compra ni venta, así no cambia ventas ni ganancias.
+var CNT=null;
+function conteoAbrir(){var all=stkRows().filter(function(g){return g.q||g.sz.length});CNT={v:{},q:''};
+all.forEach(function(g){var sz=g.sz.slice(),st=g.sz.reduce(function(a,x){return a+x.q},0),sinT=g.q-st;g._l=sz.map(function(x){return {z:x.z,q:x.q}});if(sinT||!sz.length)g._l.unshift({z:'',q:sinT})});CNT.all=all;
+var o=CJ.modal('<b style="font-size:19px">📋 Contar el stock</b><div class="k" style="margin-top:4px">Contá lo que hay en tu depósito y escribí la cantidad real de cada talle. Dejá vacío lo que no contaste. Al guardar, la app corrige la diferencia como <b>Ajuste por conteo</b>: no cambia tus ventas ni tus ganancias.</div>'+
+'<input id="cnq" type="search" placeholder="Buscar modelo, código o talle" autocomplete="off" style="margin-top:12px"><div id="cnl" style="margin-top:10px;max-height:52vh;overflow:auto"></div><div id="cnr" class="k" style="margin-top:10px"></div>'+
+'<button class="go" id="cnok" style="margin-top:10px">Guardar ajustes</button><button class="go alt" data-close="1" style="margin-top:8px">Cancelar</button>');CNT.o=o;
+o.querySelector('#cnq').oninput=function(){CNT.q=this.value;conteoLista()};
+o.querySelector('#cnl').addEventListener('input',function(e){var i=e.target.closest('[data-cn]');if(!i)return;var v=i.value.trim();if(v==='')delete CNT.v[i.dataset.cn];else CNT.v[i.dataset.cn]=Math.max(0,Math.floor(+v)||0);conteoRes()});
+o.querySelector('#cnok').onclick=conteoGuardar;conteoLista();conteoRes()}
+function cnKey(g,z){return g.b+'|'+key(z||'')}
+function conteoLista(){var t=CNT.q.trim().toLowerCase(),h='';
+CNT.all.forEach(function(g){var tx=(g.n+' '+(g.s||'')+' '+g._l.map(function(x){return x.z}).join(' ')).toLowerCase();if(t&&tx.indexOf(t)<0)return;
+h+='<div style="border-bottom:1px solid var(--line);padding:10px 0"><b>'+esc(g.n)+'</b>'+(g.s&&key(g.s)!=key(g.n)?' <small style="color:var(--mut)">'+esc(g.s)+'</small>':'')+'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px">'+
+g._l.map(function(x){var k=cnKey(g,x.z),v=CNT.v[k];return '<label style="margin:0;font-size:13px;font-weight:700">'+(x.z?'Talle '+esc(x.z):'Sin talle')+' <span style="color:var(--mut);font-weight:600">· app: '+x.q+'</span><input data-cn="'+esc(k)+'" type="number" inputmode="numeric" min="0" placeholder="'+Math.max(0,x.q)+'" value="'+(v==null?'':v)+'" style="margin-top:4px;padding:10px"></label>'}).join('')+'</div></div>'});
+CNT.o.querySelector('#cnl').innerHTML=h||'<div class="empty">No encontré ese modelo.</div>'}
+function conteoDif(){var L=[];CNT.all.forEach(function(g){g._l.forEach(function(x){var k=cnKey(g,x.z);if(CNT.v[k]==null)return;var d=CNT.v[k]-x.q;if(d)L.push({g:g,z:x.z,d:d})})});return L}
+function conteoRes(){var L=conteoDif(),n=Object.keys(CNT.v).length,mas=0,men=0;L.forEach(function(x){if(x.d>0)mas+=x.d;else men-=x.d});
+CNT.o.querySelector('#cnr').innerHTML=n?'Contaste <b>'+n+'</b> talle'+(n==1?'':'s')+'. '+(L.length?'Diferencias: '+(mas?'<b style="color:var(--ok,#16A34A)">+'+mas+'</b> ':'')+(men?'<b style="color:var(--buy)">−'+men+'</b>':'')+' (en '+L.length+' talle'+(L.length==1?'':'s')+').':'Coincide todo con la app 👌'):'Todavía no contaste ningún talle.'}
+function conteoGuardar(){var L=conteoDif();if(!L.length){CNT.o.remove();if(Object.keys(CNT.v).length)alert('Todo coincide: no hacía falta corregir nada.');return}
+var mas=0,men=0;L.forEach(function(x){if(x.d>0)mas+=x.d;else men-=x.d});
+if(!confirm('Se van a corregir '+L.length+' talle'+(L.length==1?'':'s')+': '+(mas?'+'+mas+' ':'')+(men?'−'+men:'')+' unidades.\n\nQueda guardado como "Ajuste por conteo" en cada producto (lo podés ver y borrar desde Editar). No cambia tus ventas ni tus ganancias.'))return;
+var now=Date.now(),d=today(),list=L.map(function(x,i){return {id:now+i,t:x.d>0?'te':'ts',d:d,p:x.g.n,s:x.g.s||'',z:x.z||'',q:Math.abs(x.d),u:0,k:'',tr:'conteo',a:'Ajuste por conteo',by:U.uid,bn:nm()}});
+addMovs(list);CNT.o.remove();CNT=null;setTimeout(function(){alert('Listo: stock corregido.')},300)}
 function stkBody(){
 var all=stkRows(),rows=all.filter(stkMatch),adm=ROLE=='admin';
 var h=(all.length?stkResumen(all,rows):'')+'<div class="card tbl"><table><tr><th>Producto</th><th>Stock</th>'+(adm?'<th>Costo prom.</th><th>Valor</th>':'')+'</tr>';
@@ -1596,6 +1623,7 @@ ops.push(function(b){b.set(doc(db,'stores',SID,'movs',String(mov.id)),mov)})});
 if(!n)return Promise.resolve('No había clientes con deuda para importar.');
 return lotes(ops).then(function(){return '¡Listo! Se importaron '+n+' cliente'+(n==1?'':'s')+' con fiado, por un total de '+money(tot)+'. Están en la pestaña Fiado (no cuentan como ventas del mes).'})}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-impr],[data-impf]');if(!b)return;impModal(b.dataset.impf?'fia':'ropa')});
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-conteo]');if(b)conteoAbrir()});
 function drawStk(){
 if(EDK)return;
 if(!$('sq')){$('s-stk').innerHTML=(ROLE=='admin'&&canWrite()?'<div class="row" style="gap:8px;margin:0 0 12px"><button class="go" data-t="promo" style="margin:0">🔥 Ofertas y promos</button><button class="go alt" data-impr="1" style="margin:0">📥 Importar desde Excel</button></div>':'')+'<input id="sq" type="search" placeholder="Buscar producto, código o talle" autocomplete="off" value="'+esc(STQ)+'" style="margin-bottom:14px"><div id="stkbody"></div>';$('sq').oninput=function(){STQ=this.value;stkBody()}}
