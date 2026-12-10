@@ -1237,7 +1237,8 @@ if(rows.some(function(r){return r.z.length>50})){alert('El talle y el color junt
 var base=Date.now(),cjo=type=='v'?CJ.abierta():null,list=rows.map(function(r,i){var m={id:base+i,t:type,d:d,p:p,s:sku,z:r.z,q:r.q,u:u,k:k,by:U.uid,bn:nm()};if(type=='v'){m.pay=$('mpay').value;if(cjo)m.cj=cjo.id}return m});
 if(type=='v'){var low=list.filter(function(m){return m.q>stock(pk(m))});
 if(low.length&&!confirm('Hay menos stock del que querés vender ('+low.map(function(m){return (m.z?'talle '+m.z:'total')+': '+stock(pk(m))}).join(', ')+'). ¿Guardar igual?'))return}
-if(type=='v')CJ.venta({tot:list.reduce(function(a,m){return a+m.q*m.u},0),pay:$('mpay').value});addMovs(list,type=='c'?{pm:+$('pm').value||0,pn:+$('pn').value||0,mm:Math.floor(+$('mmq').value)||0,fotos:PPS.slice(),cat:($('ac')&&$('ac').value.trim().slice(0,30))||''}:null);month=d.slice(0,7);drawAdd();$('tot').textContent='Guardado ✓'}}
+if(type=='v')CJ.venta({tot:list.reduce(function(a,m){return a+m.q*m.u},0),pay:$('mpay').value});addMovs(list,type=='c'?{pm:+$('pm').value||0,pn:+$('pn').value||0,mm:Math.floor(+$('mmq').value)||0,fotos:PPS.slice(),cat:($('ac')&&$('ac').value.trim().slice(0,30))||''}:null);month=d.slice(0,7);drBorrar('add');drawAdd();$('tot').textContent='Guardado ✓'}
+drWatch('add',ABX);drOfrecer('add',ABX)}
 function sumSizes(){var e=$('szsum');if(!e)return;var t=0;SZ.forEach(function(r){t+=+r.q||0});var q=+$('q').value||0;e.textContent='Repartidos '+t+' de '+q;e.style.color=t==q?'var(--sell)':'var(--buy)'}
 function drawSizes(){
 var b=$('szbox');if(!b)return;var q=+$('q').value||0,h='';
@@ -1327,6 +1328,29 @@ function vdsCard(){if(biz()!='productos')return '';var L=vdsList();return '<div 
 function vdsGuardar(l){return setDoc(doc(db,'stores',SID,'cfg','servicios'),{vds:l},{merge:true}).catch(fail)}
 document.addEventListener('click',function(e){var t=e.target;if(!t.closest)return;var x=t.closest('[data-vdx]');if(x){var l=vdsList().slice();l.splice(+x.dataset.vdx,1);vdsGuardar(l);return}
 if(t.closest('#vdadd')){var i=$('vdn'),n=i?i.value.trim().slice(0,40):'';if(!n){i&&i.focus();return}var l2=vdsList().slice();if(l2.indexOf(n)<0)l2.push(n);vdsGuardar(l2).then(function(){if($('vdn'))$('vdn').value=''})}});
+// ---------- Borrador de la venta o compra que se está cargando ----------
+// Si el celular se bloquea o el sistema cierra la página, al volver se recarga desde cero. Para no perder lo cargado,
+// cada cambio se guarda en el celular (localStorage) y al volver se ofrece "Seguir con esa". Al guardar la venta se borra.
+var DRUT={sell:['esq','eq','eu','ect','ecn','efiaCliN','efiaCliT','efiaPagaHoy'],add:['p','s','q','u','pm','pn','ac']};
+function drKey(n){return 'pk_dr_'+SID+'_'+n}
+function drBorrar(n){try{localStorage.removeItem(drKey(n))}catch(e){}}
+function drWatch(n,box){box.dataset.drf=n;if(box.dataset.drw)return;box.dataset.drw='1';var t=null,save=function(){clearTimeout(t);t=setTimeout(function(){var n=box.dataset.drf;if(!DRUT[n]||!box.querySelector(n=='sell'?'#eok':'#ok'))return;try{var o={},any=false;
+box.querySelectorAll('input[id],select[id],textarea[id]').forEach(function(e){if(e.type=='file'||e.type=='button')return;var v=e.type=='checkbox'?e.checked:e.value;if(e.type=='checkbox'?!v:(v===''||v==null))return;o[e.id]=v;if(DRUT[n].indexOf(e.id)>=0)any=true});
+if(n=='add'&&SZON&&SZ.length){o.__sz=SZ;any=true}
+if(any)localStorage.setItem(drKey(n),JSON.stringify({at:Date.now(),t:type,v:o}));else drBorrar(n)}catch(e){}},250)};
+box.addEventListener('input',save);box.addEventListener('change',save)}
+function drPoner(id,v){var e=$(id);if(!e)return;if(e.type=='checkbox'){if(e.checked!=!!v){e.checked=!!v;e.dispatchEvent(new Event('change',{bubbles:true}))}return}
+e.value=v;if(e.tagName=='SELECT'&&e.value!=v)return;e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
+function drOfrecer(n,box){var d=null;try{d=JSON.parse(localStorage.getItem(drKey(n))||'null')}catch(e){}
+if(!d||!d.v||Date.now()-d.at>12*3600e3||(n=='add'&&d.t!=type)){if(d&&Date.now()-d.at>12*3600e3)drBorrar(n);return}
+var min=Math.max(1,Math.round((Date.now()-d.at)/60000)),cu=min<60?min+' min':Math.round(min/60)+' h',w=document.createElement('div');w.className='card';w.style.cssText='background:#FFF7E6;border:1px solid #F5C26B;margin-bottom:12px';
+w.innerHTML='<b>↩️ Tenías '+(n=='add'&&d.t=='c'?'una compra':'una venta')+' sin terminar</b><div class="k" style="margin:4px 0 10px">La estabas cargando hace '+cu+((d.v.p||d.v.esq)?': '+esc(String(d.v.p||d.v.esq).slice(0,40)):'')+'.</div><div class="row" style="gap:8px"><button class="go" data-dr="si" style="margin:0">Seguir con esa</button><button class="go alt" data-dr="no" style="margin:0">Descartar</button></div>';
+box.insertBefore(w,box.firstChild);
+w.onclick=function(e){var b=e.target.closest('[data-dr]');if(!b)return;w.remove();if(b.dataset.dr=='no'){drBorrar(n);return}
+var v=d.v,ord=n=='sell'?['esq','es','ek','eq','eu','epay','evd','ect','ecn','efia','ed']:['p','s','ac','q','u','pm','pn','mmq','k','mpay','d'];
+ord.forEach(function(id){if(v[id]!=null)drPoner(id,v[id])});
+if(n=='add'&&v.__sz&&v.__sz.length){SZON=true;SZ=v.__sz;drawSizes();if(typeof sumSizes=='function')sumSizes()}
+setTimeout(function(){Object.keys(v).forEach(function(id){if(id!='__sz'&&ord.indexOf(id)<0)drPoner(id,v[id])})},80)}}
 function drawSell(){
 var adm=ROLE=='admin',box=ventaEnCaja()?$('s-caja'):(adm?$('s-add'):$('s-sell'));
 if(!canWrite()){box.innerHTML=blockedCard();return}
@@ -1365,7 +1389,8 @@ var env=RP.leer(),ec=env?env.cob:0;if(env)mov.env=env;
 var cjo=CJ.abierta(),fz=mov.fia?{tot:q*u+ec,hoy:(mov.fia.ent||0)+ec,fi:mov.fia.mtoFiado,pay:mov.pay}:{tot:q*u+ec,pay:mov.pay};if(cjo)mov.cj=cjo.id;
 if(!ctv&&mov.fia&&mov.fia.tel&&telKey(mov.fia.tel)){ctv=mov.fia.tel;cnv=cnv||mov.fia.cli}if(ctv){mov.ct=ctv.slice(0,20);if(cnv)mov.cn=cnv.slice(0,60)}
 if(mov.fia)cliGuardar(mov.fia.cli,mov.fia.tel);sellMov(mov,d.id);CJ.venta(fz);if(ctv)fidelVenta(ctv,cnv,d.n,q,q*u);if(env)RP.registrar(env,{det:d.n+(d.z?' talle '+d.z:'')+(q>1?' x'+q:''),vid:mov.id});
-if(adm)month=$('ed').value.slice(0,7)||month;drawSell();$('etot').textContent='Venta guardada ✓'}}
+if(adm)month=$('ed').value.slice(0,7)||month;drBorrar('sell');drawSell();$('etot').textContent='Venta guardada ✓'}
+drWatch('sell',box);drOfrecer('sell',box)}
 
 /* ---------- Fiados / Deudas ---------- */
 function loadClientesFiados(){

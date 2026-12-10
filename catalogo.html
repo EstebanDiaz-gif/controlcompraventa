@@ -97,6 +97,12 @@ html{overflow-anchor:none}
 .cats{display:flex;gap:8px;overflow-x:auto;max-width:var(--mw);margin:0 auto;padding:8px 16px 4px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}
 .chip{border:0;background:var(--soft);color:var(--ink);border-radius:99px;padding:9px 15px;font-weight:700;font-size:14px;white-space:nowrap;flex:none}
 .chip.on{background:var(--ink);color:#fff}
+/* Filtro por talle (ropa y calzado) y compartir todos los modelos de un talle */
+.tzs{display:flex;gap:8px;overflow-x:auto;padding:2px 16px 10px;align-items:center;scrollbar-width:none}.tzs::-webkit-scrollbar{display:none}
+.tzs>b{font-size:13px;color:var(--mut);flex:none;font-weight:700}.tzs .chip{padding:7px 13px;font-size:13.5px}
+.tzsh{margin:0 16px 12px;display:flex;gap:10px;align-items:center;background:var(--soft);color:var(--ink);border-radius:16px;padding:10px 10px 10px 14px;font-weight:700;font-size:14.5px}
+.tzsh span{flex:1;min-width:0}.tzsh button{border:0;border-radius:99px;padding:10px 14px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;white-space:nowrap}
+.tzsh .sh{background:#25D366;color:#fff}.tzsh .x{background:transparent;color:var(--mut);padding:10px 8px}
 main{max-width:var(--mw);margin:0 auto;padding:12px 16px 170px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
 @media(max-width:640px){.grid{grid-template-columns:repeat(2,1fr);gap:12px}}
@@ -1047,6 +1053,7 @@ html body.alm:not(.mk):not(.menu) .bnav .cartc{background:var(--ap)!important}
 <div class="tr"><button class="pill" id="all">Ver todos</button><select class="sel" id="ord"><option value="az">A-Z</option><option value="dest">Destacados</option><option value="menor">Menor precio</option><option value="mayor">Mayor precio</option></select>
 <div class="vt"><button id="vg" class="on" aria-label="Cuadrícula"><svg class="ic" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></button><button id="vl" aria-label="Lista"><svg class="ic" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div></div></div>
 <div class="cats" id="cats" hidden></div>
+<div id="tzw" hidden><div class="tzs" id="tzs"></div><div id="tzsh"></div></div>
 <main><div class="grid" id="grid"><div class="empty">Cargando…</div></div></main>
 <div id="tmb" class="tmb" hidden></div>
 <footer id="ft"></footer>
@@ -1083,7 +1090,7 @@ var $=function(i){return document.getElementById(i)};
 // El catálogo se abre con ?t=CODIGO (link viejo) o con el nombre de la tienda: pekeronapp.com/minombre
 // (esa dirección la atiende 404.html, que redirige acá con ?s=minombre).
 var Q0=new URLSearchParams(location.search),sid=(Q0.get('t')||'').toLowerCase().replace(/[^a-z0-9]/g,''),SLUG=(Q0.get('s')||'').toLowerCase().replace(/[^a-z0-9-]/g,''),BASE=location.pathname.replace(/[^\/]*$/,'');
-var PROMOS=[],PIMG={},PSEL={},WAS=[],TEMA='',GIFT=false,HDC={},HDL={},db,INFO=null,G=[],CART=[],SEL={},Q='',ORD='az',VIEW='grid',OPEN='',ALM=false,CAT='',FAVM=false,FAV=[],PEND=(Q0.get('p')||'');
+var PROMOS=[],PIMG={},PSEL={},WAS=[],TEMA='',GIFT=false,HDC={},HDL={},db,INFO=null,G=[],CART=[],SEL={},Q='',ORD='az',VIEW='grid',OPEN='',ALM=false,CAT='',FAVM=false,FAV=[],PEND=(Q0.get('p')||''),TZ=String(Q0.get('talle')||'').trim().slice(0,12),CAT0=String(Q0.get('cat')||'').slice(0,40);
 var SVG={"heart": "<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M12 20.5s-7.5-4.6-9.3-9.2C1.4 7.9 3.6 4.5 7.1 4.5c2 0 3.6 1.1 4.9 2.8 1.3-1.7 2.9-2.8 4.9-2.8 3.5 0 5.7 3.4 4.4 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z\"/></svg>", "cart": "<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2\"/><circle cx=\"9.5\" cy=\"20\" r=\"1.3\"/><circle cx=\"17.5\" cy=\"20\" r=\"1.3\"/></svg>", "wa": "<svg class=\"ic\" viewBox=\"0 0 24 24\"><path d=\"M21 12a9 9 0 0 1-13.4 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12Z\"/><path d=\"M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.8-2-1-1 .8c-1-.4-1.8-1.2-2.2-2.2l.8-1-1-2L9 8.5Z\" fill=\"currentColor\" stroke=\"none\"/></svg>"};
 var BACK='<svg class="ic" viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>',SHARE='<svg class="ic" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></svg>',ARROW='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m7 6 6 6-6 6M13 6l6 6-6 6"/></svg>',TAGI='<svg class="ic" viewBox="0 0 24 24" style="width:17px;height:17px"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9Z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>';
 /* favoritos: se guardan solo en este celular */
@@ -1636,11 +1643,11 @@ loadPromos();loadHist();loadSan();if(ALM)sorteoCatalogo({db:db,sid:sid,el:$('sor
 return (ALM?loadLista():Promise.resolve(false)).then(function(ok){if(ok)return;
 if(ALM){fail('El catálogo se está preparando. Probá de nuevo en unos minutos.');return}
 return getDocs(collection(db,'stores',sid,'stock')).then(function(sn){
-var m={};sn.forEach(function(d){var x=d.data(),k=ALM?d.id:key(x.s||x.n);var g=m[k]||(m[k]={k:k,n:x.n||'',s:x.s||'',pm:0,pn:0,mm:0,img:'',oh:false,sz:[],q:0,w:!!x.w,cat:x.cat||''});
+var m={};sn.forEach(function(d){var x=d.data(),k=ALM?d.id:key(x.s||x.n);var g=m[k]||(m[k]={k:k,id:d.id,n:x.n||'',s:x.s||'',pm:0,pn:0,mm:0,img:'',oh:false,sz:[],q:0,w:!!x.w,cat:x.cat||''});
 g.n=x.n||g.n;if(x.cat)g.cat=x.cat;if(x.d)g.d=x.d;if(x.pa)g.pa=x.pa;if(x.dt)g.dt=(typeof x.dt=='number'&&x.dt>0)?Math.min(g.dt&&g.dt!==true?g.dt:999,x.dt):(g.dt||999);if(x.pm)g.pm=x.pm;if(x.pn)g.pn=x.pn;if(x.mm)g.mm=x.mm;if(x.img){g.img=x.img;g.hd=!!x.hd}if(x.nx)g.nx=Math.max(g.nx||0,x.nx);if(x.oh)g.oh=true;
 g.q+=Math.max(x.q||0,0);if(x.z&&(x.q||0)>0)g.sz.push({z:x.z,q:x.q})});
 G=Object.keys(m).map(function(k){return m[k]}).filter(function(g){return !g.oh&&g.q>0&&(g.pn||g.pm)});
-G.forEach(function(g){g.sz.sort(function(a,b){return sizeSort(a.z,b.z)})});draw()})})}).catch(function(e){fail(e&&e.nf?'No encontramos ese catálogo. Revisá que el link esté bien escrito.':'No pude cargar el catálogo. Probá de nuevo.')})}
+G.forEach(function(g){g.sz.sort(function(a,b){return sizeSort(a.z,b.z)})});if(CAT0&&G.some(function(g){return g.cat==CAT0}))CAT=CAT0;CAT0='';draw()})})}).catch(function(e){fail(e&&e.nf?'No encontramos ese catálogo. Revisá que el link esté bien escrito.':'No pude cargar el catálogo. Probá de nuevo.')})}
 /* Almacén: lista de precios ya resumida por la app (pocas lecturas en vez de una por producto) */
 function loadLista(){return getDoc(doc(db,'stores',sid,'public','lista')).then(function(s){
 if(!s.exists()||!s.data().n)return false;var L=s.data(),ps=[];
@@ -1738,11 +1745,11 @@ $('rnl').onclick=function(){hold();ringGo(-1)};$('rnr').onclick=function(){hold(
 window.addEventListener('resize',ringLay)})();
 function draw(){
 var t=key(Q).split(/\s+/).filter(Boolean);
-drawCats();drawPromos();drawDest();favUI();drawFoot();if(!ALM)almStories();try{mesaBar()}catch(e){}
+drawCats();drawPromos();drawDest();favUI();drawFoot();if(!ALM)almStories();try{mesaBar()}catch(e){}try{drawTz()}catch(e){}
 $('tools').hidden=!G.length&&!$('promos').hidden;
-var l=G.filter(function(g){if(FAVM&&!isFav(g.k))return false;if(CAT=='__of'){if(!pct(g))return false}else if(CAT&&g.cat!=CAT)return false;var h=key(g.n+' '+g.s+' '+g.cat+' '+(g.d||'')+' '+g.sz.map(function(s){return s.z+' t'+s.z}).join(' '));return t.every(function(w){return h.indexOf(w)>=0})});
+var l=G.filter(function(g){if(FAVM&&!isFav(g.k))return false;if(TZ&&!g.sz.some(function(s){return key(s.z)==key(TZ)&&s.q>0}))return false;if(CAT=='__of'){if(!pct(g))return false}else if(CAT&&g.cat!=CAT)return false;var h=key(g.n+' '+g.s+' '+g.cat+' '+(g.d||'')+' '+g.sz.map(function(s){return s.z+' t'+s.z}).join(' '));return t.every(function(w){return h.indexOf(w)>=0})});
 l.sort(function(a,b){return ORD=='menor'?base(a)-base(b):ORD=='mayor'?base(b)-base(a):ORD=='dest'?(((+a.dt||(a.dt?999:1e4))-(+b.dt||(b.dt?999:1e4)))||a.n.localeCompare(b.n)):a.n.localeCompare(b.n)});
-$('sect').textContent=FAVM?'Tus favoritos':CAT=='__of'?'🔥 Ofertas':CAT||'Productos';
+$('sect').textContent=FAVM?'Tus favoritos':TZ?'Talle '+TZ+(CAT&&CAT!='__of'?' · '+CAT:''):CAT=='__of'?'🔥 Ofertas':CAT||'Productos';
 $('cnt').textContent=G.length?l.length+' producto'+(l.length==1?'':'s'):'';
 $('grid').className='grid'+(VIEW=='list'?' list':'');
 var soloSv=!G.length&&AGD&&AGD.sv&&AGD.sv.length;['sec','tools'].forEach(function(i){$(i).hidden=soloSv||(i=='tools'&&$(i).hidden)});$('grid').hidden=!!soloSv;
@@ -1752,7 +1759,7 @@ if(ALM){almCollage();almBanner();almStories();almSan();almOfertas();mkDraw();var
 if(shv){$('grid').className='grid shv';$('grid').innerHTML=almShelves(l)}else $('grid').innerHTML=l.map(acCard).join('');bar();openPend();return}
 if(SVC){$('grid').className='grid svg';$('grid').innerHTML=l.map(svPRow).join('');svHero();bar();openPend();return}
 if(!ALM&&!SVC)pofDraw();
-if(edOn()){edKicker();$('sect').textContent=FAVM?'Tus favoritos':CAT=='__of'?'Ofertas':CAT||'La colección'}
+if(edOn()){edKicker();$('sect').textContent=FAVM?'Tus favoritos':TZ?'Talle '+TZ:CAT=='__of'?'Ofertas':CAT||'La colección'}
 $('grid').innerHTML=l.map(function(g){var mt=g.pm&&g.pn&&g.pm<g.pn&&(INFO.mode=='carrito'?INFO.minCart>0:g.mm>0),p=pct(g);
 return '<div class="card" data-k="'+esc(g.k)+'"><div class="im"'+(TEMA&&TEMAS[TEMA].badge?' data-bd="'+TEMAS[TEMA].badge+'"':'')+'>'+imgHtml(g,1)+(p?'<span class="off">-'+p+'%</span>':'')+'<button class="hf'+(isFav(g.k)?' on':'')+'" data-fav="'+esc(g.k)+'" aria-label="Guardar en favoritos">'+SVG.heart+'</button>'+(!g.w&&g.q<=2?'<span class="tag">Últimas unidades</span>':'')+(mt?'<span class="tag m">Mayorista</span>':'')+'</div><div class="body"><div class="nm">'+esc(g.n)+'</div>'+(g.d?'<div class="ds">'+esc(g.d)+'</div>':'')+'<div class="pb"><span class="pr">'+priceHtml(g)+'</span><span class="plus">'+PLUS+'</span></div>'+dl(g)+tzHtml(g)+'</div></div>'}).join('');bar();openPend()}
 /* ---------- carta de servicios y turnos online (public/agenda la publica la app; ver turnos.js) ---------- */
@@ -1822,7 +1829,7 @@ var sin=G0.o.length>1&&G0.o.every(function(o){return /^sin\b/i.test(o.n)});
 return '<div class="opg'+(sin?' sin':'')+'"><div class="oph"><b>'+esc(G0.t)+'</b><span'+(G0.min?' class="ob"':'')+'>'+esc(reglaOps(G0))+'</span></div>'+G0.o.map(function(o,oi){var on=sel.indexOf(oi)>=0;
 return '<button type="button" class="opr'+(on?' on':'')+(uno?' r1':'')+'" data-og="'+gi+'" data-oo="'+oi+'"><i></i><span>'+esc(o.n)+'</span>'+(o.p?'<em>+'+money(o.p)+'</em>':'')+'</button>'}).join('')+'</div>'}).join('')}
 function prod(k){var g=G.filter(function(x){return x.k==k})[0];if(!g)return;OPEN=k;
-var s=SEL[k]||(SEL[k]={z:g.sz.length==1?g.sz[0].z:'',q:g.w?Math.min(0.5,g.q):1}),mt=mayTxt(g),o=oldP(g),p=pct(g),low=!g.w&&g.q<=2,hasI=g.img||g.hasImg;
+var tzm=TZ&&g.sz.filter(function(x){return key(x.z)==key(TZ)&&x.q>0})[0],s=SEL[k]||(SEL[k]={z:tzm?tzm.z:g.sz.length==1?g.sz[0].z:'',q:g.w?Math.min(0.5,g.q):1}),mt=mayTxt(g),o=oldP(g),p=pct(g),low=!g.w&&g.q<=2,hasI=g.img||g.hasImg;
 var nx=g.img?(g.nx||0):0,main=g.img?'<img id="bigi" alt="" decoding="async" src="'+esc(HDC[k]||g.img)+'"'+(g.hd&&!HDC[k]?' class="lo"':'')+'>':(hasI?'':artHtml(g));
 var h='<div class="pimg'+(hasI?'':' art')+'"'+(g.img?' data-zoom="1"':'')+'>'+(nx?'<div class="gal" id="gal"><div class="sl">'+main+'</div>'+Array.from({length:nx},function(_,i){var f=(XC[k]||[])[i];return '<div class="sl" data-xi="'+i+'">'+(f?'<img alt="" decoding="async" src="'+esc(f)+'">':'<span class="ld"></span>')+'</div>'}).join('')+'</div>'+
 '<div class="gdots">'+Array.from({length:nx+1},function(_,i){return '<i'+(i?'':' class="on"')+'></i>'}).join('')+'</div><button class="gnav l" data-gn="-1" aria-label="Foto anterior">‹</button><button class="gnav r" data-gn="1" aria-label="Foto siguiente">›</button>':main)+(g.img?'<span class="zm">'+(nx?'Deslizá para ver más fotos':'Tocá para ampliar')+'</span>':'')+
@@ -1847,7 +1854,19 @@ function consultWa(){var g=gOf(OPEN);if(!g)return;var s=SEL[OPEN]||{},m='Hola! M
 if(WAS.length>1){$('sh').className='sheet';$('shc').innerHTML='<button class="cl" data-cl="1" aria-label="Cerrar">×</button><b style="font-size:20px;display:block;margin:4px 44px 6px 0">¿A quién le querés escribir?</b>'+waBtns(function(w){return waUrl(w,m)});OPEN='';return}
 window.open(waUrl(WAS[0].w,m),'_blank')}
 function prodUrl(k){return location.origin+BASE+(INFO.slug?INFO.slug+'?':'catalogo.html?t='+sid+'&')+'p='+encodeURIComponent(k)}
-function shareProd(){var g=gOf(OPEN);if(!g)return;var u=prodUrl(g.k),t=g.n+' · '+money(base(g));
+// Link con vista previa (foto, nombre y precio) para WhatsApp: lo arma el servidor y lleva al producto en el catálogo.
+function vistaUrl(q){if(!PAGOS_URL||!sid)return '';var o=location.origin;return PAGOS_URL+'/v?s='+encodeURIComponent(sid)+'&'+q+(/^https:\/\/(www\.)?pekeronapp\.com$/.test(o)?'':'&o='+encodeURIComponent(o))}
+function tzList(){var o={};G.forEach(function(g){g.sz.forEach(function(s){if(s.q>0&&s.z)o[key(s.z)]=o[key(s.z)]||s.z})});return Object.keys(o).map(function(k){return o[k]}).sort(sizeSort)}
+function drawTz(){var w=$('tzw');if(!w)return;var l=ALM||SVC?[]:tzList();if(l.length<2&&!TZ){w.hidden=true;return}w.hidden=false;
+$('tzs').innerHTML='<b>Talle</b>'+l.map(function(z){return '<button class="chip'+(key(z)==key(TZ)?' on':'')+'" data-tz="'+esc(z)+'">'+esc(z)+'</button>'}).join('');
+var n=TZ?G.filter(function(g){return (!CAT||CAT=='__of'||g.cat==CAT)&&g.sz.some(function(s){return key(s.z)==key(TZ)&&s.q>0})}).length:0;
+$('tzsh').innerHTML=TZ?'<div class="tzsh"><span>Talle '+esc(TZ)+(CAT&&CAT!='__of'?' · '+esc(CAT):'')+' · '+n+' modelo'+(n==1?'':'s')+'</span><button class="sh" data-tzsh="1">📤 Compartir</button><button class="x" data-tz="" aria-label="Quitar filtro">✕</button></div>':''}
+function shareTalle(){if(!TZ)return;var c=CAT&&CAT!='__of'?CAT:'',u=vistaUrl('z='+encodeURIComponent(TZ)+(c?'&c='+encodeURIComponent(c):''))||(location.origin+BASE+(INFO.slug?INFO.slug+'?':'catalogo.html?t='+sid+'&')+'talle='+encodeURIComponent(TZ)+(c?'&cat='+encodeURIComponent(c):'')),t='Mirá '+(c?'los '+c.toLowerCase():'los modelos')+' que tenemos en talle '+TZ+' 👇';
+if(navigator.share){navigator.share({title:'Talle '+TZ,text:t,url:u}).catch(function(){});return}
+(navigator.clipboard?navigator.clipboard.writeText(t+' '+u):Promise.reject()).then(function(){alert('Link copiado. Pegalo en el chat de WhatsApp.')}).catch(function(){prompt('Copiá el link:',u)})}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tz],[data-tzsh]');if(!b||!b.closest('#tzw'))return;
+if(b.dataset.tzsh){shareTalle();return}var z=b.dataset.tz;TZ=key(z)==key(TZ)?'':z;try{var u=new URL(location.href);if(TZ)u.searchParams.set('talle',TZ);else u.searchParams.delete('talle');history.replaceState(null,'',u)}catch(x){}draw();var s=$('sec');if(s&&TZ)s.scrollIntoView({behavior:'smooth',block:'start'})});
+function shareProd(){var g=gOf(OPEN);if(!g)return;var u=vistaUrl('d='+encodeURIComponent(g.id||g.k)+'&p='+encodeURIComponent(g.k))||prodUrl(g.k),t=g.n+' · '+money(base(g));
 if(navigator.share){navigator.share({title:g.n,text:t,url:u}).catch(function(){});return}
 (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(function(){alert('Link del producto copiado. Pegalo donde quieras.')}).catch(function(){prompt('Copiá el link del producto:',u)})}
 /* foto grande: se descarga solo al abrir el producto (1 lectura) y queda guardada mientras se navega */
@@ -2095,7 +2114,7 @@ $('asw').onclick=function(e){if(e.target.closest('[data-swopen]'))abrirSan()};
 $('aof').onclick=function(e){if(e.target.closest('[data-abof]')){verOfertas();return}$('arow').onclick(e)};
 $('arow').onclick=function(e){if(almClick(e))return;var f=e.target.closest('[data-fav]');if(f){e.stopPropagation();togFav(f.dataset.fav);f.classList.toggle('on',isFav(f.dataset.fav));return}var c=e.target.closest('.ac');if(c)prod(c.dataset.k)};
 $('cats').onclick=function(e){var b=e.target.closest('[data-c]');if(!b)return;CAT=b.dataset.c;draw()};
-$('all').onclick=function(){Q='';CAT='';FAVM=false;$('sq').value='';ORD='az';$('ord').value='az';$('nFav').classList.remove('on');$('nIni').classList.add('on');draw()};
+$('all').onclick=function(){Q='';CAT='';FAVM=false;TZ='';$('sq').value='';ORD='az';$('ord').value='az';$('nFav').classList.remove('on');$('nIni').classList.add('on');draw()};
 $('ord').onchange=function(){ORD=this.value;draw()};
 $('vg').onclick=function(){VIEW='grid';$('vg').className='on';$('vl').className='';draw()};
 $('vl').onclick=function(){VIEW='list';$('vl').className='on';$('vg').className='';draw()};

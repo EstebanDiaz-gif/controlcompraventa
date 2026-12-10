@@ -17,6 +17,7 @@ import * as PUSH from './push.js';
 import * as MAIL from './mail.js';
 import * as CLI from './cli.js';
 import * as ML from './ml.js';
+import * as VISTA from './vista.js';
 import { verificar } from './auth.js';
 import { aGet, aSet, aQuery, aFaltantes } from './admin.js';
 
@@ -388,6 +389,9 @@ export default {
       if (path === '/mail/baja' && req.method === 'GET') return await MAIL.baja(env, new URL(req.url));
       if (path === '/mail/qr' && req.method === 'GET') return await MAIL.qrImg(new URL(req.url));
       if (path === '/mail/logo' && req.method === 'GET') return await MAIL.logoImg(env, new URL(req.url));
+      // Vista previa al compartir por WhatsApp: foto, nombre y precio del producto (o los modelos de un talle).
+      if (path === '/v' && req.method === 'GET') return await VISTA.vista(env, new URL(req.url));
+      if (path === '/v/img' && req.method === 'GET') return await VISTA.vistaImg(env, new URL(req.url));
       // El cliente suma su compra con el QR de la caja (sin cuenta: nombre y teléfono).
       if (path === '/cli/rq' && req.method === 'GET') return await cliRuta(req, env, () => CLI.ver(env, new URL(req.url), new URL(req.url).origin));
       if (path === '/cli/sorteo' && req.method === 'GET') return await cliRuta(req, env, () => CLI.sorteoInfo(env, new URL(req.url), new URL(req.url).origin));

@@ -127,8 +127,34 @@ export function createAlmacen(X) {
   }
 
   // ---------- escuchas de Firestore (solo lo necesario) ----------
+  // ---------- Borrador de la venta en curso ----------
+  // Si el celular se bloquea y el sistema recarga la página, la venta que se estaba cargando se perdía.
+  // Cada cambio del carrito se guarda en el celular; al volver se recupera sola (hasta 12 h).
+  const DKEY = () => 'pk_cart_' + X.sid();
+  const DCAMPOS = ['canal', 'pay', 'cli', 'paga', 'apo', 'apcl', 'ped', 'mixEf', 'mixO'];
+  function draftSave() {
+    if (!S.drOk) return; // hasta que se lea el borrador guardado, no pisarlo
+    try {
+      if (!S.cart.length) { localStorage.removeItem(DKEY()); return; }
+      const o = { at: Date.now(), cart: S.cart }; DCAMPOS.forEach((k) => { if (S[k]) o[k] = S[k]; });
+      localStorage.setItem(DKEY(), JSON.stringify(o));
+    } catch (e) {}
+  }
+  function draftLoad() {
+    S.drOk = true;
+    try {
+      if (S.cart.length) return;
+      const d = JSON.parse(localStorage.getItem(DKEY()) || 'null');
+      if (!d || !Array.isArray(d.cart) || !d.cart.length) return;
+      if (Date.now() - (d.at || 0) > 12 * 3600e3) { localStorage.removeItem(DKEY()); return; }
+      S.cart = d.cart; DCAMPOS.forEach((k) => { if (d[k] != null) S[k] = d[k]; });
+      const n = d.cart.length;
+      setTimeout(() => aviso('↩️ Recuperé la venta que estabas cargando (' + n + (n === 1 ? ' producto' : ' productos') + ')'), 600);
+    } catch (e) {}
+  }
   function start() {
     if (un.cli) return;
+    draftLoad();
     un.cli = onSnapshot(col('clientes'), (sn) => {
       S.cl = []; S.clErr = false;
       sn.forEach((d) => { const x = d.data(); S.cl.push({ id: d.id, n: x.n || '', tel: x.tel || '', s: r2(x.s || 0), u: x.u || 0, up: x.up || '', fd: x.fd || '' }); });
@@ -418,7 +444,7 @@ export function createAlmacen(X) {
       (c.st === 'open' ? '<b style="color:#1a8f4c">Abierta</b>' : difHtml(c.dif || 0)) + '</button>').join('');
     return h + '</div>';
   }
-  function stop() { clearTimeout(pubT); S.lista = null; S.caja = null; S.cajaErr = false; S.cajasM = null; S.cjmM = null; Object.keys(un).forEach(off); S.cart = []; S.cl = []; S.sel = null; S.edit = null; S.repo = null; if (S.qk) qkStop(); S.imp = null; S.qk = null; S.hoy = []; S.tot = null; S.totM = null; S.dayV = null; S.rcomp = null; }
+  function stop() { S.drOk = false; clearTimeout(pubT); S.lista = null; S.caja = null; S.cajaErr = false; S.cajasM = null; S.cjmM = null; Object.keys(un).forEach(off); S.cart = []; S.cl = []; S.sel = null; S.edit = null; S.repo = null; if (S.qk) qkStop(); S.imp = null; S.qk = null; S.hoy = []; S.tot = null; S.totM = null; S.dayV = null; S.rcomp = null; }
 
   function redraw() {
     if (!X.isAlm()) return;
@@ -787,6 +813,7 @@ export function createAlmacen(X) {
     if (o.querySelector('#cvx')) o.querySelector('#cvx').onclick = () => { S.cliV = null; o.remove(); renderCart(); };
   }
   function renderCart() {
+    draftSave();
     const e = $('cjcart'); if (!e) return;
     // Empezó otra venta: el QR de la anterior se saca (si no lo escanearon, se avisa).
     if (!S.cart.length) S.envDec = null;
