@@ -1528,7 +1528,10 @@ export function createAlmacen(X) {
     const estN = adm() ? all.filter((p) => p.ce).length : 0;   // costo calculado por el sistema (sin factura)
     const pxN = all.filter(cambioReciente).length; if (!pxN) S.stPx = false;
     if (!sinCod) S.stNoCod = false;
-    $('acats').innerHTML = '<button class="ch' + (!S.stCat && !S.stLow && !S.stEst && !S.stPx ? ' on' : '') + '" data-al="scat" data-v="">Todos (' + all.length + ')</button>' +
+    // Productos que quedaron en negativo: se vendieron sin haber cargado la mercadería que entró.
+    const negs = all.filter((p) => !p.ns && p.q < 0); if (!negs.length) { S.stNeg = false; S.negEd = null; }
+    $('acats').innerHTML = '<button class="ch' + (!S.stCat && !S.stLow && !S.stEst && !S.stPx && !S.stNeg ? ' on' : '') + '" data-al="scat" data-v="">Todos (' + all.length + ')</button>' +
+      (negs.length ? '<button class="ch' + (S.stNeg ? ' on' : '') + '" data-al="sneg" style="' + (S.stNeg ? '' : 'color:#b3261e;') + '">En negativo (' + negs.length + ')</button>' : '') +
       '<button class="ch' + (S.stLow ? ' on' : '') + '" data-al="slow">Por reponer (' + low + ')</button>' +
       (pxN ? '<button class="ch' + (S.stPx ? ' on' : '') + '" data-al="spx" style="' + (S.stPx ? '' : 'color:#B45309;') + '">Cambiaron de precio (' + pxN + ')</button>' : '') +
       (adm() && all.length ? '<button class="ch' + (S.stEst ? ' on' : '') + '" data-al="sest">Costo estimado (' + estN + ')</button>' : '') +
@@ -1538,9 +1541,11 @@ export function createAlmacen(X) {
     const cb = $('acatbar') || (() => { const e = document.createElement('div'); e.id = 'acatbar'; $('acats').after(e); return e; })();
     const pe = S.pubErr && adm() ? '<div class="bn warn" style="margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">⚠️ El catálogo online no se pudo actualizar. ' + esc(S.pubErr) + '</span><button type="button" class="go" data-al="pubre" style="margin:0;width:auto;padding:10px 14px">Reintentar</button></div>' : '';
     cb.innerHTML = pe + (S.stCat && adm() && X.canWrite() ? '<div style="display:flex;align-items:center;gap:10px;margin:2px 2px 10px;flex-wrap:wrap"><b style="font-size:15px">🗂️ ' + esc(S.stCat) + '</b><span class="k" style="margin:0">' + all.filter((p) => p.cat === S.stCat).length + ' productos</span><button type="button" class="x" data-al="catren" style="margin-left:auto;font-size:14px;font-weight:800;text-decoration:underline;color:var(--sell)">✏️ Cambiar nombre</button></div>' : '');
+    if (S.stNeg) { $('abody').innerHTML = negHtml(negs.filter((p) => match(p.n + ' ' + codigosDe(p).join(' ') + ' ' + p.cat, S.stQ) || (S.stQ.trim() && findByCode([p], S.stQ)))); const qi = $('negq'); if (qi) { qi.focus(); qi.onkeydown = (ev) => { if (ev.key === 'Enter') negGuardar(qi.dataset.id); }; } return; }
     const l = all.filter((p) => (!S.stNoCod || !p.s) && (!S.stEst || p.ce) && (!S.stPx || cambioReciente(p)) && (!S.stCat || p.cat === S.stCat) && (!S.stLow || isLow(p)) && (match(p.n + ' ' + codigosDe(p).join(' ') + ' ' + p.cat, S.stQ) || (S.stQ.trim() && findByCode([p], S.stQ)))).sort((a, b) => a.n.localeCompare(b.n));
     let val = 0; all.forEach((p) => { if (!p.ns) val += Math.max(p.q, 0) * (p.c || 0); });
     let h = adm() ? '<div class="k" style="margin:0 4px 10px">' + all.length + ' productos · mercadería en stock (a costo): <b>' + money(val) + '</b> · <button class="x" data-al="stval" style="font-size:13px;font-weight:700;text-decoration:underline;color:var(--ink)">¿Qué suma más?</button></div>' : '';
+    if (negs.length && !S.stQ.trim() && !S.stCat && !S.stLow && !S.stEst && !S.stPx && !S.stNoCod) h += '<div class="bn warn" style="margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px">⚠️ <b>' + (negs.length === 1 ? '1 producto quedó' : negs.length + ' productos quedaron') + ' en negativo.</b> Se vendieron sin haber cargado la mercadería que entró.</span><button type="button" class="go" data-al="sneg" style="margin:0;width:auto;padding:0 16px">Verlos juntos</button></div>';
     h += '<div class="card">';
     if (S.stPx && l.length) h += '<div class="k" style="margin-bottom:6px">Productos a los que les cambiaron el precio en los últimos 7 días. En la caja también aparecen marcados en naranja.</div>';
     if (S.stEst && l.length) h += '<div class="k" style="margin-bottom:6px">A estos productos no se les cargó el costo y el sistema lo calculó solo desde el precio de venta. Para poner el costo real: cargá la próxima compra en <b>Reponer</b> (se corrige solo) o tocá <b>Editar</b> y escribí el costo. Al poner el costo real, también se corrige la ganancia de las ventas de este mes.</div>';
@@ -1592,6 +1597,50 @@ export function createAlmacen(X) {
     });
     if (l.length > shown.length) h += '<div class="k" style="margin-top:8px">Mostrando 300 de ' + l.length + '. Buscá para encontrar el resto.</div>';
     $('abody').innerHTML = h + '</div>';
+  }
+  // Vista "En negativo": todos juntos, con lo que falta cargar y cómo corregirlo (cargar la compra o poner lo que hay).
+  function negHtml(l) {
+    l = l.slice().sort((a, b) => a.q - b.q || a.n.localeCompare(b.n));
+    const ld = load(), uds = l.filter((p) => !p.w).reduce((t, p) => t - p.q, 0);
+    let h = '<div class="card"><div style="font-weight:800;font-size:17px;color:#b3261e">⚠️ ' + (l.length === 1 ? '1 producto en negativo' : l.length + ' productos en negativo') + '</div>' +
+      (uds ? '<div class="k" style="margin:2px 0 0">Faltan cargar <b>' + uds + (uds === 1 ? ' unidad' : ' unidades') + '</b> en total.</div>' : '') +
+      '<div class="k" style="margin:8px 0 12px">Se vendieron más de los que había cargados: casi siempre es mercadería que entró y no se cargó. Para cada uno:' +
+      (ld ? '<br>• Si sabés cuántos compraste, tocá <b>Cargar compra</b> (así también queda el costo).<br>• Si no, contá lo que hay en el estante y tocá <b>Corregir</b>.' : ' avisale al encargado para que cargue la compra.') + '</div>' +
+      '<div class="row" style="gap:8px;flex-wrap:wrap"><button type="button" class="go alt" data-al="negcopy" style="margin:0;width:auto;height:auto;padding:10px 16px;font-size:14px">📋 Copiar la lista</button>' +
+      (ld && l.length > 1 ? '<button type="button" class="go alt" data-al="negcero" style="margin:0;width:auto;height:auto;padding:10px 16px;font-size:14px">Dejar todos en 0</button>' : '') + '</div></div><div class="card">';
+    if (!l.length) h += '<div class="empty">Ninguno con esa búsqueda.</div>';
+    l.forEach((p) => {
+      h += '<div class="it"><div><b>' + esc(p.n) + '</b>' + (p.s ? '<span class="sku">' + esc(p.s) + '</span>' : '') + '<small>' + (p.cat ? '<em class="tag">' + esc(p.cat) + '</em>' : '') + priceTxt(p) + '</small>';
+      if (ld && S.negEd === p.id) h += '<div style="display:flex;gap:8px;align-items:center;margin-top:8px"><input id="negq" type="text" inputmode="decimal" placeholder="¿Cuántos hay ahora?" style="flex:1;min-width:0" data-id="' + esc(p.id) + '"><button type="button" class="go" data-al="negok" data-id="' + esc(p.id) + '" style="margin:0;width:auto;height:auto;padding:12px 18px;font-size:15px">Guardar</button><button type="button" class="x" data-al="negno" style="font-size:20px;padding:0 6px" aria-label="Cancelar">×</button></div>';
+      else if (ld) h += '<button class="x" data-al="negrepo" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:4px">Cargar compra</button><button class="x" data-al="negfix" data-id="' + esc(p.id) + '" style="font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin:4px 0 0 14px">Corregir</button>';
+      h += '</div><div class="amt"><b style="color:#b3261e">' + fq(p.q, p.w) + '</b><small>en negativo</small></div></div>';
+    });
+    return h + '</div>';
+  }
+  function negGuardar(id) {
+    const p = prod(id), e = $('negq'); if (!p || !e) return;
+    const v = r3(pnum(e.value));
+    if (e.value.trim() === '' || isNaN(v) || v < 0) { alert('Escribí cuántos hay ahora (0 si no queda ninguno).'); return; }
+    if (!p.w && v !== Math.floor(v)) { alert('Este producto se vende por unidad: escribí un número entero.'); return; }
+    const dq = r3(v - p.q); S.negEd = null;
+    updateDoc(doc(db, 'stores', X.sid(), 'stock', p.id), { q: increment(dq) })
+      .then(() => { aviso('✓ ' + p.n + ': quedó en ' + fq(v, p.w)); publishSoon(); })
+      .catch((er) => alert(deny(er) ? 'No tenés permiso para cambiar el stock.' : 'No se pudo guardar. Revisá la conexión y probá de nuevo.'));
+    renderStock();
+  }
+  function negCero() {
+    const l = P().filter((p) => !p.ns && p.q < 0); if (!l.length) return;
+    if (!confirm('¿Dejar los ' + l.length + ' productos en 0?\n\nUsalo si no sabés cuántos entraron: el stock arranca de 0 y desde ahí se cuenta bien. Después cargá las próximas compras en Reponer.')) return;
+    const sid = X.sid(), lotes = [];
+    for (let i = 0; i < l.length; i += 400) { const b = writeBatch(db); l.slice(i, i + 400).forEach((p) => b.update(doc(db, 'stores', sid, 'stock', p.id), { q: increment(r3(-p.q)) })); lotes.push(b.commit()); }
+    Promise.all(lotes).then(() => { aviso('✓ ' + l.length + ' productos quedaron en 0'); publishSoon(); })
+      .catch((er) => alert(deny(er) ? 'No tenés permiso para cambiar el stock.' : 'No se pudo guardar todo. Revisá la conexión y probá de nuevo.'));
+  }
+  function negCopiar() {
+    const l = P().filter((p) => !p.ns && p.q < 0).sort((a, b) => a.q - b.q || a.n.localeCompare(b.n));
+    const t = 'Productos en negativo (' + X.today().split('-').reverse().join('/') + '):\n' + l.map((p) => '• ' + p.n + (p.s ? ' (' + p.s + ')' : '') + ': ' + fq(p.q, p.w)).join('\n');
+    const ok = () => aviso('📋 Lista copiada: pegala en WhatsApp o en una nota');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, () => prompt('Copiá la lista:', t)); else prompt('Copiá la lista:', t);
   }
   function closeForms() { qkStop(); S.edit = null; S.repo = null; S.imp = null; S.qk = null; $('s-stk').innerHTML = ''; drawStock(); }
 
@@ -2912,14 +2961,14 @@ export function createAlmacen(X) {
     else if (a === 'wa') waMsg();
     else if (a === 'editcli') cliDlg(cli(S.sel), false);
     else if (a === 'delcli') { const c = cli(S.sel); if (c && confirm('¿Borrar a ' + c.n + '? Se conserva el historial de ventas.')) { deleteDoc(ref('clientes', c.id)).catch(failW); closeCli(); } }
-    else if (a === 'scat') { S.stCat = el.dataset.v; S.stLow = false; S.stEst = false; S.stPx = false; renderStock(); }
+    else if (a === 'scat') { S.stCat = el.dataset.v; S.stNeg = false; S.stLow = false; S.stEst = false; S.stPx = false; renderStock(); }
     else if (a === 'cliv') cliVDlg();
     else if (a === 'envdev') envDevolver(el.dataset.id);
     else if (a === 'envtodo') envTodo(el.dataset.k);
     else if (a === 'qrno') { S.qrv = null; off('qr'); renderCart(); }
-    else if (a === 'spx') { S.stPx = !S.stPx; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; renderStock(); }
+    else if (a === 'spx') { S.stPx = !S.stPx; S.stNeg = false; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; renderStock(); }
     else if (a === 'pxvi') { pxVisto(); renderPx(); }
-    else if (a === 'slow') { S.stLow = !S.stLow; S.stCat = ''; S.stEst = false; S.stPx = false; renderStock(); }
+    else if (a === 'slow') { S.stLow = !S.stLow; S.stNeg = false; S.stCat = ''; S.stEst = false; S.stPx = false; renderStock(); }
     else if (a === 'ssort') { const k = el.dataset.v, o = S.stSort || {}; S.stSort = { k, d: o.k === k ? -o.d : (k === 'n' || k === 'cat' ? 1 : -1) }; renderStock(); }
     else if (a === 'newp') { S.repo = null; prodForm(null); }
     else if (a === 'editp') prodForm(id);
@@ -2934,6 +2983,13 @@ export function createAlmacen(X) {
     else if (a === 'scanfs2') openScanner({ title: 'Escaneá el otro código', onCode(code) { later(() => { const f = $('fs2'); if (f) f.value = code; s2Add(code); }); return { ok: true, close: true, msg: code }; } });
     else if (a === 'cancel') closeForms();
     else if (a === 'repo') repoForm(null);
+    else if (a === 'sneg') { S.stNeg = !S.stNeg; S.negEd = null; S.stCat = ''; S.stLow = false; S.stEst = false; S.stPx = false; S.stNoCod = false; renderStock(); const t = $('acats'); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    else if (a === 'negfix') { S.negEd = id; renderStock(); }
+    else if (a === 'negno') { S.negEd = null; renderStock(); }
+    else if (a === 'negok') negGuardar(id);
+    else if (a === 'negrepo') repoForm(id);
+    else if (a === 'negcero') negCero();
+    else if (a === 'negcopy') negCopiar();
     else if (a === 'rpick') { S.repo.id = id || null; S.repo.note = 0; renderRepo(); }
     else if (a === 'saver') saveRepo();
     else if (a === 'delc') delCompra(id);
@@ -2963,8 +3019,8 @@ export function createAlmacen(X) {
     else if (a === 'qkman') qkShow('');
     else if (a === 'qkcamon') qkCamOn();
     else if (a === 'libre') libreDlg();
-    else if (a === 'snocod') { S.stNoCod = !S.stNoCod; S.stLow = false; S.stCat = ''; renderStock(); }
-    else if (a === 'sest') { S.stEst = !S.stEst; S.stLow = false; S.stCat = ''; S.stNoCod = false; S.stPx = false; renderStock(); }
+    else if (a === 'snocod') { S.stNoCod = !S.stNoCod; S.stNeg = false; S.stLow = false; S.stCat = ''; renderStock(); }
+    else if (a === 'sest') { S.stEst = !S.stEst; S.stNeg = false; S.stLow = false; S.stCat = ''; S.stNoCod = false; S.stPx = false; renderStock(); }
     else if (a === 'asigcod') asigCod(id);
     else if (a === 'imp') impOpen();
     else if (a === 'impej') impEjemplo();
