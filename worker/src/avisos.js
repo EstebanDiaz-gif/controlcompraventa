@@ -86,6 +86,56 @@ export async function cadete(env, sid, id, k, accion) {
   return { ok: true, p: { id, st: d.st, cl: d.cl || '', tel: d.tel || '', dir: d.dir || '', geo: d.geo || null, nota: d.nota || '', tot: d.tot || 0, pago: d.pago || '', paga: d.paga || 0, pagado: pagado(d), cad: d.cad || '',
     n: (d.it || []).reduce((a, x) => a + (x.w ? 1 : (+x.q || 0)), 0), it: (d.it || []).slice(0, 40).map((x) => ({ n: x.n, q: x.q, w: x.w ? 1 : 0, x: x.x || '' })) }, tienda: { n: info.name || '', tel: (Array.isArray(info.was) && info.was[0] && info.was[0].w) || info.wa || '', addr: info.addr || '' } };
 }
+// ---------- Hoja de ruta del cadete: un link fijo por cadete (cfg/servicios.cads[i] = { id, n, t, k }) ----------
+// Cada pedido que el local le manda queda con cid (id del cadete) y kh (huella de su clave). La página muestra todos sus envíos
+// pendientes, deja marcar cada uno como entregado y, mientras está abierta, comparte dónde está (cpos en cada pedido en camino).
+const ACT_CAD = { ok: 1, listo: 1, camino: 1 };
+function pedCad(id, d) {
+  return { id, st: d.st, cl: d.cl || '', tel: d.tel || '', dir: d.dir || '', geo: d.geo || null, nota: d.nota || '', tot: d.tot || 0, pago: d.pago || '', paga: d.paga || 0, pagado: pagado(d), at: d.at || 0, sal: d.sal || 0,
+    n: (d.it || []).reduce((a, x) => a + (x.w ? 1 : (+x.q || 0)), 0), it: (d.it || []).slice(0, 40).map((x) => ({ n: x.n, q: x.q, w: x.w ? 1 : 0, x: x.x || '' })) };
+}
+export async function ruta(env, sid, cid, k, accion, b) {
+  if (!/^[a-z0-9]{6,24}$/.test(String(cid)) || !/^[A-Za-z0-9]{16,64}$/.test(String(k))) return { error: 'Link inválido.' };
+  const kh = await huella(k), ahora = Date.now();
+  const todos = (await aQuery(env, 'stores/' + sid, 'pedidos', [['cid', cid]])).filter((r) => r.x && r.x.kh === kh);
+  const act = todos.filter((r) => ACT_CAD[r.x.st] && ahora - (r.x.at || 0) < 36 * 3600e3);
+  if (accion === 'entregado') {
+    const r = act.find((x) => x.id === String(b.id || ''));
+    if (!r) return { error: 'Ese pedido ya no está en tu hoja de ruta.' };
+    const st = pagado(r.x) ? 'entregado' : 'rendir';
+    await aMerge(env, r.path, { st, upd: ahora, ent: ahora }); r.x.st = st; r.x.ent = ahora;
+    if (await una(env, 'cad:' + sid + ':' + r.id)) {
+      const quien = (await aQuery(env, 'stores/' + sid, 'members', [])).filter((m) => !m.x.sop).map((m) => m.id);
+      await enviar(env, quien, { t: '🛵 Entregado #' + String(r.id).slice(-4).toUpperCase() + (r.x.cad ? ' · ' + r.x.cad : ''), b: (r.x.cl || 'El cliente') + (st === 'rendir' ? ' ya lo recibió. El cadete cobró ' + money(r.x.tot || 0) + ': falta rendir la plata.' : ' ya lo recibió.'), u: APP(env) + '?ped=1', tag: 'cad-' + r.id });
+    }
+  }
+  if (accion === 'pos') {
+    const la = +b.la, lo = +b.lo;
+    if (isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180) {
+      const cpos = { la: Math.round(la * 1e5) / 1e5, lo: Math.round(lo * 1e5) / 1e5, at: ahora };
+      for (const r of act.filter((x) => x.x.st === 'camino').slice(0, 12)) await aMerge(env, r.path, { cpos });
+    }
+  }
+  const info = (await aGet(env, 'stores/' + sid + '/public/info')) || {};
+  const hoy = todos.filter((r) => (r.x.st === 'entregado' || r.x.st === 'rendir') && ahora - (r.x.ent || r.x.upd || 0) < 14 * 3600e3);
+  return { ok: true, l: act.filter((r) => ACT_CAD[r.x.st]).map((r) => pedCad(r.id, r.x)).sort((a, c) => a.at - c.at),
+    hechos: hoy.length, rendir: hoy.filter((r) => r.x.st === 'rendir').reduce((a, r) => a + (r.x.tot || 0), 0), cad: (todos[0] && todos[0].x.cad) || '',
+    tienda: { n: info.name || '', tel: (Array.isArray(info.was) && info.was[0] && info.was[0].w) || info.wa || '', geo: info.geo || null } };
+}
+// Cliente del catálogo: "Ya lo recibí". El id del pedido (20 letras al azar) es la llave: solo lo tiene quien lo hizo.
+export async function recibido(env, sid, id) {
+  if (!/^[A-Za-z0-9]{12,40}$/.test(String(id))) return { error: 'Pedido inválido.' };
+  const ruta2 = 'stores/' + sid + '/pedidos/' + id, d = await aGet(env, ruta2);
+  if (!d || d.src !== 'web' || d.tipo !== 'env') return { error: 'No encontramos el pedido.' };
+  if (!(d.st === 'camino' || d.st === 'listo')) return { ok: true, st: d.st };
+  const st = pagado(d) ? 'entregado' : 'rendir', ahora = Date.now();
+  await aMerge(env, ruta2, { st, upd: ahora, ent: ahora, rcb: ahora });
+  if (await una(env, 'rcb:' + sid + ':' + id)) {
+    const quien = (await aQuery(env, 'stores/' + sid, 'members', [])).filter((m) => !m.x.sop).map((m) => m.id);
+    await enviar(env, quien, { t: '✅ ' + (d.cl || 'El cliente') + ' recibió el pedido #' + String(id).slice(-4).toUpperCase(), b: 'Lo confirmó desde el catálogo' + (d.cad ? ' (cadete: ' + d.cad + ')' : '') + (st === 'rendir' ? '. Falta que el cadete rinda ' + money(d.tot || 0) + '.' : '.'), u: APP(env) + '?ped=1', tag: 'rcb-' + id });
+  }
+  return { ok: true, st };
+}
 // Mesas que atiende cada mozo (cfg/servicios.mozos = { uid: '4, 5, 6' | '1-8' }), igual que en pedidos.js
 export function mesasDe(t) {
   const s = new Set();

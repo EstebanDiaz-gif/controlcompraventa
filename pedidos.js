@@ -11,6 +11,7 @@ import { qrCanvas } from './qr.js';
 import { PAGOS_URL } from './pagos-config.js';
 import { revLink, REV_TXT } from './resenas.js';
 import { canalPedido, apNombreHtml } from './almacen-calc.js';
+import { openScanner, beep } from './scanner.js';
 
 const ACTIVOS = ['nuevo', 'ok', 'listo', 'camino', 'rendir', 'servido'];
 const TIPO = { mesa: ['🍽️', 'Mesa'], env: ['🛵', 'Delivery'], ret: ['🏪', 'Retiro'] };
@@ -116,6 +117,12 @@ export function createPedidos(X) {
       '.kc li.ok{opacity:.35;text-decoration:line-through}.kc .kno{margin:8px 14px 0;padding:10px 12px;border-radius:12px;background:#FEF3C7;color:#78350F;font-weight:900;font-size:16px;text-transform:uppercase}',
       '.kc .kl{display:block;width:calc(100% - 28px);margin:12px 14px 14px;border:0;border-radius:14px;background:#16A34A;color:#fff;font:inherit;font-size:20px;font-weight:900;padding:16px;cursor:pointer}',
       '.kc .kmn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:12px 14px 14px}.kc .kmn button{border:0;border-radius:12px;background:#16A34A;color:#fff;font:inherit;font-weight:900;padding:12px 0;cursor:pointer}',
+      '.kc .ksc{display:block;width:calc(100% - 28px);margin:12px 14px 0;border:0;border-radius:14px;background:#1D4ED8;color:#fff;font:inherit;font-size:18px;font-weight:900;padding:14px;cursor:pointer}',
+      '.kc li .kpz{display:block;font-size:15px;font-weight:800;color:#15803D;padding-left:30px;margin-top:2px}.kc li .kpz button{border:0;background:none;color:#6B7280;font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:0 0 0 8px}',
+      '.kc .ktt{display:flex;justify-content:space-between;margin:10px 14px 0;padding:10px 12px;border-radius:12px;background:#DCFCE7;color:#14532D;font-weight:900;font-size:17px}',
+      '#pedet{position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}#pedet>div{background:#fff;color:#111827;border-radius:22px;padding:20px;max-width:440px;width:100%}',
+      '#pedet input{width:100%;font:inherit;font-size:20px;padding:14px;border:2px solid #1D4ED8;border-radius:14px;margin-top:12px;letter-spacing:.04em}#pedet .em{margin-top:10px;font-weight:800;min-height:22px}#pedet .em.ok{color:#15803D}#pedet .em.no{color:#B91C1C}',
+      '#pedet button{border:0;border-radius:14px;padding:14px;font:inherit;font-weight:800;cursor:pointer}#pedet .row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}',
       '.kvac{grid-column:1/-1;text-align:center;padding:70px 20px;color:#9CA3AF}.kvac i{font-style:normal;font-size:56px;display:block}.kvac b{display:block;font-size:22px;color:#F9FAFB;margin:8px 0 4px}',
       '#pedm{position:fixed;inset:0;z-index:68;background:#F3F4F8;color:#111827;overflow:auto;padding-bottom:30px}#pedm .mh{background:#fff;border-bottom-color:#E5E7EB}#pedm .mh b{font-size:22px;margin-right:auto}#pedm .mh button{background:#F3F4F8;color:#111827}#pedm .mh .mf.on{background:var(--btn,#1D3FAF);color:#fff}',
       '#pedm .mlg{display:flex;flex-wrap:wrap;gap:6px 12px;padding:12px 16px 0;font-size:13px;font-weight:700;color:#4B5563}#pedm .mlg i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:5px;vertical-align:-1px}',
@@ -239,6 +246,14 @@ export function createPedidos(X) {
   const tipoTxt = (p) => (TIPO[p.tipo] || ['🛎️', 'Pedido'])[0] + ' ' + (p.tipo === 'mesa' ? 'Mesa ' + (p.mesa || '') : (TIPO[p.tipo] || ['', 'Pedido'])[1]);
   const nombre = (p) => (p.cl || 'Cliente').trim();
 
+  // En camino: quién lo lleva, hace cuánto salió y dónde está (si tiene abierta su hoja de ruta).
+  const posMapa = (c) => 'https://www.google.com/maps/search/?api=1&query=' + c.la + ',' + c.lo;
+  function cadLinea(p, grande) {
+    if (p.st !== 'camino' || p.tipo !== 'env') return '';
+    const c = p.cpos && isFinite(p.cpos.la) ? p.cpos : null, vieja = c && mins(c.at) >= 4;
+    return '<div class="pkm"' + (grande ? ' style="font-size:15px;margin-top:8px"' : '') + '>🛵 ' + (p.cad ? esc(p.cad) + ' · ' : '') + 'salió hace ' + reloj(p.sal || p.upd || p.at) +
+      (c ? ' · <a data-pmap="1" href="' + posMapa(c) + '" target="_blank" rel="noopener" style="font-weight:800;color:' + (vieja ? '#B45309' : '#15803D') + '">📍 ' + (vieja ? 'última ubicación hace ' + reloj(c.at) : 'ver dónde está') + '</a>' : '') + '</div>';
+  }
   function tarjeta(p, conEstado) {
     const nx = proxima(p), e = EST[p.st] || ['', 'e'];
     const cn = canalPedido(p);
@@ -246,6 +261,7 @@ export function createPedidos(X) {
       '<div class="pkt"><b><span>#' + esc(codPedido(p.id)) + '</span> ' + esc(nombre(p)) + '</b>' + (conEstado ? '<span class="pbg ' + e[1] + '">' + e[0] + '</span>' : '') + '</div>' +
       '<div class="pkm">' + cuantos(p) + ' producto' + (cuantos(p) === 1 ? '' : 's') + (p.nota ? ' · 📝 ' + esc(String(p.nota).slice(0, 40)) : '') + '</div>' +
       '<div class="pkp"><b>' + money(p.tot || 0) + '</b> · ' + esc(p.pago || 'A definir') + (p.cmp && !pago(p) ? ' <span class="pbg l">🧾 mandó comprobante</span>' : '') + '</div>' +
+      cadLinea(p) +
       '<button type="button" class="ppg' + (pago(p) ? ' si' : '') + '" data-pq="pg"><i>' + (pago(p) ? '✓' : '') + '</i>' + (pago(p) ? 'Está pago' : 'Sin pagar') + '</button></div>' +
       '<div class="pkr"><span class="tm' + (tarde(p) ? ' tarde' : '') + '">🕒 ' + reloj(p.at) + '</span>' +
       (nx ? '<button type="button" class="pka' + (p.st === 'nuevo' ? ' ac' : '') + '" data-pq="next"><i>' + nx[1] + '</i>' + nx[2] + '</button>' : '') + '</div></div>';
@@ -271,7 +287,7 @@ export function createPedidos(X) {
       (adm ? '<button type="button" class="pch ' + (cerr ? 'ce' : 'ab') + '" data-pa="abierto" title="Tocá para ' + (cerr ? 'abrir' : 'cerrar') + '"><i></i>' + (cerr ? 'Cerrado' : 'Abierto') + '</button>' : '<span class="pch ' + (cerr ? 'ce' : 'ab') + '"><i></i>' + (cerr ? 'Cerrado' : 'Abierto') + '</span>') +
       '<button type="button" class="px" data-pa="cerrar" aria-label="Cerrar">×</button></div>' +
       (MIAS().size || (X.push && /off|ios/.test(X.push.est())) ? '<div class="ppt" style="margin-top:8px;flex-wrap:wrap">' + (MIAS().size ? '<button type="button" class="pch' + (misOn() ? ' on' : '') + '" data-pa="mias">🍽️ ' + (misOn() ? 'Solo mis mesas: ' : 'Mis mesas: ') + esc(X.misMesas()) + '</button>' : '') + (X.push && /off|ios/.test(X.push.est()) ? '<button type="button" class="pch" data-pa="push" style="background:#FEF3C7;color:#92400E">🔔 Activar avisos en este celu</button>' : '') + '</div>' : '') +
-      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>Pedidos</h2><div style="display:flex;gap:6px"><button type="button" class="pch" data-pa="cocina">👨‍🍳 Cocina</button>' + (mesasOn() ? '<button type="button" class="pch" data-pa="mesas">🍽️ Mesas</button>' : '') + '</div></div>' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><h2>Pedidos</h2><div style="display:flex;gap:6px"><button type="button" class="pch" data-pa="cocina">' + (carni() ? '🥩 Carnicero' : '👨‍🍳 Cocina') + '</button>' + (mesasOn() ? '<button type="button" class="pch" data-pa="mesas">🍽️ Mesas</button>' : '') + '</div></div>' +
       '<div class="pfl"><button type="button" class="pm' + (modo === 'todos' ? ' on' : '') + '" data-pa="todos">Todos</button><button type="button" class="pm' + (modo === 'hist' ? ' on' : '') + '" data-pa="hist">Historial</button>' +
       '<label class="pse">🔍<input id="pedq" type="search" placeholder="Buscar…" value="' + esc(busca) + '" autocomplete="off"></label>' +
       '<button type="button" class="pch" data-pa="tk" title="Tiketera">🖨️</button></div>' +
@@ -363,7 +379,7 @@ export function createPedidos(X) {
     det = p; const k = claveNueva(); cadK = { id: p.id, k, kh: null }; huella(k).then((h) => { if (cadK && cadK.k === k) cadK.kh = h; });
     const L2 = cadsLoc && Date.now() - cadsLoc.t < 8000 ? cadsLoc.l : ((X.cads && X.cads()) || []), adm = X.isAdm && X.isAdm();
     hoja('<div class="pgr"></div><h3>🛵 Mandar al cadete</h3><div class="pds">Le llega por WhatsApp la dirección con el mapa, cuánto cobrar y un link para avisar cuando lo entrega. No necesita la app.</div>' +
-      '<div class="pes">' + L2.map((c, i) => '<div style="display:flex;gap:6px;align-items:center"><button type="button" data-pd="cadsel" data-n="' + esc(c.n) + '" data-t="' + esc(c.t) + '" style="flex:1">🛵 ' + esc(c.n) + ' <span style="color:#6B7280;font-weight:600">· ' + esc(c.t) + '</span></button>' + (adm ? '<button type="button" data-pd="caddel" data-i="' + i + '" data-n="' + esc(c.n) + '" style="width:auto;background:none;color:#B91C1C;margin-top:6px">✕</button>' : '') + '</div>').join('') +
+      '<div class="pes">' + L2.map((c, i) => '<div style="display:flex;gap:6px;align-items:center"><button type="button" data-pd="cadsel" data-i="' + i + '" data-n="' + esc(c.n) + '" data-t="' + esc(c.t) + '" style="flex:1">🛵 ' + esc(c.n) + ' <span style="color:#6B7280;font-weight:600">· ' + esc(c.t) + '</span></button>' + (adm ? '<button type="button" data-pd="caddel" data-i="' + i + '" data-n="' + esc(c.n) + '" style="width:auto;background:none;color:#B91C1C;margin-top:6px">✕</button>' : '') + '</div>').join('') +
       '<button type="button" data-pd="cadsel" data-n="" data-t="">💬 Elegir el contacto en WhatsApp</button></div>' +
       (adm ? '<details style="margin-top:12px"><summary style="font-weight:800;cursor:pointer">＋ Guardar un cadete</summary><input id="cad_n" placeholder="Nombre (ej: Juan)" maxlength="40" style="margin-top:8px"><input id="cad_t" type="tel" placeholder="WhatsApp (ej: 381 555 1234)" maxlength="24"><button type="button" class="go" data-pd="cadadd">Guardar cadete</button></details>' : '') +
       '<div class="pft"><button type="button" class="sec" data-pd="det" style="flex:1">Volver</button></div>');
@@ -378,6 +394,23 @@ export function createPedidos(X) {
     window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(msg), '_blank');
     const guardar = (kh) => { const o = { kh, cad: nombreC || '' }; if (p.st === 'ok' || p.st === 'listo') o.st = 'camino'; set(p.id, o); };
     if (cadK.kh) guardar(cadK.kh); else huella(k).then(guardar);
+    cerrarDet();
+  }
+  // Cadete guardado: siempre el mismo link (hoja de ruta con todos sus envíos). Su clave vive en cfg/servicios.cads (solo el local la ve);
+  // en cada pedido queda cid (quién lo lleva) y kh (huella de la clave), que es lo que verifica el servidor.
+  const cadId = () => Date.now().toString(36).slice(-5) + Math.random().toString(36).slice(2, 7);
+  const rutaUrl = (c) => new URL('cadete.html', location.href).href.split('?')[0] + '?s=' + encodeURIComponent(sidOn) + '&c=' + encodeURIComponent(c.id) + '&k=' + c.k;
+  function mandarCadGuardado(p, i) {
+    const base = (cadsLoc && Date.now() - cadsLoc.t < 8000 ? cadsLoc.l : ((X.cads && X.cads()) || [])).map((c) => Object.assign({}, c)), c = base[i];
+    if (!c) return;
+    const nuevo = !c.id || !c.k; if (nuevo) { c.id = c.id || cadId(); c.k = c.k || claveNueva(); }
+    const cobrar = pago(p) ? '✅ Ya está pago: no cobres nada.' : '💵 Cobrar: ' + money(p.tot || 0) + (p.pago ? ' (' + p.pago + ')' : '') + (p.paga > (p.tot || 0) ? '\n   Paga con ' + money(p.paga) + ' → llevá ' + money(p.paga - p.tot) + ' de vuelto' : '');
+    const msg = '🛵 Envío #' + codPedido(p.id) + ' — ' + (X.tienda() || '') + '\n\n👤 ' + nombre(p) + (p.tel ? ' · ' + p.tel : '') + '\n📍 ' + (p.dir || '') + '\n\n' + cobrar + (p.nota ? '\n📝 ' + p.nota : '') +
+      '\n\n📋 Tu hoja de ruta (todos tus envíos, el mapa y el botón de entregado):\n' + rutaUrl(c) + '\n\nTenela abierta mientras repartís: el local ve por dónde vas.';
+    window.open('https://wa.me/' + waTel(c.t) + '?text=' + encodeURIComponent(msg), '_blank');   // se abre ya (si no, el celular lo bloquea)
+    (nuevo ? X.guardarCads(base).then(() => { cadsLoc = { l: base, t: Date.now() }; }) : Promise.resolve())
+      .then(() => huella(c.k)).then((kh) => { const o = { kh, cid: c.id, cad: c.n || '', sal: Date.now() }; if (p.st === 'ok' || p.st === 'listo') o.st = 'camino'; return set(p.id, o); })
+      .catch((e) => X.fail(e));
     cerrarDet();
   }
   function cobrarDlg(p, luego) {
@@ -425,6 +458,7 @@ export function createPedidos(X) {
     if (m === null) return; const o = { st: 'cancelado' }; if (m.trim()) o.mot = m.trim().slice(0, 120); set(p.id, o); cerrarDet();
   }
   function clic(e) {
+    if (e.target.closest('a[data-pmap]')) return;   // "ver dónde está el cadete": abre el mapa, no el pedido
     const fc = e.target.closest('[data-pcf]'); if (fc) { canalF = fc.dataset.pcf; dibujar(); return; }
     const b = e.target.closest('[data-pa],[data-tab],[data-pq]'), card = e.target.closest('[data-pid]');
     const p = card ? (L.find((x) => x.id === card.dataset.pid) || (HIST || []).find((x) => x.id === card.dataset.pid)) : null;
@@ -483,6 +517,7 @@ export function createPedidos(X) {
       '<div class="pli" style="align-items:center"><span>' + esc(p.pago || 'Pago a definir') + '</span><button type="button" class="ppg' + (pago(p) ? ' si' : '') + '" data-pd="pg" style="padding:0"><i>' + (pago(p) ? '✓' : '') + '</i>' + (p.cob ? 'Cobrado' + (p.cpay ? ' · ' + esc(p.cpay) : '') : p.pag ? 'Pagado online' : pago(p) ? 'Está pago' : 'Sin pagar') + '</button></div>' +
       (p.paga > 0 ? '<div class="prw" style="margin-top:8px"><span>Abona con</span><span>' + money(p.paga) + '</span></div><div class="prw v"><span>Vuelto</span><span>' + money(Math.max(0, p.paga - (p.tot || 0))) + '</span></div>' : '') + '</div>';
     if (p.cmp) h += '<button type="button" class="ppcmp" data-pd="cmpver">🧾 Ver el comprobante de pago' + (pago(p) ? '' : ' que mandó el cliente') + '</button>';
+    h += cadLinea(p, true);
     if (p.tipo === 'env' && /^(ok|listo|camino)$/.test(p.st)) h += '<button type="button" class="ppcad" data-pd="cad">🛵 ' + (p.kh ? 'Mandar de nuevo al cadete' + (p.cad ? ' (' + esc(p.cad) + ')' : '') : 'Mandar al cadete por WhatsApp') + '</button>';
     if (p.st === 'rendir') h += '<div class="pnt" style="background:#FEF3C7">🛵 Lo entregó ' + esc(p.cad || 'el cadete') + ' y cobró ' + money(p.tot || 0) + '. Cuando te rinda la plata, tocá "Recibí la plata" y la venta queda registrada.</div>';
     h += '<div class="plk">' + (p.cob ? '' : '<button type="button" data-pd="caja">💵 Cobrar en la caja</button>') + '<button type="button" data-pd="com">🖨️ Comanda</button>' +
@@ -513,8 +548,8 @@ export function createPedidos(X) {
     if (a === 'cancel') { cancelar(p); return; }
     if (a === 'cad') { cadDlg(p); return; }
     if (a === 'cmpver') { verComp(p); return; }
-    if (a === 'cadsel') { mandarCad(p, b.dataset.n || '', b.dataset.t || ''); return; }
-    if (a === 'cadadd') { const n = (document.getElementById('cad_n').value || '').trim().slice(0, 40), t = (document.getElementById('cad_t').value || '').trim().slice(0, 24); if (!n || t.replace(/\D/g, '').length < 6) { alert('Escribí el nombre y el WhatsApp del cadete.'); return; } const base = cadsLoc && Date.now() - cadsLoc.t < 8000 ? cadsLoc.l : (X.cads() || []); cadsGuardar(base.concat([{ n, t }]).slice(-12), p); return; }
+    if (a === 'cadsel') { if (b.dataset.i != null && b.dataset.i !== '') mandarCadGuardado(p, +b.dataset.i); else mandarCad(p, b.dataset.n || '', b.dataset.t || ''); return; }
+    if (a === 'cadadd') { const n = (document.getElementById('cad_n').value || '').trim().slice(0, 40), t = (document.getElementById('cad_t').value || '').trim().slice(0, 24); if (!n || t.replace(/\D/g, '').length < 6) { alert('Escribí el nombre y el WhatsApp del cadete.'); return; } const base = cadsLoc && Date.now() - cadsLoc.t < 8000 ? cadsLoc.l : (X.cads() || []); cadsGuardar(base.concat([{ n, t, id: cadId(), k: claveNueva() }]).slice(-12), p); return; }
     if (a === 'caddel') { if (!confirm('¿Borrar a ' + b.dataset.n + ' de la lista?')) return; const base = cadsLoc && Date.now() - cadsLoc.t < 8000 ? cadsLoc.l : (X.cads() || []); cadsGuardar(base.filter((c, i) => i !== +b.dataset.i), p); return; }
   }
 
@@ -543,6 +578,57 @@ export function createPedidos(X) {
   // ================= PANTALLA DE COCINA =================
   // Para una tablet o tele en la cocina: lo que hay que preparar en grande, sin precios, con un reloj por pedido y un botón LISTO.
   let kOn = false, kNuevos = false, kT = null, kLock = null, kVistos = null, kHechos = {};
+  // Carnicería: la pantalla de preparación es la del carnicero, y las etiquetas de la balanza se escanean dentro del pedido
+  // para que quede con los kilos y el importe reales (el cliente ve el total nuevo al instante).
+  const carni = () => !!(X.carni && X.carni());
+  const r3 = (n) => Math.round(n * 1000) / 1000;
+  const kgTxt = (n) => String(r3(n)).replace('.', ',');
+  const montoL = (x) => Math.round((+x.q || 0) * (+x.u || 0));
+  // Aplica una etiqueta de balanza al pedido: suma la bolsa a la línea de ese producto (o agrega la línea si no la había).
+  function etiquetaEnPedido(p, code) {
+    const r = X.etiqueta ? X.etiqueta(code) : null;
+    if (!r) return { ok: false, msg: 'Ese código no es una etiqueta de la balanza. Revisá en Stock → Balanza que esté activada.' };
+    if (r.err) return { ok: false, msg: r.err };
+    const it = (p.it || []).map((x) => Object.assign({}, x, x.pz ? { pz: x.pz.map((z) => z.slice()) } : {}));
+    if (it.some((x) => (x.pz || []).some((z) => z[2] === code))) return { ok: false, msg: 'Esa etiqueta ya está cargada en este pedido.' };
+    const kg = r3(r.line.q), imp = Math.round(r.line.q * r.line.u);
+    let i = it.findIndex((x) => x.k === r.p.id && !x.pz); if (i < 0) i = it.findIndex((x) => x.k === r.p.id);
+    let antes = 0, x;
+    if (i >= 0) { x = it[i]; antes = montoL(x); if (!x.pz) { x.q0 = x.q; x.u0 = x.u; x.pz = []; } }
+    else { x = { k: r.p.id, n: String(r.p.n || '').slice(0, 80), q: 0, u: 0, w: 1, pz: [], add: 1 }; it.push(x); }
+    x.pz.push([kg, imp, String(code)]);
+    const tk = r3(x.pz.reduce((a, z) => a + z[0], 0)), ti = x.pz.reduce((a, z) => a + z[1], 0);
+    x.q = tk; x.u = tk > 0 ? ti / tk : 0; x.w = 1;
+    const tot = Math.max(0, Math.round((+p.tot || 0) - antes + ti));
+    const o = { it, tot, pes: Date.now() }; if (p.tot0 == null) o.tot0 = p.tot || 0;
+    p.it = it; p.tot = tot; if (o.tot0 != null) p.tot0 = o.tot0;
+    set(p.id, o);
+    return { ok: true, msg: '✓ ' + r.p.n + ': ' + kgTxt(kg) + ' kg · ' + money(imp) + ' — total ' + money(tot) };
+  }
+  // Deshace lo pesado de una línea (vuelve a lo que pidió el cliente).
+  function etiquetaQuitar(p, i) {
+    const it = (p.it || []).map((x) => Object.assign({}, x)), x = it[i]; if (!x || !x.pz) return;
+    const antes = montoL(x);
+    if (x.add) it.splice(i, 1); else { x.q = x.q0; x.u = x.u0; delete x.q0; delete x.u0; delete x.pz; }
+    const despues = x.add ? 0 : montoL(x), tot = Math.max(0, Math.round((+p.tot || 0) - antes + despues));
+    p.it = it; p.tot = tot; set(p.id, { it, tot }); pintarK();
+  }
+  function etiquetaDlg(p) {
+    let e = document.getElementById('pedet'); if (e) e.remove();
+    e = document.createElement('div'); e.id = 'pedet';
+    e.innerHTML = '<div><b style="font-size:20px">⚖️ Etiquetas del pedido #' + esc(codPedido(p.id)) + '</b><div style="color:#6B7280;margin-top:4px">' + esc(nombre(p)) + '. Pasá el lector por cada etiqueta (o escribí el número y Enter). Cada bolsa se suma al pedido.</div>' +
+      '<input id="pedetc" inputmode="numeric" autocomplete="off" placeholder="Código de la etiqueta"><div class="em" id="pedetm"></div>' +
+      '<div class="row2"><button type="button" data-et="cam" style="background:#E5E7EB;color:#111827">📷 Usar la cámara</button><button type="button" data-et="fin" style="background:#16A34A;color:#fff">Listo</button></div></div>';
+    document.body.appendChild(e);
+    const inp = e.querySelector('#pedetc'), msg = e.querySelector('#pedetm');
+    const leer = (code) => { const q = L.find((x) => x.id === p.id) || p; const r = etiquetaEnPedido(q, String(code || '').trim()); msg.className = 'em ' + (r.ok ? 'ok' : 'no'); msg.textContent = r.msg; try { beep(r.ok); } catch (er) {} return r; };
+    inp.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); const v = inp.value.replace(/\D/g, ''); inp.value = ''; if (v) leer(v); } });
+    e.addEventListener('click', (ev) => {
+      const b = ev.target.closest('[data-et]'); if (ev.target === e || (b && b.dataset.et === 'fin')) { e.remove(); pintarK(); return; }
+      if (b && b.dataset.et === 'cam') openScanner({ title: 'Etiquetas del pedido #' + codPedido(p.id), multi: true, onCode: (c) => { const r = leer(c); return { ok: r.ok, msg: r.msg }; }, onClose: () => { inp.focus(); pintarK(); } });
+    });
+    setTimeout(() => inp.focus(), 50);
+  }
   const kKey = () => 'pk_kh_' + sidOn;
   function kCargar() { try { kHechos = JSON.parse(localStorage.getItem(kKey()) || '{}') || {}; } catch (e) { kHechos = {}; } }
   function kGuardar() { try { const v = {}; L.forEach((p) => { if (kHechos[p.id]) v[p.id] = kHechos[p.id]; }); kHechos = v; localStorage.setItem(kKey(), JSON.stringify(v)); } catch (e) {} }
@@ -564,20 +650,21 @@ export function createPedidos(X) {
     const kcn = canalPedido(p);
     return '<div class="kc ' + c + '"><div class="kt"><b>' + (p.ap ? '<span style="background:' + kcn[1] + ';color:' + kcn[2] + ';border-radius:8px;padding:2px 8px">' + apNombreHtml(p.pago || 'App', esc) + (p.apo ? ' #' + esc(p.apo) : '') + '</span>' : p.tipo === 'mesa' ? 'MESA ' + esc(p.mesa || '') : p.tipo === 'env' ? '🛵 ENVÍO' : '🏪 RETIRA') + '</b><span class="km">' + (nuevo ? 'nuevo' : m < 60 ? m + ' min' : reloj(p.acc || p.at)) + '</span></div>' +
       '<div class="ks">#' + esc(codPedido(p.id)) + ' · ' + esc(nombre(p)) + (p.min && !nuevo ? ' · listo ~' + hm((p.acc || p.at) + p.min * 60000) : '') + '</div><ul>' +
-      (p.it || []).map((x, i) => '<li class="' + (h[i] ? 'ok' : '') + '" data-k="it" data-id="' + esc(p.id) + '" data-i="' + i + '"><b>' + (x.w ? esc(String(x.q).replace('.', ',')) + ' kg' : esc(x.q) + '×') + '</b> ' + esc(x.n) + (x.x ? opsLineas(x.x).map((o) => '<em>' + esc(o) + '</em>').join('') : '') + '</li>').join('') + '</ul>' +
+      (p.it || []).map((x, i) => '<li class="' + (h[i] && !x.pz ? 'ok' : '') + '" data-k="it" data-id="' + esc(p.id) + '" data-i="' + i + '"><b>' + (x.pz ? (x.add ? '＋ ' : esc(kgTxt(x.q0)) + ' kg') : x.w ? esc(String(x.q).replace('.', ',')) + ' kg' : esc(x.q) + '×') + '</b> ' + esc(x.n) + (x.pz ? '<span class="kpz">⚖️ ' + esc(kgTxt(x.q)) + ' kg · ' + money(montoL(x)) + (x.pz.length > 1 ? ' (' + x.pz.length + ' bolsas)' : '') + '<button type="button" data-k="unpz" data-id="' + esc(p.id) + '" data-i="' + i + '">deshacer</button></span>' : '') + (x.x ? opsLineas(x.x).map((o) => '<em>' + esc(o) + '</em>').join('') : '') + '</li>').join('') + '</ul>' +
       (p.nota ? '<div class="kno">📝 ' + esc(p.nota) + '</div>' : '') +
       (nuevo ? '<div class="kmn">' + [10, 20, 30, 45].map((n) => '<button type="button" data-k="acc" data-id="' + esc(p.id) + '" data-m="' + n + '">' + n + ' min</button>').join('') + '</div>'
-        : '<button type="button" class="kl" data-k="listo" data-id="' + esc(p.id) + '">✅ LISTO</button>') + '</div>';
+        : (carni() ? ((p.it || []).some((x) => x.pz) ? '<div class="ktt"><span>Total con lo pesado</span><span>' + money(p.tot || 0) + '</span></div>' : '') + '<button type="button" class="ksc" data-k="scan" data-id="' + esc(p.id) + '">⚖️ Escanear etiquetas</button>' : '') +
+          '<button type="button" class="kl" data-k="listo" data-id="' + esc(p.id) + '">✅ LISTO</button>') + '</div>';
   }
   function pintarK() {
     if (!kOn) return; const e = document.getElementById('pedk'); if (!e) return;
     const prep = L.filter((p) => p.st === 'ok').sort((a, b) => (a.acc || a.at || 0) - (b.acc || b.at || 0)), nue = L.filter((p) => p.st === 'nuevo');
     const ids = prep.map((p) => p.id); if (kVistos && ids.some((id) => !kVistos[id])) sonar(); kVistos = {}; ids.forEach((id) => { kVistos[id] = 1; });
     if (!nue.length) kNuevos = false;
-    e.innerHTML = '<div class="kh"><b>👨‍🍳 Cocina</b><span>' + prep.length + ' en preparación</span>' + (nue.length ? '<button type="button" class="kbn" data-k="nuevos">🔔 ' + nue.length + ' sin aceptar</button>' : '') +
+    e.innerHTML = '<div class="kh"><b>' + (carni() ? '🥩 Carnicero' : '👨‍🍳 Cocina') + '</b><span>' + prep.length + ' en preparación</span>' + (nue.length ? '<button type="button" class="kbn" data-k="nuevos">🔔 ' + nue.length + ' sin aceptar</button>' : '') +
       '<span class="kclk">' + hm(Date.now()) + '</span><button type="button" data-k="fs" title="Pantalla completa">⛶</button><button type="button" data-k="salir">Salir</button></div>' +
       (kNuevos ? '<div class="kgr">' + nue.map((p) => kCard(p, true)).join('') + '</div><div class="ksep">En preparación</div>' : '') +
-      '<div class="kgr">' + (prep.length ? prep.map((p) => kCard(p)).join('') : '<div class="kvac"><i>👌</i><b>Todo al día</b>Cuando se acepta un pedido, aparece acá.</div>') + '</div>';
+      '<div class="kgr">' + (prep.length ? prep.map((p) => kCard(p)).join('') : '<div class="kvac"><i>👌</i><b>Todo al día</b>Cuando se acepta un pedido, aparece acá' + (carni() ? ' para pesarlo y escanear las etiquetas.' : '.') + '</div>') + '</div>';
   }
   function clicK(e) {
     const b = e.target.closest('[data-k]'); if (!b) return; const a = b.dataset.k, p = L.find((x) => x.id === b.dataset.id);
@@ -585,6 +672,8 @@ export function createPedidos(X) {
     if (a === 'fs') { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (er) {} return; }
     if (a === 'nuevos') { kNuevos = !kNuevos; pintarK(); return; }
     if (!p) return;
+    if (a === 'scan') { etiquetaDlg(p); return; }
+    if (a === 'unpz') { if (confirm('¿Deshacer lo pesado de este producto? Vuelve a lo que pidió el cliente.')) etiquetaQuitar(p, +b.dataset.i); return; }
     if (a === 'it') { const h = kHechos[p.id] || (kHechos[p.id] = {}); h[b.dataset.i] = !h[b.dataset.i]; kGuardar(); pintarK(); return; }
     if (a === 'acc') { set(p.id, { st: 'ok', min: +b.dataset.m, acc: Date.now() }); online(p); return; }
     if (a === 'listo') { set(p.id, { st: 'listo' }); avisarListo(p); delete kHechos[p.id]; kGuardar(); }

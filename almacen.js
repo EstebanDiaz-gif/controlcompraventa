@@ -1161,7 +1161,7 @@ export function createAlmacen(X) {
     (p.it || []).forEach((l) => {
       const pr = l.t ? null : prod(l.k), q = +l.q || 1;
       if (pr && pr.pn > 0) {
-        if (pr.w) { S.cart.push({ id: pr.id, n: pr.n, q: r3(q), u: pr.pn, c: pr.c || 0, w: true }); return; }
+        if (pr.w) { S.cart.push({ id: pr.id, n: pr.n, q: r3(q), u: l.pz && +l.u > 0 ? +l.u : pr.pn, c: pr.c || 0, w: true }); return; }   // pesado con etiqueta: el importe de la etiqueta
         const G = limpiarOps(pr.op), x = G.length ? calcOps(G, selDe(l.o)) : { ok: true, extra: 0, txt: '' };
         if (x.ok) { const o = { id: pr.id, n: pr.n + (x.txt ? ' (' + x.txt + ')' : ''), q, u: pr.pn + x.extra, c: pr.c || 0, w: false }; if (G.length) o.op = 1; S.cart.push(o); return; }
         if (l.x && +l.u > 0) { S.cart.push({ id: pr.id, n: pr.n + ' (' + l.x + ')', q, u: Math.round(+l.u), c: pr.c || 0, w: false, op: 1 }); return; }   // pedido del mostrador: ya trae lo elegido
@@ -3051,7 +3051,7 @@ export function createAlmacen(X) {
   });
 
   return {
-    start, stop, redraw, publishSoon, drawCaja, drawFiado, drawStock, drawRes, drawApps, iniDatos, iniCom, cargarPedido, ventaPedido, apps, prePedido: (p) => { S.pedPre = p || null; if (p && p.mesa && canales().some((c) => c[0] === 'mesa')) S.canal = 'mesa'; renderCanal(); renderCart(); },
+    start, stop, redraw, publishSoon, drawCaja, drawFiado, drawStock, drawRes, drawApps, iniDatos, iniCom, cargarPedido, ventaPedido, apps, balLine, prePedido: (p) => { S.pedPre = p || null; if (p && p.mesa && canales().some((c) => c[0] === 'mesa')) S.canal = 'mesa'; renderCanal(); renderCart(); },
     fiados: () => S.cl,
     verPx() { S.stPx = true; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; S.stQ = ''; const aq = $('aq'); if (aq) aq.value = ''; X.show('stk'); },
     resetView() { if (S.imp && S.imp.step === 'run') return; qkStop(); S.edit = null; S.repo = null; S.imp = null; S.qk = null; $('s-stk').innerHTML = ''; }

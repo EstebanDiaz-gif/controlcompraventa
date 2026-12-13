@@ -26,6 +26,11 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{padding:7px 0;border-top:1px dash
 .fin{text-align:center;padding:30px 10px}.fin i{font-style:normal;font-size:64px;display:block}.fin b{font-size:24px;display:block;margin-top:8px}.fin p{color:var(--mut)}
 .err{text-align:center;padding:40px 16px;color:var(--mut)}.err b{display:block;color:var(--ink);font-size:20px;margin-bottom:8px}
 .mut{color:var(--mut)}
+.geo{display:flex;align-items:center;gap:10px;border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:800;font-size:15px}.geo.on{background:#DCFCE7;color:#14532D}.geo.off{background:#FEF3C7;color:#78350F}.geo button{margin-left:auto;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:800;background:#78350F;color:#fff;cursor:pointer}
+.nro{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:var(--az);color:#fff;font-weight:900;font-size:17px;margin-right:10px;flex:none}
+.hd{display:flex;align-items:center}.hd .big{margin-top:0}.km{margin-left:auto;font-weight:800;color:var(--mut);font-size:14px;white-space:nowrap}
+.res{display:flex;gap:10px;margin-top:12px}.res div{flex:1;background:var(--card);border-radius:16px;padding:12px 14px;font-weight:700;color:var(--mut);font-size:13.5px}.res b{display:block;color:var(--ink);font-size:20px}
+details{margin-top:10px}summary{font-weight:800;cursor:pointer;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -33,7 +38,7 @@ ul{list-style:none;margin:8px 0 0;padding:0}li{padding:7px 0;border-top:1px dash
 <div class="w" id="app"><div class="err">Cargando el pedido…</div></div>
 <script type="module">
 import { PAGOS_URL } from './pagos-config.js';
-const Q = new URLSearchParams(location.search), sid = Q.get('s') || '', id = Q.get('p') || '', k = Q.get('k') || '';
+const Q = new URLSearchParams(location.search), sid = Q.get('s') || '', id = Q.get('p') || '', k = Q.get('k') || '', cid = Q.get('c') || '';
 const $ = (i) => document.getElementById(i), app = $('app');
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (n) => '$' + Math.round(+n || 0).toLocaleString('es-AR');
@@ -72,8 +77,87 @@ function pintar(d) {
     llamar('entregado').then(pintar).catch((e) => { b.disabled = false; b.textContent = '✅ Ya lo entregué'; alert(e.message); });
   };
 }
-if (!sid || !id || !k || !PAGOS_URL) app.innerHTML = '<div class="card err"><b>Link incompleto</b>Pedile al local que te lo mande de nuevo.</div>';
-else llamar('ver').then(pintar).catch((e) => { app.innerHTML = '<div class="card err"><b>No se pudo abrir el envío</b>' + esc(e.message) + '</div>'; });
+// ================= Hoja de ruta (link fijo del cadete: ?s=&c=&k=) =================
+// Todos sus envíos pendientes, ordenados por cercanía desde donde está. Mientras la página está abierta manda su ubicación
+// (cada 30 s o si se movió más de 80 m) y el local y el cliente ven por dónde va.
+let R = null, POS = null, enviada = null, watch = null, lock = null, geoErr = '', tRef = null;
+function ruta(a, extra) {
+  return fetch(PAGOS_URL + '/push/ruta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ sid, c: cid, k, a }, extra || {})) })
+    .then((r) => r.json().then((d) => { if (!r.ok || d.error) throw new Error(d.error || 'No se pudo cargar tu hoja de ruta.'); return d; }));
+}
+const rad = (x) => x * Math.PI / 180;
+function dist(a, b) { const R0 = 6371, dLa = rad(b.la - a.la), dLo = rad(b.lo - a.lo), h = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a.la)) * Math.cos(rad(b.la)) * Math.sin(dLo / 2) ** 2; return 2 * R0 * Math.asin(Math.sqrt(h)); }
+const kmTxt = (d) => d < 0.95 ? Math.round(d * 1000 / 50) * 50 + ' m' : String(Math.round(d * 10) / 10).replace('.', ',') + ' km';
+// Orden: el más cercano a donde estás, después el más cercano a ese, etc. Los que no tienen ubicación marcada van al final, por hora.
+function ordenar(l) {
+  const con = l.filter((p) => p.geo && isFinite(p.geo.la)), sin = l.filter((p) => !(p.geo && isFinite(p.geo.la))).sort((a, b) => a.at - b.at);
+  let desde = POS || (R && R.tienda && R.tienda.geo) || null; if (!desde) return con.sort((a, b) => a.at - b.at).concat(sin);
+  const out = [], rest = con.slice();
+  while (rest.length) { let bi = 0, bd = 1e9; rest.forEach((p, i) => { const d = dist(desde, p.geo); if (d < bd) { bd = d; bi = i; } }); const p = rest.splice(bi, 1)[0]; p._d = bd; out.push(p); desde = p.geo; }
+  return out.concat(sin);
+}
+const destino = (p) => p.geo && isFinite(p.geo.la) ? p.geo.la + ',' + p.geo.lo : (p.dir || '');
+function rutaCompleta(l) {
+  const ds = l.map(destino).filter(Boolean); if (!ds.length) return '';
+  const u = 'https://www.google.com/maps/dir/?api=1&travelmode=driving&destination=' + encodeURIComponent(ds[ds.length - 1]);
+  return ds.length > 1 ? u + '&waypoints=' + encodeURIComponent(ds.slice(0, -1).slice(0, 9).join('|')) : u;
+}
+function pintarRuta() {
+  const d = R; if (!d) return; const t = d.tienda || {};
+  $('tn').textContent = t.n || 'Pekeron'; $('tt').textContent = '🛵 Hoja de ruta' + (d.cad ? ' · ' + d.cad : ''); document.title = 'Hoja de ruta · ' + (t.n || 'Pekeron');
+  const l = ordenar(d.l || []), enCamino = l.some((p) => p.st === 'camino');
+  let h = '<div class="res"><div>Para entregar<b>' + l.length + '</b></div><div>Entregados hoy<b>' + (d.hechos || 0) + '</b></div>' + (d.rendir ? '<div>Para rendir<b>' + money(d.rendir) + '</b></div>' : '') + '</div>';
+  if (l.length) h += geoHtml(enCamino);
+  if (l.length > 1) h += '<a class="btn az" href="' + esc(rutaCompleta(l)) + '" target="_blank" rel="noopener">🗺️ Ruta completa en Google Maps</a>';
+  if (!l.length) h += '<div class="card fin"><i>👌</i><b>No tenés envíos pendientes</b><p>Cuando el local te mande uno, aparece acá solo. Podés dejar esta página abierta.</p></div>';
+  l.forEach((p, i) => {
+    h += '<div class="card"><div class="hd"><span class="nro">' + (i + 1) + '</span><div class="big">' + esc(p.cl) + '</div>' + (p._d != null ? '<span class="km">' + kmTxt(p._d) + '</span>' : '') + '</div>' +
+      '<div class="dir">📍 ' + esc(p.dir || 'Sin dirección escrita') + '</div>' + (p.geo ? '<div class="mut" style="margin-top:2px;font-size:13.5px">✓ Ubicación exacta marcada por el cliente</div>' : '') +
+      (p.st !== 'camino' ? '<div class="nt">Todavía lo están preparando en el local</div>' : '') +
+      '<a class="btn az" href="' + mapa(p) + '" target="_blank" rel="noopener">🗺️ Cómo llegar</a>' +
+      (p.tel ? '<div class="row"><a class="btn gr" href="tel:' + esc(tel(p.tel)) + '">📞 Llamar</a><a class="btn gr" href="https://wa.me/' + wa(p.tel) + '?text=' + encodeURIComponent('Hola ' + p.cl + '! Soy el cadete de ' + (t.n || 'el local') + ', estoy llevando tu pedido.') + '" target="_blank" rel="noopener">💬 WhatsApp</a></div>' : '') +
+      (p.nota ? '<div class="nt">📝 ' + esc(p.nota) + '</div>' : '') +
+      (p.pagado ? '<div class="pg">✅ Ya está pago. No cobres nada.</div>' : '<div class="cob">Cobrar al entregar' + (p.pago ? ' · ' + esc(p.pago) : '') + '<b>' + money(p.tot) + '</b>' + (p.paga > p.tot ? 'Paga con ' + money(p.paga) + ' → llevá ' + money(p.paga - p.tot) + ' de vuelto' : '') + '</div>') +
+      '<details><summary>Lleva ' + p.n + ' producto' + (p.n === 1 ? '' : 's') + '</summary><ul>' + p.it.map((x) => '<li>' + (x.w ? esc(String(x.q).replace('.', ',')) + ' kg' : esc(x.q) + ' ×') + ' ' + esc(x.n) + (x.x ? '<small>' + esc(x.x) + '</small>' : '') + '</li>').join('') + '</ul></details>' +
+      '<button class="btn ok" data-ent="' + esc(p.id) + '">✅ Ya lo entregué</button></div>';
+  });
+  h += '<div class="mut" style="text-align:center;font-size:13px;margin-top:16px">Consejo: agregá esta página a la pantalla de inicio de tu celular para tenerla siempre a mano.</div>';
+  app.innerHTML = h;
+  if (enCamino) geoIniciar(); else geoParar();
+}
+function geoHtml(enCamino) {
+  if (!enCamino) return '';
+  if (geoErr) return '<div class="geo off">📍 ' + esc(geoErr) + '<button type="button" data-geo="1">Activar</button></div>';
+  return POS ? '<div class="geo on">📍 El local ve por dónde vas. Dejá esta página abierta mientras repartís.</div>' : '<div class="geo off">📍 Buscando tu ubicación…</div>';
+}
+function geoIniciar() {
+  if (watch != null || !navigator.geolocation) { if (!navigator.geolocation) geoErr = 'Tu celular no deja compartir la ubicación desde acá.'; return; }
+  watch = navigator.geolocation.watchPosition((g) => {
+    const nueva = !POS; POS = { la: g.coords.latitude, lo: g.coords.longitude }; geoErr = '';
+    const ahora = Date.now();
+    if (!enviada || ahora - enviada.t > 30000 || dist(enviada.p, POS) > 0.08) { enviada = { t: ahora, p: POS }; ruta('pos', { la: POS.la, lo: POS.lo }).then((d) => { R = d; }).catch(() => {}); }
+    if (nueva) pintarRuta();
+  }, (e) => { geoErr = e && e.code === 1 ? 'Para que el local vea por dónde vas, permití la ubicación.' : 'No se pudo leer tu ubicación.'; pintarRuta(); }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 30000 });
+  try { if (navigator.wakeLock && !lock) navigator.wakeLock.request('screen').then((l) => { lock = l; l.addEventListener('release', () => { lock = null; }); }).catch(() => {}); } catch (e) {}
+}
+function geoParar() { if (watch != null) { try { navigator.geolocation.clearWatch(watch); } catch (e) {} watch = null; } try { if (lock) lock.release(); } catch (e) {} lock = null; }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && R) { refrescar(); if ((R.l || []).some((p) => p.st === 'camino') && !lock) { geoParar(); geoIniciar(); } } });
+function refrescar() { return ruta('ver').then((d) => { R = d; pintarRuta(); }).catch((e) => { if (!R) app.innerHTML = '<div class="card err"><b>No se pudo abrir tu hoja de ruta</b>' + esc(e.message) + '</div>'; }); }
+if (cid) {
+  if (!sid || !k || !PAGOS_URL) app.innerHTML = '<div class="card err"><b>Link incompleto</b>Pedile al local que te lo mande de nuevo.</div>';
+  else {
+    app.addEventListener('click', (e) => {
+      const g = e.target.closest('[data-geo]'); if (g) { geoErr = ''; geoParar(); geoIniciar(); pintarRuta(); return; }
+      const b = e.target.closest('[data-ent]'); if (!b) return;
+      const p = (R.l || []).find((x) => x.id === b.dataset.ent); if (!p) return;
+      if (!confirm(p.pagado ? '¿Confirmás que se lo entregaste a ' + p.cl + '?' : '¿Confirmás que se lo entregaste a ' + p.cl + ' y cobraste ' + money(p.tot) + '?')) return;
+      b.disabled = true; b.textContent = 'Avisando…';
+      ruta('entregado', { id: p.id }).then((d) => { R = d; pintarRuta(); }).catch((er) => { b.disabled = false; b.textContent = '✅ Ya lo entregué'; alert(er.message); });
+    });
+    refrescar(); tRef = setInterval(() => { if (document.visibilityState === 'visible') refrescar(); }, 30000);
+  }
+} else if (!sid || !id || !k || !PAGOS_URL) app.innerHTML = '<div class="card err"><b>Link incompleto</b>Pedile al local que te lo mande de nuevo.</div>';
+else if (!cid) llamar('ver').then(pintar).catch((e) => { app.innerHTML = '<div class="card err"><b>No se pudo abrir el envío</b>' + esc(e.message) + '</div>'; });
 </script>
 </body>
 </html>
