@@ -817,7 +817,11 @@ export function createPedidos(X) {
   function resumen() {
     const pub = (X.pub && X.pub()) || {}, nu = nuevos();
     return { total: L.length, nuevos: nu.length, nuevosTxt: nu.slice(0, 2).map((p) => canalPedido(p)[0]).join(' · '),
-      cocina: L.filter((p) => p.st === 'ok').length, listos: L.filter((p) => p.st === 'listo').length, camino: L.filter((p) => p.st === 'camino').length,
+      cocina: L.filter((p) => p.st === 'ok').length,
+      // Demoras: pedidos que ya pasaron su tiempo, y cuánto lleva esperando el más viejo de cocina.
+      demorados: L.filter((p) => tarde(p)).length,
+      demora: Math.max(0, ...L.filter((p) => p.st === 'nuevo' || p.st === 'ok').map((p) => mins(p.acc || p.at))),
+      listos: L.filter((p) => p.st === 'listo').length, camino: L.filter((p) => p.st === 'camino').length,
       mesas: new Set(L.filter((p) => p.tipo === 'mesa' && p.mesa).map((p) => String(p.mesa))).size, llaman: new Set(llList().map((c) => mkey(c.m))).size, nm: +((pub.ped || {}).nm) || 0, mesasOn: mesasOn(), cerr: !!pub.cerr };
   }
   function abiertoCerrado() {
