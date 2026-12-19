@@ -4,6 +4,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 npm install --no-audit --no-fund
+# Versión: el número de compilación de GitHub Actions. Va en el user agent ("PekeronApp/N") para que la web
+# sepa qué versión de la app tiene el equipo y ofrezca actualizar cuando hay una nueva.
+V=${GITHUB_RUN_NUMBER:-1}
+node -e 'const f="capacitor.config.json",c=require("./"+f);c.android.appendUserAgent="PekeronApp/"+process.argv[1];require("fs").writeFileSync(f,JSON.stringify(c,null,2))' "$V"
 [ -d android ] || npx cap add android
 npx cap sync android
 PKG=android/app/src/main/java/com/pekeron/app
@@ -22,6 +26,5 @@ for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   convert ../../icon-512.png -resize ${s}x${s} "$RES/mipmap-$n/ic_launcher_round.png"
   rm -f "$RES/mipmap-$n/ic_launcher_foreground.png"
 done
-# Versión: el número de compilación de GitHub Actions (cada APK nueva se instala encima de la anterior).
-V=${GITHUB_RUN_NUMBER:-1}
+# Cada APK nueva se instala encima de la anterior (mismo número que el user agent).
 sed -i -E "s/versionCode [0-9]+/versionCode $V/; s/versionName \"[^\"]+\"/versionName \"1.0.$V\"/" android/app/build.gradle

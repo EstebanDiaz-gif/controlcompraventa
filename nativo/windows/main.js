@@ -2,6 +2,8 @@
 // (sin la ventana de impresión). Todo lo demás viene de https://pekeronapp.com y se actualiza solo.
 const { app, BrowserWindow, ipcMain, shell, Menu } = require('electron');
 const path = require('path');
+let autoUpdater = null;
+try { autoUpdater = require('electron-updater').autoUpdater; } catch (e) { /* sin actualizador (modo desarrollo) */ }
 
 const INICIO = 'https://pekeronapp.com/app.html';
 const PROPIO = (u) => { try { const h = new URL(u).hostname; return h === 'pekeronapp.com' || h.endsWith('.pekeronapp.com'); } catch (e) { return false; } };
@@ -30,8 +32,27 @@ function crear() {
   win.webContents.on('did-fail-load', (e, code, desc, url, main) => {
     if (main) win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent('<body style="font-family:sans-serif;text-align:center;padding:60px"><h2>Sin conexión</h2><p>Pekeron necesita internet. Revisá la conexión.</p><button onclick="location.href=\'' + INICIO + '\'" style="font-size:16px;padding:10px 20px">Reintentar</button></body>'));
   });
+  // La web ve "PekeronWin/<versión>" y sabe que está en la app de Windows.
+  win.webContents.setUserAgent(win.webContents.getUserAgent() + ' PekeronWin/' + app.getVersion());
   win.loadURL(INICIO);
+  actualizar();
 }
+
+// Actualización automática: busca la versión nueva en GitHub, la baja en segundo plano y se instala sola
+// al cerrar la app. Mientras tanto Pekeron muestra un botón "Reiniciar y actualizar" para hacerlo ya.
+let lista = false;
+function actualizar() {
+  if (!autoUpdater || !app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on('update-downloaded', (i) => { lista = (i && i.version) || true; if (win) win.webContents.send('actualizacion', lista); });
+  autoUpdater.on('error', () => {});
+  const buscar = () => autoUpdater.checkForUpdates().catch(() => {});
+  setTimeout(buscar, 8000);
+  setInterval(buscar, 6 * 60 * 60 * 1000);
+}
+ipcMain.handle('version', () => ({ version: app.getVersion(), lista }));
+ipcMain.handle('reiniciar', () => { if (autoUpdater && lista) setImmediate(() => autoUpdater.quitAndInstall(true, true)); return !!lista; });
 
 // Impresoras instaladas en Windows (para elegir la tiketera en 🧾 Tiketera).
 ipcMain.handle('impresoras', async (e) => (await e.sender.getPrintersAsync()).map((p) => ({ nombre: p.name, def: !!p.isDefault })));

@@ -34,3 +34,10 @@ test('comanda sin precios, con aclaraciones en mayúscula', () => {
   const t = texto(comandaEscpos({ id: 'abcd1234', tipo: 'mesa', mesa: '5', at: Date.now(), it: [{ n: 'Milanesa', q: 2, x: 'sin sal, con papas' }], nota: 'apurado' }, { w: 58 }));
   assert.match(t, /MESA 5/); assert.match(t, /2 x Milanesa/); assert.match(t, /SIN SAL/); assert.match(t, /APURADO/); assert.doesNotMatch(t, /\$/);
 });
+
+import { versionAndroid, versionDeRelease } from './app-nativa.js';
+test('versión de la app de Android y de la release', () => {
+  assert.equal(versionAndroid('Mozilla/5.0 (Linux; Android 14) Chrome/131 Mobile Safari/537.36 PekeronApp/27'), 27);
+  assert.equal(versionAndroid('Mozilla/5.0 Chrome/131'), 0);
+  assert.equal(versionDeRelease('Apps de Pekeron · versión 31'), 31);
+});

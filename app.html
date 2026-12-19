@@ -301,6 +301,7 @@ import {abrirCanje} from './cupones.js';
 import {uiModo,uiAplicar,uiTabs,masBoton,abrirMas,elegirUI,uiGuardar,uiEligio} from './ui.js';
 import {pcOn,pcAncho,pcElegido,pcAplicar,pcCartel,pcGuardar,pcMenuExtra,pcAlCambiar,pcAchicar} from './escritorio.js';
 import {abrirTiketera} from './ticket.js';
+import {revisarActualizacion} from './app-nativa.js';
 
 var $=function(i){return document.getElementById(i)};
 var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
@@ -2771,6 +2772,7 @@ var f=$('tabs').firstElementChild,home=f&&f.dataset.t;
 if(home&&TAB!=home){show(home);window.scrollTo(0,0);return true}
 return false}
 // App de Android: el gesto "atrás" lo recibe la app y le pregunta a la web (true = ya lo resolvió adentro).
+setTimeout(function(){try{revisarActualizacion()}catch(e){}},6000);
 window.pkAtras=function(){try{return !!bkHandle()}catch(e){return false}};
 window.pkAvisoSalir=function(){bkToast('Volvé a deslizar para salir de la app')};
 window.addEventListener('popstate',function(){

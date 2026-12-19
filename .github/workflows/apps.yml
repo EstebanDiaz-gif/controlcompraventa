@@ -16,7 +16,7 @@ jobs:
     env:
       KS: ${{ secrets.ANDROID_KEYSTORE_B64 }}
       KSP: ${{ secrets.ANDROID_KEYSTORE_PASS }}
-      KP: ${{ secrets.ANDROID_KEY_PASS }}
+      KP: ${{ secrets.ANDROID_KEY_PASS || secrets.ANDROID_KEYSTORE_PASS }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -75,12 +75,14 @@ jobs:
           npm install --no-audit --no-fund
           npm version "1.0.$GITHUB_RUN_NUMBER" --no-git-tag-version
           npx electron-builder --win --x64 --publish never
-          cp dist/*.exe "$GITHUB_WORKSPACE/Pekeron-Windows.exe"
-          ls -la "$GITHUB_WORKSPACE/Pekeron-Windows.exe"
+          cp dist/Pekeron-Windows.exe dist/latest.yml "$GITHUB_WORKSPACE/"
+          ls -la "$GITHUB_WORKSPACE/Pekeron-Windows.exe" "$GITHUB_WORKSPACE/latest.yml"
       - uses: actions/upload-artifact@v4
         with:
           name: windows
-          path: Pekeron-Windows.exe
+          path: |
+            Pekeron-Windows.exe
+            latest.yml
 
   publicar:
     needs: [android, windows]
@@ -92,7 +94,7 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: apps
-          name: Apps de Pekeron (Android y Windows)
+          name: Apps de Pekeron · versión ${{ github.run_number }}
           body: |
             Apps de Pekeron con impresión directa en la tiketera, sin la ventana de impresión.
             - Android: Pekeron-Android.apk (tiketera por Bluetooth)
@@ -102,4 +104,5 @@ jobs:
           files: |
             Pekeron-Android.apk
             Pekeron-Windows.exe
+            latest.yml
           make_latest: false

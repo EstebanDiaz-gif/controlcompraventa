@@ -13,10 +13,34 @@
   "build": {
     "appId": "com.pekeron.escritorio",
     "productName": "Pekeron",
-    "artifactName": "Pekeron-Windows-${version}.exe",
-    "files": ["main.js", "preload.js", "icono.png"],
-    "directories": { "output": "dist", "buildResources": "build" },
-    "win": { "target": "nsis", "icon": "build/icon.png" },
-    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Pekeron" }
+    "artifactName": "Pekeron-Windows.exe",
+    "files": [
+      "main.js",
+      "preload.js",
+      "icono.png"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "shortcutName": "Pekeron"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/EstebanDiaz-gif/controlcompraventa/releases/download/apps/"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
   }
 }
