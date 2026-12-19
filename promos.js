@@ -65,3 +65,37 @@ export function precioNormal(items, precioDe) {
   return (items || []).reduce((a, it) => a + (precioDe(it.id) || 0) * (it.q || 1), 0);
 }
 export const ahorro = (p) => (p.antes && p.antes > p.precio ? Math.round((1 - p.precio / p.antes) * 100) : 0);
+
+// Combos que se arman solos en la caja: si en el carrito están todos los productos de un combo (en cualquier orden,
+// mezclados con otros), se cobra el precio del combo. Se arman tantas veces como alcancen las unidades,
+// primero los que más ahorran, y cada unidad entra en un solo combo.
+// lineas: [{id, unidades, pu}] (pu = precio por unidad de esa línea; las de peso no entran: unidades = 0).
+// Devuelve { aplicadas: [{p, veces, ahorro}], desc: [pesos de descuento por línea], total }.
+export function combosAuto(list, now, lineas) {
+  const libre = lineas.map((l) => Math.max(0, Math.floor(+l.unidades || 0)));
+  const desc = lineas.map(() => 0), aplicadas = [];
+  const hay = (id) => lineas.reduce((a, l, i) => a + (l.id === id ? libre[i] : 0), 0);
+  const precioDe = (id) => { const l = lineas.find((x) => x.id === id); return l ? +l.pu || 0 : 0; };
+  const cand = combos(list, now).filter((p) => p.items && p.items.length && p.precio > 0 && p.items.every((it) => it.id && (it.q || 1) > 0))
+    .map((p) => ({ p, ah: precioNormal(p.items, precioDe) - p.precio }))
+    .filter((c) => c.ah > 0 && c.p.items.every((it) => lineas.some((l) => l.id === it.id)))
+    .sort((a, b) => b.ah - a.ah);
+  cand.forEach(({ p }) => {
+    // Cuántas veces entra (si un producto se repite en el combo, se suman sus cantidades).
+    const pide = {}; p.items.forEach((it) => { pide[it.id] = (pide[it.id] || 0) + (it.q || 1); });
+    const veces = Math.min(...Object.keys(pide).map((id) => Math.floor(hay(id) / pide[id])));
+    if (!(veces > 0)) return;
+    // Se toman las unidades de las líneas y se anota cuánto vale cada una a precio normal.
+    const usado = lineas.map(() => 0);
+    Object.keys(pide).forEach((id) => {
+      let falta = pide[id] * veces;
+      lineas.forEach((l, i) => { if (falta > 0 && l.id === id && libre[i] > 0) { const n = Math.min(falta, libre[i]); libre[i] -= n; usado[i] += n; falta -= n; } });
+    });
+    const normal = usado.reduce((a, n, i) => a + n * (+lineas[i].pu || 0), 0), ahorro = Math.round(normal - p.precio * veces);
+    if (ahorro <= 0) return;
+    const parte = repartir(ahorro, usado.map((n, i) => n * (+lineas[i].pu || 0)));
+    parte.forEach((m, i) => { if (usado[i]) desc[i] += m; });
+    aplicadas.push({ p, veces, ahorro });
+  });
+  return { aplicadas, desc, total: aplicadas.reduce((a, x) => a + x.ahorro, 0) };
+}

@@ -19,7 +19,7 @@ import { calcular as sanCalc, limpiarCfg as sanCfg, activo as sanActivo } from '
 import { abrirSueltos } from './sueltos.js';
 import { limpiarOps, calcOps, tocarOps, selInicial, reglaOps, MODELOS_OPS, MAX_GRUPOS, MAX_OPCIONES, selDe } from './opciones.js';
 import { PAGOS_URL } from './pagos-config.js';
-import { combos, descuento, tituloCant, repartir, etqCant } from './promos.js';
+import { combos, combosAuto, descuento, tituloCant, repartir, etqCant } from './promos.js';
 import { CATS, catsFor, PAY, OTROS, r2, r3, pnum, n3, fq, lineTotal, cartTotals, newAvgCost, roundPrice, match, lastMonths, buildLista, billetes, partes, payLabel, esperado, balanza, porPlu, ranking, sinVentas, csv, limpiarApps, lunes, semanasApp, semanaTxt, apTotal, apNeto, APPS_SUG, appId, apEstilo, apNombreHtml } from './almacen-calc.js';
 import { esGas } from './plans.js';
 import { sumarPedido } from './clientes.js';
@@ -732,16 +732,25 @@ export function createAlmacen(X) {
   }
   // Carrito con el descuento por cantidad aplicado (baja el precio de los productos que entran en la promo).
   function efectivo() {
-    const suel = S.cart.map((l, i) => ({ l, i })).filter((x) => !x.l.promo);
-    const d = descuento(X.promos(), Date.now(), suel.map((x) => ({ cat: (prod(x.l.id) || {}).cat || '', unidades: x.l.w ? 1 : x.l.q, total: lineTotal(x.l) })));
     const lines = S.cart.map((l) => Object.assign({}, l));
-    let dsc = null;
+    const todas = S.cart.map((l, i) => ({ l, i })).filter((x) => !x.l.promo);
+    // 1) Combos que se arman solos: si están todos sus productos en el carrito (en cualquier orden), se cobra el precio del combo.
+    const ca = combosAuto(X.promos(), Date.now(), todas.map((x) => ({ id: x.l.id, unidades: x.l.w ? 0 : x.l.q, pu: x.l.q > 0 ? lineTotal(x.l) / x.l.q : 0 })));
+    const enCombo = {};
+    ca.desc.forEach((m, j) => { if (m > 0) { const L = lines[todas[j].i]; L.u = (lineTotal(todas[j].l) - m) / L.q; enCombo[todas[j].i] = 1; } });
+    // 2) Descuento por cantidad, con los productos que no entraron en un combo.
+    const suel = todas.filter((x) => !enCombo[x.i]);
+    const d = descuento(X.promos(), Date.now(), suel.map((x) => ({ cat: (prod(x.l.id) || {}).cat || '', unidades: x.l.w ? 1 : x.l.q, total: lineTotal(x.l) })));
+    const tit = [], dscL = [];
+    ca.aplicadas.forEach((a) => { tit.push('Promo ' + a.p.titulo + (a.veces > 1 ? ' ×' + a.veces : '')); dscL.push({ t: '🔥 ' + a.p.titulo + (a.veces > 1 ? ' ×' + a.veces : ''), m: a.ahorro }); });
+    let m = ca.total;
     if (d.mejor) {
       const f = 1 - d.mejor.monto / d.mejor.base;
       d.mejor.idx.forEach((j) => { lines[suel[j].i].u = lines[suel[j].i].u * f; });
-      dsc = { t: tituloCant(d.mejor.p, 'productos'), m: d.mejor.monto };
+      tit.push(tituloCant(d.mejor.p, 'productos')); dscL.push({ t: '🏷️ ' + tituloCant(d.mejor.p, 'productos'), m: d.mejor.monto }); m += d.mejor.monto;
     }
-    return { lines, dsc, cerca: d.cerca };
+    const dsc = m > 0 ? { t: tit.join(' + '), m } : null;
+    return { lines, dsc, dscL, cerca: d.cerca };
   }
   // Envío a domicilio (módulo de repartos): se cobra como una línea más de la venta.
   const RPm = () => (X.rp && X.rp()) || null;
@@ -840,7 +849,7 @@ export function createAlmacen(X) {
         (l.w ? '<button class="qb" data-al="wedit" data-i="' + i + '" aria-label="Cambiar peso">✎</button>' : '<button class="qb" data-al="dec" data-i="' + i + '" aria-label="Uno menos">−</button><button class="qb" data-al="inc" data-i="' + i + '" aria-label="Uno más">+</button>') +
         '<b style="min-width:76px;text-align:right">' + money(lineTotal(l)) + '</b><button class="x" data-al="rm" data-i="' + i + '" aria-label="Quitar">×</button></div></div>';
     });
-    if (EF.dsc) h += '<div class="it" style="color:var(--buy);font-weight:800"><div>🏷️ ' + esc(EF.dsc.t) + '</div><div>−' + money(EF.dsc.m) + '</div></div>';
+    if (EF.dsc) h += EF.dscL.map((x) => '<div class="it" style="color:var(--buy);font-weight:800"><div>' + esc(x.t) + '</div><div>−' + money(x.m) + '</div></div>').join('');
     else if (EF.cerca) h += '<div class="k" style="margin-top:8px">🏷️ Sumá ' + EF.cerca.faltan + ' más' + (EF.cerca.p.cat ? ' de ' + esc(EF.cerca.p.cat) : '') + ' y tiene ' + etqCant(EF.cerca.p) + '.</div>';
     if (S.env) h += '<div class="it"><div><b>🛵 Envío a domicilio</b><small>' + esc(S.env.rn || '') + (S.env.dir ? ' · ' + esc(S.env.dir) : '') + (S.env.pag ? ' · al repartidor ' + money(S.env.pag) : '') + '</small></div><div style="display:flex;align-items:center;gap:6px"><b style="min-width:76px;text-align:right">' + money(S.env.cob) + '</b><button class="x" data-al="envx" aria-label="Quitar envío">×</button></div></div>';
     else if (RPm() && RPm().on()) h += '<button class="x" data-al="envadd" style="font-size:15px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:10px">🛵 Agregar envío a domicilio</button>';
