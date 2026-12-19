@@ -2,9 +2,25 @@
 // Se imprime con el diálogo de impresión del navegador: la primera vez se elige la tiketera y Chrome la recuerda.
 // La configuración es de cada equipo (localStorage), porque la tiketera está conectada a esa compu.
 
+import { ticketEscpos, comandaEscpos, aBase64 } from './escpos.js';
+
+// App de Pekeron (Android o Windows): imprime directo en la tiketera, sin la ventana de impresión.
+// En el navegador (y en iPhone) no hay app y se imprime como siempre.
+//   Windows: window.pekeronNativo = { tipo: 'windows', impresoras(), imprimirHtml({ html, ancho, alto, impresora }) }
+//   Android: plugin Tiketera de Capacitor = { listar() → { lista: [{ nombre, mac }] }, imprimir({ mac, datos }) }
+export function nativo() {
+  if (typeof window === 'undefined') return null;
+  if (window.pekeronNativo && window.pekeronNativo.tipo === 'windows') return window.pekeronNativo;
+  const C = window.Capacitor;
+  if (C && C.isNativePlatform && C.isNativePlatform()) {
+    const T = (C.Plugins && C.Plugins.Tiketera) || (C.registerPlugin && C.registerPlugin('Tiketera'));
+    if (T) return { tipo: 'android', T };
+  }
+  return null;
+}
 const KEY = 'pk_tk';
 // puesto: esta compu imprime los tickets que mandan los celulares; remoto: este equipo los manda a la compu en vez de imprimir.
-const DEF = { w: 58, auto: false, pie: '¡Gracias por tu compra!', puesto: false, remoto: false, com: false };
+const DEF = { w: 58, auto: false, pie: '¡Gracias por tu compra!', puesto: false, remoto: false, com: false, imp: '', bt: '', btn: '' };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 export function tkConfig() {
@@ -70,10 +86,37 @@ export function comandaHtml(p, cfg) {
     '.n{font-weight:700}.nota{font-size:1.2em;font-weight:900;text-transform:uppercase}' +
     '</style></head><body>' + h + '</body></html>';
 }
-export function imprimirComanda(p, cfg) { imprimirHtml(comandaHtml(p, cfg), cfg || tkConfig()); }
+export function imprimirComanda(p, cfg) { const c = cfg || tkConfig(); if (porBluetooth(() => comandaEscpos(p, c), c)) return; imprimirHtml(comandaHtml(p, c), c); }
 
 // Imprime con un iframe oculto (no abre ventanas nuevas, así el navegador no lo bloquea).
-export function imprimirTicket(t, cfg) { const c = cfg || tkConfig(); imprimirHtml(ticketHtml(t, c), c); }
+export function imprimirTicket(t, cfg) { const c = cfg || tkConfig(); if (porBluetooth(() => ticketEscpos(t, c), c)) return; imprimirHtml(ticketHtml(t, c), c); }
+
+// App de Android: manda el ticket por Bluetooth a la tiketera elegida (la primera vez pide elegirla).
+function porBluetooth(armar, c) {
+  const N = nativo(); if (!N || N.tipo !== 'android') return false;
+  const mandar = (mac) => N.T.imprimir({ mac, datos: aBase64(armar()) })
+    .catch((e) => alert('No se pudo imprimir en la tiketera: ' + ((e && e.message) || e) + '\n\nRevisá que esté prendida, con papel y cerca del equipo.'));
+  if (c.bt) mandar(c.bt);
+  else elegirBluetooth((d) => { c.bt = d.mac; c.btn = d.nombre; const g = tkConfig(); g.bt = d.mac; g.btn = d.nombre; tkGuardar(g); mandar(d.mac); });
+  return true;
+}
+// Lista las tiketeras Bluetooth emparejadas con el equipo para elegir una.
+export function elegirBluetooth(cb) {
+  const N = nativo(); if (!N || N.tipo !== 'android') return;
+  N.T.listar().then((r) => {
+    const L = (r && r.lista) || [];
+    const old = document.getElementById('tkbt'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'tkbt';
+    d.style.cssText = 'position:fixed;inset:0;z-index:96;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
+    d.innerHTML = '<div style="background:var(--bg,#fff);color:var(--ink,#111);width:100%;max-width:420px;max-height:90vh;overflow:auto;border-radius:20px;padding:18px 16px">' +
+      '<b style="font-size:18px">Elegí tu tiketera</b>' +
+      (L.length ? L.map((x, i) => '<button type="button" data-bt="' + i + '" style="display:block;width:100%;text-align:left;margin-top:8px;padding:12px;border-radius:12px;border:1px solid rgba(0,0,0,.15);background:transparent;font:inherit;cursor:pointer"><b>' + esc(x.nombre || 'Sin nombre') + '</b><small style="display:block;opacity:.6">' + esc(x.mac) + '</small></button>').join('')
+        : '<div class="k" style="margin-top:8px">No hay ninguna impresora emparejada. Prendé la tiketera, andá a los <b>Ajustes de Bluetooth</b> del equipo, emparejala (la clave suele ser 0000 o 1234) y volvé a probar.</div>') +
+      '<button type="button" class="x" data-btx="1" style="display:block;margin:14px auto 0">Cancelar</button></div>';
+    document.body.appendChild(d);
+    d.addEventListener('click', (e) => { const b = e.target.closest('[data-bt]'); if (b) { d.remove(); cb(L[+b.dataset.bt]); } else if (e.target === d || e.target.closest('[data-btx]')) d.remove(); });
+  }).catch((e) => alert('No pude ver las impresoras Bluetooth: ' + ((e && e.message) || e)));
+}
 function imprimirHtml(html, cfg) {
   const old = document.getElementById('tkframe'); if (old) old.remove();
   const fr = document.createElement('iframe'); fr.id = 'tkframe';
@@ -84,18 +127,27 @@ function imprimirHtml(html, cfg) {
     // El largo de la hoja = el largo del ticket (si no, la tiketera tira papel de más o achica la letra).
     const mm = Math.ceil(d.body.scrollHeight * 25.4 / 96) + 8, st = d.createElement('style');
     st.textContent = '@page{size:' + c.w + 'mm ' + Math.max(40, mm) + 'mm;margin:0}'; d.head.appendChild(st);
+    const N = nativo();
+    if (N && N.tipo === 'windows') {
+      N.imprimirHtml({ html: '<!doctype html>' + d.documentElement.outerHTML, ancho: c.w, alto: Math.max(40, mm), impresora: c.imp || '' })
+        .then((r) => { if (r && r.ok === false) alert('No se pudo imprimir: ' + (r.err || 'revisá la impresora') + '. Revisá en 🧾 Tiketera que esté elegida la tiketera.'); })
+        .catch((e) => alert('No se pudo imprimir: ' + ((e && e.message) || e)));
+      return;
+    }
     fr.contentWindow.focus(); fr.contentWindow.print(); } catch (e) { alert('No pude imprimir el ticket: ' + (e && e.message)); } }, 250);
 }
 
 // Ventana de configuración de la tiketera (ancho del papel, imprimir sola al cobrar, mensaje al pie, prueba).
 export function abrirTiketera(ejemplo, onGuardar) {
-  const c = tkConfig(), old = document.getElementById('tkdlg'); if (old) old.remove();
+  const c = tkConfig(), N = nativo(), old = document.getElementById('tkdlg'); if (old) old.remove();
   const d = document.createElement('div'); d.id = 'tkdlg';
   d.style.cssText = 'position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px';
   const seg = [58, 80].map((w) => '<button type="button" data-tkw="' + w + '" style="flex:1;border:0;border-radius:10px;padding:10px 6px;font:inherit;font-weight:700;cursor:pointer">' + w + ' mm</button>').join('');
   d.innerHTML = '<div style="background:var(--bg,#fff);color:var(--ink,#111);width:100%;max-width:440px;max-height:92vh;overflow:auto;border-radius:20px;padding:18px 16px">' +
     '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:19px">🧾 Tiketera</b><button type="button" class="x" data-tkx="1">Cerrar</button></div>' +
-    '<div class="k" style="margin-top:4px">Para la tiketera conectada a esta compu. La primera vez, en la ventana de impresión elegí tu tiketera como impresora: después Chrome la recuerda.</div>' +
+    (N ? '' : '<div class="k" style="margin-top:4px">Para la tiketera conectada a esta compu. La primera vez, en la ventana de impresión elegí tu tiketera como impresora: después Chrome la recuerda. Para que imprima directo, sin esa ventana, usá la app de Pekeron para Windows o Android.</div>') +
+    (N && N.tipo === 'windows' ? '<label style="margin-top:12px">Impresora</label><select id="tkimp"><option value="">La predeterminada de Windows</option></select><div class="k" style="margin-top:4px">Imprime directo, sin la ventana de impresión.</div>' : '') +
+    (N && N.tipo === 'android' ? '<label style="margin-top:12px">Tiketera Bluetooth</label><div style="display:flex;gap:8px;align-items:center"><b id="tkbtn" style="flex:1">' + (c.btn ? esc(c.btn) : 'Sin elegir') + '</b><button type="button" class="go alt" id="tkbtb" style="width:auto;margin:0;padding:8px 14px">Elegir</button></div><div class="k" style="margin-top:4px">Imprime directo, sin la ventana de impresión. Primero emparejala en los ajustes de Bluetooth del equipo.</div>' : '') +
     '<label style="margin-top:12px">Ancho del papel</label><div style="display:flex;gap:6px;background:var(--card,#f4f3f0);padding:5px;border-radius:14px">' + seg + '</div>' +
     '<div class="k" style="margin-top:4px">La más común es la de 58 mm (rollo angosto). La de 80 mm es la del rollo ancho.</div>' +
     '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="tkauto" type="checkbox" style="width:auto;margin:0"' + (c.auto ? ' checked' : '') + '> Imprimir el ticket solo, cada vez que cobro</label>' +
@@ -108,7 +160,10 @@ export function abrirTiketera(ejemplo, onGuardar) {
   const $ = (id) => d.querySelector('#' + id);
   let w = c.w;
   const marcar = () => d.querySelectorAll('[data-tkw]').forEach((b) => { const on = +b.dataset.tkw === w; b.style.background = on ? 'var(--btn,#1D3FAF)' : 'transparent'; b.style.color = on ? 'var(--btnink,#fff)' : 'var(--ink,#111)'; });
-  const leer = () => ({ w, auto: $('tkauto').checked, com: $('tkcom').checked, pie: $('tkpie').value.trim(), puesto: false, remoto: false });
+  let bt = c.bt, btn = c.btn;
+  const leer = () => ({ w, auto: $('tkauto').checked, com: $('tkcom').checked, pie: $('tkpie').value.trim(), puesto: false, remoto: false, imp: $('tkimp') ? $('tkimp').value : c.imp, bt, btn });
+  if ($('tkimp')) N.impresoras().then((L) => { const s = $('tkimp'); (L || []).forEach((p) => { const o = document.createElement('option'); o.value = p.nombre; o.textContent = p.nombre + (p.def ? ' (predeterminada)' : ''); s.appendChild(o); }); s.value = c.imp || ''; }).catch(() => {});
+  if ($('tkbtb')) $('tkbtb').onclick = () => elegirBluetooth((x) => { bt = x.mac; btn = x.nombre; $('tkbtn').textContent = x.nombre || x.mac; });
   d.addEventListener('click', (e) => {
     if (e.target === d || e.target.closest('[data-tkx]')) { d.remove(); return; }
     const b = e.target.closest('[data-tkw]'); if (b) { w = +b.dataset.tkw; marcar(); }

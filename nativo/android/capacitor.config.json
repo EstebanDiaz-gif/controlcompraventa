@@ -1,0 +1,13 @@
+{
+  "appId": "com.pekeron.app",
+  "appName": "Pekeron",
+  "webDir": "www",
+  "server": {
+    "url": "https://pekeronapp.com/app.html",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "appendUserAgent": "PekeronApp/1"
+  }
+}

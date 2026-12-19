@@ -1,0 +1,22 @@
+{
+  "name": "pekeron-windows",
+  "productName": "Pekeron",
+  "version": "1.0.0",
+  "description": "Pekeron para Windows: la misma Pekeron de la web, con impresión directa en la tiketera.",
+  "author": "Pekeron",
+  "main": "main.js",
+  "private": true,
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.pekeron.escritorio",
+    "productName": "Pekeron",
+    "artifactName": "Pekeron-Windows-${version}.exe",
+    "files": ["main.js", "preload.js", "icono.png"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": { "target": "nsis", "icon": "build/icon.png" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": true, "shortcutName": "Pekeron" }
+  }
+}
