@@ -3,6 +3,7 @@
 import { doc, getDoc, setDoc, writeBatch, deleteField } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { MAX_PROMOS, vigentes, tituloCant, precioNormal, ahorro, etqCant } from './promos.js';
 import { abrirInsta } from './insta.js';
+import { openScanner, findByCode, canScan, beep } from './scanner.js';
 
 // X: db, $, esc, money, fail, canWrite, blockedCard, sid(), biz(), prm(), productos() → [{id,n,pn,img}], cats() → [..], readPhoto, rnd, tab(), show(t)
 export function createPromos(X) {
@@ -98,7 +99,8 @@ export function createPromos(X) {
         '<label>Título</label><input id="pe_tit" maxlength="60" autocomplete="off" placeholder="' + (X.biz() === 'almacen' ? 'Ej: Fernet + Coca' : sinProd ? 'Ej: Corte + barba de regalo' : 'Ej: 2 remeras básicas') + '" value="' + esc(E.titulo) + '">' +
         '<label>Descripción (opcional)</label><input id="pe_desc" maxlength="140" autocomplete="off" placeholder="' + (sinProd ? 'Ej: Válido de lunes a jueves' : 'Ej: Fernet Branca 750 ml + Coca-Cola 2,25 L') + '" value="' + esc(E.desc) + '">' +
         (sinProd ? '' : '<label>¿Qué productos incluye? (opcional)</label><div class="k" style="margin:0 0 6px">Si los elegís, ' + (X.biz() === 'almacen' ? 'en la Caja la promo se aplica sola cuando pasás esos productos (en cualquier orden, aunque lleve otras cosas), se descuentan del stock y ' : '') + 'el catálogo muestra sus fotos.</div><div id="pe_items">' + (its || '') + '</div>' +
-          '<input id="pe_q" type="search" placeholder="Buscar producto para agregar" autocomplete="off" value="' + esc(Q) + '" style="margin-top:6px"><div id="pe_res"></div>') +
+          (X.biz() === 'almacen' && canScan() ? '<button type="button" class="go alt" data-pm="scan" style="margin-top:6px">📷 Escanear los productos de la promo</button>' : '') +
+          '<input id="pe_q" type="search" placeholder="' + (X.biz() === 'almacen' ? 'Buscar o pasar el lector de códigos' : 'Buscar producto para agregar') + '" autocomplete="off" value="' + esc(Q) + '" style="margin-top:6px"><div id="pe_res"></div>') +
         '<div class="row"><div><label>Precio de la promo</label><input id="pe_pre" type="number" inputmode="numeric" min="0" placeholder="0" value="' + esc(E.precio) + '"></div><div><label>Precio normal (opcional)</label><input id="pe_ant" type="number" inputmode="numeric" min="0" placeholder="' + (normal ? normal : 'Para mostrar el ahorro') + '" value="' + esc(E.antes || '') + '"></div></div>' +
         '<div class="tot" id="pe_ah"></div>' +
         '<label>Foto (opcional)</label><div style="display:flex;gap:12px;align-items:center"><img id="pe_ph" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;' + (E._img ? '' : 'display:none') + '" src="' + esc(E._img || '') + '"><input id="pe_f" type="file" accept="image/*" style="flex:1"></div>' +
@@ -111,9 +113,38 @@ export function createPromos(X) {
     sync();
     if (E.t === 'cant') { ['pe_min', 'pe_pct', 'pe_px', 'pe_cat'].forEach((i) => { if ($(i)) { $(i).oninput = prev; $(i).onchange = prev; } }); prev(); return; }
     const q = $('pe_q');
-    if (q) { q.oninput = () => { Q = q.value; res(); }; res(); }
+    if (q) { q.oninput = () => { Q = q.value; res(); }; q.onkeydown = (ev) => { if (ev.key !== 'Enter') return; const p = porCodigo(q.value); if (p) { ev.preventDefault(); sync(); sumar(p); Q = ''; drawEdit(); const q2 = $('pe_q'); if (q2) q2.focus(); } }; res(); }
     ['pe_pre', 'pe_ant'].forEach((i) => { $(i).oninput = ah; }); ah();
     $('pe_f').onchange = function () { const f = this.files && this.files[0]; if (!f) return; X.readPhoto(f, (o) => { if (!o) { alert('No pude leer esa foto.'); return; } E._img = o; const v = $('pe_ph'); v.src = o; v.style.display = ''; }); };
+  }
+  // Productos por código de barras (cámara o lector USB que escribe el código y Enter).
+  const porCodigo = (c) => { c = String(c || '').trim(); return c.length >= 3 ? findByCode(X.productos(), c) : null; };
+  // Suma un producto al combo (si ya estaba, una unidad más) y completa el título y la descripción mientras no los hayan escrito.
+  function sumar(p) {
+    const it = E.items.find((i) => i.id === p.id);
+    if (it) it.q += 1; else E.items.push({ id: p.id, n: p.n, q: 1 });
+    autoTextos();
+    return it ? it.q : 1;
+  }
+  const corto = (n) => String(n || '').replace(/\s+\d+([.,]\d+)?\s*(ml|cc|l|lt|lts|g|gr|kg|cm3|u|un|x\s*\d+)\b.*$/i, '').trim() || String(n || '');
+  function autoTextos() {
+    const nom = (it) => (it.q > 1 ? it.q + ' ' : '') + corto(it.n), des = (it) => (it.q > 1 ? it.q + ' × ' : '') + it.n;
+    const t = E.items.map(nom).join(' + ').slice(0, 60), d = E.items.map(des).join(' + ').slice(0, 140);
+    if (!E.titulo || E.titulo === E._autoT) { E.titulo = t; E._autoT = t; }
+    if (!E.desc || E.desc === E._autoD) { E.desc = d; E._autoD = d; }
+  }
+  function escanear() {
+    sync();
+    openScanner({
+      title: 'Escaneá los productos de la promo', multi: true,
+      onCode(code) {
+        const p = porCodigo(code);
+        if (!p) return { ok: false, msg: 'No hay ningún producto con el código ' + code + '. Cargalo primero en Stock.' };
+        const q = sumar(p);
+        return { ok: true, msg: '✓ ' + p.n + (q > 1 ? ' (' + q + ')' : '') + '  ·  ' + E.items.length + ' en la promo' };
+      },
+      onClose: () => drawEdit()
+    });
   }
   // guarda en E lo que se escribió (para no perderlo al redibujar)
   function sync() {
@@ -127,7 +158,9 @@ export function createPromos(X) {
   function ah() {
     const e = $('pe_ah'); if (!e) return;
     const pre = +$('pe_pre').value, ant = +$('pe_ant').value || precioNormal(E.items, (id) => (prodById(id) || {}).pn);
-    e.textContent = pre > 0 && ant > pre ? 'El cliente ahorra ' + money(ant - pre) + ' (' + Math.round((1 - pre / ant) * 100) + '%)' : '';
+    const nor = precioNormal(E.items, (id) => (prodById(id) || {}).pn);
+    e.textContent = pre > 0 && E.items.length && nor > 0 && pre >= nor ? '⚠️ Sueltos cuestan ' + money(nor) + ': con ese precio no hay descuento y la Caja no aplica la promo.'
+      : pre > 0 && ant > pre ? 'El cliente ahorra ' + money(ant - pre) + ' (' + Math.round((1 - pre / ant) * 100) + '%)' : '';
   }
   function res() {
     const e = $('pe_res'); if (!e) return;
@@ -185,9 +218,10 @@ export function createPromos(X) {
       if (!confirm('¿Borrar esta promo?')) return;
       guardar(L.filter((x) => x.id !== id), [(b) => b.delete(ref('promoimg_' + id))]); E = null; draw();
     }
-    else if (a === 'iadd') { sync(); const p = prodById(id); if (p) E.items.push({ id: p.id, n: p.n, q: 1 }); Q = ''; drawEdit(); const q = $('pe_q'); if (q) q.focus(); }
-    else if (a === 'iq') { sync(); const it = E.items[i]; if (it) it.q = Math.max(1, it.q + +el.dataset.d); drawEdit(); }
-    else if (a === 'irm') { sync(); E.items.splice(i, 1); drawEdit(); }
+    else if (a === 'scan') escanear();
+    else if (a === 'iadd') { sync(); const p = prodById(id); if (p) sumar(p); Q = ''; drawEdit(); const q = $('pe_q'); if (q) q.focus(); }
+    else if (a === 'iq') { sync(); const it = E.items[i]; if (it) it.q = Math.max(1, it.q + +el.dataset.d); autoTextos(); drawEdit(); }
+    else if (a === 'irm') { sync(); E.items.splice(i, 1); autoTextos(); drawEdit(); }
   });
 
   return {
