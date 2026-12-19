@@ -14,6 +14,7 @@ PERMS='    <uses-permission android:name="android.permission.BLUETOOTH" android:
 grep -q BLUETOOTH_CONNECT "$MAN" || sed -i "s#</manifest>#$PERMS\n</manifest>#" "$MAN"
 # Ícono: el de Pekeron en todos los tamaños (se saca el ícono adaptable de Capacitor).
 RES=android/app/src/main/res
+command -v convert >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick >/dev/null; }
 rm -f "$RES"/mipmap-anydpi-v26/ic_launcher*.xml
 for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
   n=${d%%:*}; s=${d##*:}
