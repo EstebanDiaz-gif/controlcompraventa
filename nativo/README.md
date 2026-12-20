@@ -17,3 +17,5 @@ Sin los secretos `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASS` y `ANDROID_KEY_
 clave de prueba que cambia en cada compilación: sirve para probar, pero para instalar una versión nueva hay que
 desinstalar la anterior. Antes de dársela a los clientes hay que crear una clave fija y guardarla en esos secretos
 (el repo es público: la clave nunca va en el repo).
+
+Desde dic 2026 la APK se firma con la clave fija de Pekeron (secretos cargados).
