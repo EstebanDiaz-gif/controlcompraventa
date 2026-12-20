@@ -83,6 +83,16 @@ h2 span{display:block;color:var(--azul)}
 .bl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:56px;align-items:center}
 .bl.r{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.bl.r .sc{order:2}
 .fondo{background:var(--hielo)}
+#descargas{scroll-margin-top:64px}
+.dls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:34px}
+.dl{position:relative;background:var(--card);border:1px solid var(--borde);border-radius:24px;padding:26px 22px 22px;display:flex;flex-direction:column;gap:10px}
+.dl svg{width:40px;height:40px;color:var(--azul)}
+.dl h3{font-size:22px}.dl p{margin:0;color:var(--mut);font-size:16px;flex:1}
+.dl .btn{width:100%;margin-top:8px}.dl small{color:var(--mut);font-size:13px;text-align:center}
+.dl.tuyo{border:2px solid var(--azul);box-shadow:var(--sombra)}
+.dl.tuyo:before{content:'Para tu equipo';position:absolute;top:-13px;left:22px;background:var(--azul);color:#fff;font-size:13px;font-weight:700;padding:4px 12px;border-radius:99px}
+@media(max-width:860px){.dls{grid-template-columns:1fr;max-width:460px;margin-left:auto;margin-right:auto}}
+
 .sc{position:relative}
 .scr{background:#1B2236;border-radius:16px;padding:10px;box-shadow:var(--sombra)}
 .scr img{border-radius:8px;width:100%}
@@ -281,7 +291,23 @@ footer{padding:44px 0 90px;text-align:center;color:var(--mut);font-size:15px}foo
 </div></section>
 
 <section class="fondo"><div class="wrap"><h2>Empezás en 3 pasos</h2><p class="sub">En unos minutos ya estás cargando tu primera venta.</p>
-<div class="steps"><div class="st"><b>Instalá la app</b><span>Un toque en “Descargar la app” y queda en tu pantalla de inicio.</span></div><div class="st"><b>Creá tu tienda</b><span>Elegí qué hace tu negocio y el plan.</span></div><div class="st"><b>Cargá y vendé</b><span>Cargá tus productos o servicios y sumá a tu equipo con un código.</span></div></div></div></section>
+<div class="steps"><div class="st"><b>Instalá la app</b><span>Para Android, Windows o como app web en iPhone y cualquier equipo.</span></div><div class="st"><b>Creá tu tienda</b><span>Elegí qué hace tu negocio y el plan.</span></div><div class="st"><b>Cargá y vendé</b><span>Cargá tus productos o servicios y sumá a tu equipo con un código.</span></div></div></div></section>
+
+<section id="descargas"><div class="wrap"><h2>Descargá Pekeron</h2><p class="sub">Es la misma Pekeron en todos lados: entrás con tu cuenta y ves lo mismo en el celu y en la compu.</p>
+<div class="dls">
+<div class="dl" data-dl="and"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.6 9.48l1.84-3.18a.38.38 0 0 0-.66-.38l-1.86 3.22A11.4 11.4 0 0 0 12 8.1c-1.77 0-3.43.38-4.92 1.04L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52zM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5z"/></svg>
+<h3>Android</h3><p>Para celulares y tablets. Imprime directo en la tiketera por Bluetooth, sin ventanas.</p>
+<a class="btn p" href="https://github.com/EstebanDiaz-gif/controlcompraventa/releases/download/apps/Pekeron-Android.apk">Descargar para Android</a>
+<small>Al abrir el archivo, permití instalar apps de esta fuente.</small></div>
+<div class="dl" data-dl="win"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5l7.5-1v7H3zM11.5 4.35L21 3v8.5h-9.5zM3 12.5h7.5v7L3 18.5zM11.5 12.5H21V21l-9.5-1.35z"/></svg>
+<h3>Windows</h3><p>Para la compu de la caja. Imprime directo en la tiketera y se actualiza sola.</p>
+<a class="btn p" href="https://github.com/EstebanDiaz-gif/controlcompraventa/releases/download/apps/Pekeron-Windows.exe">Descargar para Windows</a>
+<small>Si Windows avisa, tocá “Más información” y “Ejecutar de todos modos”.</small></div>
+<div class="dl" data-dl="web"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>
+<h3>App web</h3><p>Para iPhone, iPad, Mac o cualquier equipo. Se instala desde el navegador y queda con su ícono.</p>
+<button class="btn p" type="button" id="instweb">Instalar la app web</button>
+<small>O usala sin instalar: <a href="./app.html">abrir Pekeron</a>.</small></div>
+</div></div></section>
 
 <section id="planes"><div class="wrap"><h2>Planes simples</h2><p class="sub">Elegís el plan al registrarte y lo cambiás cuando quieras.</p>
 <div style="height:26px"></div>
@@ -349,8 +375,11 @@ else if(/Firefox\//.test(ua))h='<p>Firefox no permite instalar apps en la comput
 else if(/Macintosh/.test(ua)&&/Safari\//.test(ua)&&!/Chrome|Edg\//.test(ua))h='<ol><li>En Safari, abrí el menú <b>Archivo</b> (arriba de todo).</li><li>Elegí <b>“Agregar al Dock”</b> y confirmá.</li></ol><div class="note">La app queda en el Dock y se abre en su propia ventana, como cualquier programa.</div>';
 else h='<ol><li>En <b>Chrome o Edge</b>, buscá el ícono de instalar al final de la barra de direcciones (una pantallita con una flecha ⬇).</li><li>Hacé clic y elegí <b>Instalar</b>.</li><li>Listo: queda un ícono de <b>Pekeron</b> en el escritorio y en el menú Inicio, y se abre en su propia ventana, como un programa.</li></ol><div class="note">Si no aparece el ícono, es posible que la app ya esté instalada en esta computadora. Buscala en el menú Inicio como “Pekeron”.</div>';
 $('dsteps').innerHTML=h;$('dlg').hidden=false}
-if(!/Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent)){$('inst').textContent='⬇ Descargar para la computadora';$('inst2').textContent='⬇ Descargar para la computadora'}
-$('inst').onclick=inst;$('inst2').onclick=inst;$('dok').onclick=function(){$('dlg').hidden=true};
+// Descargas: se marca la opción que conviene a este equipo y "Descargar la app" lleva ahí.
+var UA=navigator.userAgent,TUYO=/Android/.test(UA)?'and':/Windows/.test(UA)?'win':'web';
+document.querySelectorAll('[data-dl]').forEach(function(d){d.classList.toggle('tuyo',d.dataset.dl==TUYO)});
+function aDescargas(){var d=$('descargas');if(d)d.scrollIntoView({behavior:'smooth',block:'start'})}
+$('inst').onclick=aDescargas;$('inst2').onclick=aDescargas;$('instweb').onclick=inst;$('dok').onclick=function(){$('dlg').hidden=true};
 $('dlg').onclick=function(e){if(e.target==$('dlg'))$('dlg').hidden=true};
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').then(function(r){r.update().catch(function(){})}).catch(function(){})});(function(){var T0=Date.now(),habia=!!navigator.serviceWorker.controller,ya=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(!habia||ya)return;ya=true;if(Date.now()-T0<12000){location.reload();return}var d=document.createElement('div');d.style.cssText='position:fixed;left:12px;right:12px;bottom:14px;z-index:99999;background:#111;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;font:15px system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.3)';d.innerHTML='<span style="flex:1">Hay una versión nueva de la app.</span><button style="border:0;border-radius:10px;background:#fff;color:#111;font-weight:800;padding:9px 14px;font:inherit;font-weight:800">Actualizar</button>';d.querySelector('button').onclick=function(){location.reload()};document.body.appendChild(d)})})()}
 </script></body></html>
