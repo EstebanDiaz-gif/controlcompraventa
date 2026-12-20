@@ -204,21 +204,64 @@ select option,select optgroup{background-color:var(--card);color:var(--ink)}
 .eqcat{box-shadow:0 0 0 2px var(--sell)}
 .eqbar{display:flex;align-items:center;gap:12px;margin:0 0 14px}.eqbar button{border:0;background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:15px;border-radius:99px;padding:9px 16px;cursor:pointer;box-shadow:0 1px 3px rgba(15,23,42,.1);flex:none}.eqbar b{font-size:19px}
 @media(min-width:1100px){[data-pc="1"] .eqhub{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:18px;align-items:start;max-width:1180px}[data-pc="1"] .eqhub>.card{margin:0}[data-pc="1"] #s-team .eqgv,[data-pc="1"] #s-team .eqbar{max-width:860px}}
+
+/* Inicio de sesión (diseño azul y crema; celu: cabecera azul y tarjeta; compu: dos paneles) */
+#auth:not([hidden]){position:fixed;inset:0;z-index:60;overflow-y:auto;background:#1D3FAF;color:#0E1B4D;font-family:'Archivo',system-ui,sans-serif}
+.au{min-height:100%;display:flex;flex-direction:column}
+.au-l{display:none}
+.au-r{flex:1;display:flex;flex-direction:column}
+.au-top{padding:calc(34px + env(safe-area-inset-top,0px)) 24px 46px;text-align:center;color:#FFF6E9}
+.au-top img{width:min(230px,62vw);height:auto}
+.au-top h2{color:#FFF6E9;font-size:clamp(24px,7vw,30px);font-weight:900;line-height:1.12;margin:18px auto 0;max-width:15ch;letter-spacing:-.01em}
+.au-sw{display:block;width:120px;height:12px;margin:8px auto 0;color:#FFF6E9}
+.au-card{flex:1;background:#fff;border-radius:30px 30px 0 0;padding:22px 20px calc(30px + env(safe-area-inset-bottom,0px));margin-top:-22px;box-shadow:0 -10px 30px rgba(10,20,70,.18)}
+.au-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.au-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:56px;padding:8px 10px;border:1px solid #DCE4F7;border-radius:14px;background:#F5F8FF;color:#0E1B4D;font:inherit;font-weight:800;font-size:14.5px;line-height:1.15;cursor:pointer;text-align:left}
+.au-tabs button svg{width:24px;height:24px;flex:none}
+.au-tabs button.on{background:#1D3FAF;border-color:#1D3FAF;color:#fff;box-shadow:0 8px 18px -8px rgba(29,63,175,.8)}
+.au-tabs button:focus-visible,.au-row button:focus-visible,#apwv:focus-visible{outline:3px solid #FFC83D;outline-offset:2px}
+#auth h1{font-size:23px;font-weight:900;color:#0E1B4D;margin:24px 0 4px;letter-spacing:-.01em}
+.au-sub{color:#5C6684;font-size:15px;margin-bottom:16px}
+#auth input:not([type=checkbox]){background:#fff;color:#0E1B4D;border:1.5px solid #DCE4F7;border-radius:14px;padding:15px 16px;margin-top:10px;font-weight:600}
+#auth input:not([type=checkbox]):focus{border-color:#1D3FAF;box-shadow:0 0 0 3px rgba(29,63,175,.15)}
+#auth input::placeholder{color:#5C6684;font-weight:500}
+.au-in{position:relative}
+.au-in>svg{position:absolute;left:15px;top:calc(50% + 5px);transform:translateY(-50%);width:22px;height:22px;color:#25304F;pointer-events:none}
+.au-in input{padding-left:48px!important}
+.au-in #apw{padding-right:54px!important}
+#apwv{position:absolute;right:4px;top:calc(50% + 5px);transform:translateY(-50%);width:46px;height:46px;display:flex;align-items:center;justify-content:center;border:0;background:none;color:#25304F;cursor:pointer;border-radius:12px}
+.au-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px;font-size:15px;flex-wrap:wrap}
+.au-rec{display:flex;align-items:center;gap:8px;margin:0;color:#25304F;font-weight:600;cursor:pointer}
+.au-rec input{width:20px;height:20px;margin:0;accent-color:#1D3FAF}
+.au-row button{border:0;background:none;color:#1D3FAF;font:inherit;font-weight:700;text-decoration:underline;padding:6px 0;cursor:pointer}
+#auth .au-go{display:flex;align-items:center;justify-content:center;gap:10px;background:#1D3FAF;color:#fff;border-radius:99px;font-size:17px;margin-top:20px;box-shadow:0 10px 22px -10px rgba(29,63,175,.9)}
+#auth .au-go svg{width:22px;height:22px}
+#auth .au-alt{color:#0E1B4D;box-shadow:inset 0 0 0 2px #1D3FAF;border-radius:99px;font-size:16px}
+#auth .tot{color:#B42318;font-weight:700;margin-top:10px;text-align:center}
+.au-cod{text-transform:uppercase;letter-spacing:6px;font-weight:800!important;font-size:22px!important;text-align:center}
+#auth .au-cod::placeholder{text-transform:none;letter-spacing:normal;font-size:16px;font-weight:500}
+.au-legal{display:flex;justify-content:center;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid #EEF1F8;font-size:13px;flex-wrap:wrap}
+.au-legal a{color:#25304F;font-weight:600}.au-legal span{color:#5C6684}
+@media(min-width:960px){
+#auth:not([hidden]){background:#FFF6E9;display:flex;align-items:center;justify-content:center;padding:28px}
+.au{min-height:0;width:100%;max-width:1180px;flex-direction:row;background:#FFF6E9;border:1.5px solid #1D3FAF;border-radius:26px;overflow:hidden;box-shadow:0 30px 70px -30px rgba(16,36,104,.45)}
+.au-l{display:flex;flex-direction:column;flex:1;padding:54px 48px 0}
+.au-logo{width:300px;height:auto}
+.au-h{font-size:50px;line-height:1.04;font-weight:900;color:#0E1B4D;margin:34px 0 0;max-width:11ch;letter-spacing:-.02em}
+.au-l .au-sw{margin:12px 0 0;width:190px;height:16px;color:#1D3FAF}
+.au-s{font-size:18px;color:#25304F;margin:18px 0 0;max-width:34ch;line-height:1.4}
+.au-f{display:grid;grid-template-columns:repeat(3,minmax(0,124px));gap:12px;margin-top:26px}
+.au-f div{background:#F5F8FF;border:1px solid #DCE4F7;border-radius:16px;padding:14px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:6px;color:#1D3FAF}
+.au-f svg{width:30px;height:30px}.au-f b{color:#0E1B4D;font-size:15px}
+.au-shop{width:300px;height:auto;margin-top:auto;padding-top:20px;display:block}
+.au-r{flex:0 0 52%;background:#1D3FAF;padding:44px 48px;justify-content:center;background-image:radial-gradient(circle at 0% 0%,#FFF6E9 0 23%,transparent 23.2%)}
+.au-top{display:none}
+.au-card{flex:none;border-radius:26px;margin:0;padding:30px 30px 22px;box-shadow:0 24px 50px -20px rgba(5,15,60,.55)}
+#auth h1{font-size:30px;margin-top:28px}
+}
 </style></head><body><main>
 <div id="load" class="empty">Cargando…</div>
-<section id="auth" hidden><div class="splash"><div class="brand lg"><b>PEKERON</b><span><i></i>APP<i></i></span></div></div><div class="card"><h1 style="margin-top:0">Entrá a tu cuenta</h1>
-<div class="k">Usá tu email y contraseña.</div>
-<button class="go alt" id="eir" style="margin:12px 0 4px">👤 Soy empleado: entrar con código</button>
-<label>Email</label><input id="aem" type="email" inputmode="email" autocomplete="username">
-<label for="apw">Contraseña</label><div style="position:relative"><input id="apw" type="password" autocomplete="current-password" style="padding-right:54px"><button type="button" class="x" id="apwv" aria-label="Mostrar contraseña" aria-pressed="false" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);width:46px;height:46px;display:flex;align-items:center;justify-content:center;color:var(--mut);margin:0"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
-<button class="go" id="alogin">Entrar</button>
-<button class="go alt" id="areg">Crear cuenta nueva</button>
-<div class="tot" id="amsg"></div>
-<button class="x" id="areset" style="font-size:14px;margin-top:8px;text-decoration:underline">Olvidé mi contraseña</button><div class="k" style="font-size:12.5px;margin-top:10px"><a href="./privacidad.html#terminos" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Términos y condiciones</a> · <a href="./privacidad.html#privacidad" target="_blank" rel="noopener" style="color:inherit;font-weight:700">Política de privacidad</a></div></div>
-<div class="card" id="ecard"><h1 style="margin-top:0">¿Sos empleado?</h1><div class="k">Entrá con tu código de empleado. Es siempre el mismo: lo usás cada vez que entrás, desde el celu o la compu. No necesitás email ni contraseña.</div>
-<label>Código</label><input id="ecod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej: K7QM" style="text-transform:uppercase;letter-spacing:6px;font-weight:800;font-size:22px">
-<label>Tu nombre <span style="font-weight:400">(solo la primera vez)</span></label><input id="enom" maxlength="40" autocomplete="given-name" placeholder="Ej: Juan">
-<button class="go" id="ego">Entrar a la tienda</button><div class="tot" id="emsg"></div></div></section>
+<section id="auth" hidden><div class="au"><aside class="au-l"><img class="au-logo" src="./logo-azul.png" alt="pekeron app" width="360" height="64"><h2 class="au-h">Controlá tu negocio desde el celular.</h2><svg class="au-sw" viewBox="0 0 220 18" aria-hidden="true"><path d="M4 14C64 3 150 1 216 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg><p class="au-s">Ventas, stock, compras, gastos, reportes y mucho más, en un solo lugar.</p><div class="au-f"><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 7H6"/></svg><b>Ventas</b></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 4 6.5v9L12 20l8-4.5v-9z"/><path d="M4 6.5 12 11l8-4.5M12 11v9"/></svg><b>Stock</b></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h9l4 4v16H6z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg><b>Compras</b></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><b>Reportes</b></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg><b>Equipos</b></div><div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18h10.5a4.5 4.5 0 0 0 .6-9 6 6 0 0 0-11.6 1.6A3.8 3.8 0 0 0 7 18z"/></svg><b>En la nube</b></div></div><svg class="au-shop" viewBox="0 0 300 150" aria-hidden="true"><ellipse cx="150" cy="146" rx="150" ry="10" fill="#1D3FAF" opacity=".12"/><rect x="70" y="58" width="150" height="86" rx="4" fill="#fff" stroke="#1D3FAF" stroke-width="4"/><path d="M62 30h166l10 28H52z" fill="#1D3FAF"/><path d="M52 58c0 12 22 12 22 0 0 12 22 12 22 0 0 12 22 12 22 0 0 12 22 12 22 0 0 12 22 12 22 0 0 12 22 12 22 0 0 12 22 12 22 0 0 12 22 12 22 0" fill="#FFF6E9" stroke="#1D3FAF" stroke-width="4"/><path d="M96 30l-12 28M140 30l-4 28M162 30l4 28M206 30l12 28" stroke="#FFF6E9" stroke-width="4"/><rect x="88" y="88" width="34" height="56" rx="3" fill="#1D3FAF"/><circle cx="115" cy="118" r="2.5" fill="#FFF6E9"/><rect x="138" y="88" width="66" height="34" rx="3" fill="#DCE6FF" stroke="#1D3FAF" stroke-width="4"/><rect x="226" y="104" width="52" height="40" rx="6" fill="#1D3FAF"/><rect x="236" y="88" width="32" height="18" rx="3" fill="#FFF6E9" stroke="#1D3FAF" stroke-width="4"/><rect x="24" y="112" width="34" height="32" rx="3" fill="#F2C27A"/><path d="M41 112v32" stroke="#D9A250" stroke-width="3"/></svg></aside><div class="au-r"><header class="au-top"><img src="./logo-crema.png" alt="pekeron app" width="270" height="48"><h2>Controlá tu negocio desde el celular.</h2><svg class="au-sw" viewBox="0 0 220 18" aria-hidden="true"><path d="M4 14C64 3 150 1 216 9" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round"/></svg></header><div class="au-card"><div class="au-tabs" role="tablist"><button type="button" id="tdue" role="tab" aria-selected="true" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg><span>Dueño / Administrador</span></button><button type="button" id="eir" role="tab" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M15 14.5c3 0 6 1.8 6 5.5"/></svg><span>Empleado</span></button></div><div id="acard"><h1>Iniciá sesión en tu cuenta</h1><div class="au-sub">Accedé al panel de administración de tu negocio.</div><div class="au-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><input id="aem" type="email" inputmode="email" autocomplete="username" placeholder="Email" aria-label="Email"></div><div class="au-in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/><circle cx="12" cy="16" r="1"/></svg><input id="apw" type="password" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña"><button type="button" id="apwv" aria-label="Mostrar contraseña" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><div class="au-row"><label class="au-rec"><input type="checkbox" id="arec" checked> Recordarme</label><button type="button" id="areset">¿Olvidaste tu contraseña?</button></div><button class="go au-go" id="alogin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5M3 12h12M11 8l4 4-4 4"/></svg>Entrar</button><button class="go alt au-alt" id="areg">Crear cuenta nueva</button><div class="tot" id="amsg"></div></div><div id="ecard" hidden><h1>Entrá con tu código</h1><div class="au-sub">Es siempre el mismo: lo usás cada vez que entrás, desde el celu o la compu. No necesitás email ni contraseña.</div><input id="ecod" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código (ej: K7QM)" aria-label="Código de empleado" class="au-cod"><input id="enom" maxlength="40" autocomplete="given-name" placeholder="Tu nombre (solo la primera vez)" aria-label="Tu nombre"><button class="go au-go" id="ego">Entrar a la tienda</button><div class="tot" id="emsg"></div></div><div class="au-legal"><a href="./privacidad.html#terminos" target="_blank" rel="noopener">Términos y condiciones</a><span>·</span><a href="./privacidad.html#privacidad" target="_blank" rel="noopener">Política de privacidad</a></div></div></div></div></section>
 <section id="nostore" hidden><div class="splash"><div class="brand lg"><b>PEKERON</b><span><i></i>APP<i></i></span></div></div><div class="card"><h1 style="margin-top:0">Tu tienda</h1>
 <div class="k">Creá tu tienda, o unite a una con el código que te dio un administrador.</div>
 <button class="go" id="mk">Crear tienda nueva</button>
@@ -263,7 +306,7 @@ document.getElementById('ldre').onclick=function(){location.reload()};document.g
 </script>
 <script type="module">
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
-import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,signInAnonymously,updateProfile} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getAuth,setPersistence,browserLocalPersistence,browserSessionPersistence,onAuthStateChanged,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,sendPasswordResetEmail,signInAnonymously,updateProfile} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,memoryLocalCache,collection,doc,setDoc,getDoc,getDocs,deleteDoc,onSnapshot,writeBatch,increment,deleteField,Timestamp,query,where,orderBy,limit} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {getFunctions,httpsCallable} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-functions.js';
 import {firebaseConfig} from './firebase-config.js';
@@ -510,20 +553,25 @@ say(/invalid-credential|wrong-password|user-not-found/.test(c)?'Email o contrase
 /weak-password/.test(c)?'La contraseña tiene que tener al menos 6 caracteres.':
 /invalid-email|missing-email/.test(c)?'El email no es válido.':
 /network/.test(c)?'Sin conexión. Conectate a internet para entrar.':'No se pudo entrar. Probá de nuevo.')}
-$('alogin').onclick=function(){say('');signInWithEmailAndPassword(auth,$('aem').value.trim(),$('apw').value).catch(aerr)};
-$('areg').onclick=function(){say('');createUserWithEmailAndPassword(auth,$('aem').value.trim(),$('apw').value).catch(aerr)};
+// "Recordarme" sin tildar: la sesión dura hasta cerrar el navegador o la app.
+function recordar(){return setPersistence(auth,$('arec').checked?browserLocalPersistence:browserSessionPersistence).catch(function(){})}
+$('alogin').onclick=function(){say('');recordar().then(function(){return signInWithEmailAndPassword(auth,$('aem').value.trim(),$('apw').value)}).catch(aerr)};
+$('apw').addEventListener('keydown',function(e){if(e.key=='Enter')$('alogin').click()});
+$('areg').onclick=function(){say('');recordar().then(function(){return createUserWithEmailAndPassword(auth,$('aem').value.trim(),$('apw').value)}).catch(aerr)};
 $('areset').onclick=function(){var m=$('aem').value.trim();if(!m){say('Escribí tu email arriba y volvé a tocar.');return}
 sendPasswordResetEmail(auth,m).then(function(){say('Te mandamos un mail para cambiar la contraseña.')}).catch(aerr)};
 $('lo0').onclick=function(){salir()};
 /* ---------- empleados: entrar solo con el código (cuenta "invitada" de este celular, sin email ni contraseña) ---------- */
 // Link de invitación: app.html?c=CODE. El empleado escribe su nombre y entra; la sesión queda guardada en el celular.
 var ECOD=(function(){try{var m=location.search.match(/[?&]c=([A-Za-z0-9]{4})(?:&|$)/);return m?m[1].toUpperCase():''}catch(e){return ''}})(),JOINING=false;
-if(ECOD){$('ecod').value=ECOD;var ec=$('ecard');ec.parentNode.insertBefore(ec,ec.parentNode.querySelector('.card'));var ah=$('aem').closest('.card').querySelector('h1');if(ah&&ah.textContent=='Entrá a tu cuenta')ah.textContent='¿Sos el dueño o administrador?'}
+// Pestañas del inicio: Dueño / Administrador (email) o Empleado (código).
+function auTab(emp){$('acard').hidden=emp;$('ecard').hidden=!emp;$('tdue').classList.toggle('on',!emp);$('eir').classList.toggle('on',emp);$('tdue').setAttribute('aria-selected',emp?'false':'true');$('eir').setAttribute('aria-selected',emp?'true':'false')}
+if(ECOD){$('ecod').value=ECOD;auTab(true)}
 function esay(t){$('emsg').textContent=t}
 // Ojito: mostrar u ocultar la contraseña mientras se escribe.
 var OJO_NO='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.7.7 5.1 1.6M22 12s-3.6 7-10 7c-2 0-3.7-.7-5.1-1.6"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>',OJO_SI=$('apwv').innerHTML;
 $('apwv').onclick=function(){var i=$('apw'),ver=i.type=='password';i.type=ver?'text':'password';this.innerHTML=ver?OJO_NO:OJO_SI;this.setAttribute('aria-label',ver?'Ocultar contraseña':'Mostrar contraseña');this.setAttribute('aria-pressed',ver?'true':'false');try{i.focus({preventScroll:true})}catch(e){}};
-$('eir').onclick=function(){$('ecard').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(function(){$('ecod').focus()},350)};if(ECOD)$('eir').hidden=true;
+$('eir').onclick=function(){auTab(true);setTimeout(function(){$(ECOD?'enom':'ecod').focus()},50)};$('tdue').onclick=function(){auTab(false)};
 function limpiarURL(){if(!ECOD)return;ECOD='';try{history.replaceState(null,'',location.pathname)}catch(e){}}
 // Empleado con código fijo: cada código de empleado es una cuenta propia (email interno <código>.<id>@e.pekeronapp.com),
 // así entra siempre con el mismo código desde cualquier celu o compu. Deja de servir cuando el administrador lo quita del equipo.
