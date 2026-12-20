@@ -496,13 +496,13 @@ aCaja:function(p){if(biz()!='almacen'||!ALM.cargarPedido)return false;show('caja
 // Cupones con QR de las promos por email: se canjean desde Inicio, Clientes o el escáner de la caja.
 function cupon(c){abrirCanje({db:db,sid:function(){return SID},uid:function(){return U&&U.uid},esc:esc},c||'')}
 function cupOn(){return !!(PUB||{}).cup}
-var INI=createInicio({pc:function(){return pcOn()},$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},tienda:function(){return SNAME},nombre:function(){return U?nm():''},
+var INI=createInicio({puede:function(k){return puede(k)},pc:function(){return pcOn()},$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},tienda:function(){return SNAME},nombre:function(){return U?nm():''},
 alm:{iniDatos:function(){return ALM.iniDatos()}},pd:{on:function(){return PD.on()},resumen:function(){return PD.resumen()},abrir:function(){PD.abrir()},mesas:function(){PD.mesas()},cocina:function(){PD.cocina()},abiertoCerrado:function(){PD.abiertoCerrado()}},
 catLink:function(){return catLink()},qrMesas:function(){var nm0=+(((PUB||{}).ped||{}).nm)||0,n=nm0||Math.round(+(prompt('¿Cuántas mesas tenés?','10')||0));if(n>0)PD.qrMesas(catLink(),n,SNAME,(PUB||{}).color||'')}});
 function iniDraw(){if(TAB!='ini'||lockState())return;if(uiGas())INI.draw();else INIC.draw()}
 var SO=createSorteo({db:db,$:$,esc:esc,money:money,sid:function(){return SID},tienda:function(){return SNAME},isAdm:function(){return ROLE=='admin'},fail:function(e){fail(e)},wa:function(t){return waNorm(t)},user:function(){return U},pubCq:function(){return !!(PUB&&PUB.cq)}});
 var CLIE=createClientes({sorteo:SO,alm:function(){return biz()=='almacen'},ropa:function(){return biz()=='productos'},fiados:function(){return biz()=='almacen'?ALM.fiados():[]},db:db,$:$,esc:esc,money:money,sid:function(){return SID},isAdm:function(){return ROLE=='admin'},pub:function(){return PUB},tienda:function(){return SNAME},catLink:function(){return catLink()},fail:function(e){fail(e)},wa:function(t){return waNorm(t)},user:function(){return U},pushFetch:function(p,b){return pushFetch(p,b)}});
-var INIC=createInicioCom({pc:function(){return pcOn()},verPx:function(){ALM.verPx()},$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},esGas:function(){return uiGas()},datos:function(){return biz()=='almacen'?ALM.iniCom():iniLegacy()}});
+var INIC=createInicioCom({puede:function(k){return puede(k)},pc:function(){return pcOn()},verPx:function(){ALM.verPx()},$:$,esc:esc,money:money,cupon:cupon,cupOn:cupOn,show:function(t){show(t)},isAdm:function(){return ROLE=='admin'},esGas:function(){return uiGas()},datos:function(){return biz()=='almacen'?ALM.iniCom():iniLegacy()}});
 // Inicio Nuevo para tiendas y servicios (motor de movimientos): las mismas cuentas que el Resumen, para hoy y el mes.
 function iniLegacy(){var hoy=today(),m=hoy.slice(0,7),dd=hoy.slice(8,10),y=+m.slice(0,4),mo=+m.slice(5,7),pm=mo==1?(y-1)+'-12':y+'-'+String(mo-1).padStart(2,'0'),ix=costIdx();
 var sell=0,cost=0,envc=0,vp=0,vh=0,nh=0,uh=0,sal={};
@@ -515,7 +515,7 @@ var sv=biz()=='productos'?null:svcTotals(m),deuda=0,deudores=0;Object.keys(sal).
 var srv=biz()=='servicios',low=null;try{low=stkRows().filter(function(g){return g.q<=0}).length}catch(e){}
 return {ganMes:sell-cost+envc+(sv?sv.net:0)-gTotal(m),ventasMes:sell,ventasPrev:ROLE=='admin'?vp:null,ventasHoy:vh,nHoy:nh,unidHoy:uh,deudores:deudores,deuda:deuda,cajaEf:null,
 stockBajo:srv?null:low,stkTab:'stk',venta:srv?['att','Atender a un cliente']:['caja','Nueva venta'],stock:srv?(isAgBiz()?['agd','Ver la agenda']:null):['stk','Gestionar stock'],fiado:'fia',resTab:ROLE=='admin'?'res':''}}
-function pedSync(){var p=PUB||{};if(SID&&ROLE&&!SOP&&biz()=='almacen'&&p.enabled&&p.ped&&p.ped.on){PD.start(SID);funAbrir()}else PD.stop()}
+function pedSync(){var p=PUB||{};if(SID&&ROLE&&!SOP&&biz()=='almacen'&&p.enabled&&p.ped&&p.ped.on&&(puede('ped')||puede('coc'))){PD.start(SID);funAbrir()}else PD.stop()}
 var ALM=createAlmacen({catLink:function(){return catLink()},sorteo:SO,pc:function(){return pcOn()},show:function(t){show(t);window.scrollTo(0,0)},cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
 fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},nm:function(){return nm()},
 readPhoto:function(f,cb){readPhoto(f,cb)},gTotal:function(m){return gTotal(m)},
@@ -886,6 +886,7 @@ if(pick)openStore(pick);else{stopStore();SID=null;ROLE=null;if(JOINING)return;if
 },function(e){window.__pkE&&window.__pkE.push('Negocios: '+(e&&e.code||e));gate('nostore')})});
 
 var MECP=false; // permiso "puede cargar productos" de este empleado (members/{uid}.cp)
+var MEPV=null; // pantallas que ve esta persona (members/{uid}.pv); null = todas las de su rol
 var MESC=false; // empleado sin caja (members/{uid}.scj): solo entra a Stock, no ve ventas ni cobra (repositor)
 // Tiendas que creaste vos (stores.owner = tu usuario): si te falta el acceso o desaparecieron de tu lista, se reparan solas.
 var REPAR=false;
@@ -907,7 +908,7 @@ un.store=onSnapshot(doc(db,'stores',sid),function(s){if(s.exists()){SNAME=s.data
 un.me=onSnapshot(doc(db,'stores',sid,'members',U.uid),function(s){
 if(s.exists()&&s.metadata.hasPendingWrites)return;
 if(!s.exists()){if(!s.metadata.fromCache)sinAcceso(sid);else window.__pkSrv='no llega al servidor';return}
-otrasSuc(s.data().otras);var r=s.data().role,cp=!!s.data().cp,chg=cp!=MECP,sp=!!s.data().sop,sc=!!s.data().scj,chs=sc!=MESC;MECP=cp;MESC=sc;if(r!=ROLE||sp!=SOP){ROLE=r;SOP=sp;startData();sopBar();pedSync()}else{if(chs&&ROLE){buildTabs();drawHdr()}if(chg&&biz()=='almacen'){ALM.resetView();ALM.redraw()}}},function(e){window.__pkE&&window.__pkE.push('Negocio: '+(e&&e.code||e))})}
+otrasSuc(s.data().otras);var r=s.data().role,cp=!!s.data().cp,chg=cp!=MECP,sp=!!s.data().sop,sc=!!s.data().scj,chs=sc!=MESC,pv=Array.isArray(s.data().pv)&&s.data().pv.length?s.data().pv:null,chp=JSON.stringify(pv)!=JSON.stringify(MEPV);MECP=cp;MESC=sc;MEPV=pv;if(r!=ROLE||sp!=SOP){ROLE=r;SOP=sp;startData();sopBar();pedSync()}else{if((chs||chp)&&ROLE){buildTabs();drawHdr();if(chp)pedSync()}if(chg&&biz()=='almacen'){ALM.resetView();ALM.redraw()}}},function(e){window.__pkE&&window.__pkE.push('Negocio: '+(e&&e.code||e))})}
 
 // Ropa/servicios: el administrador lee todos los movimientos. Almacén: no (lee por día y por mes, ver almacen.js).
 function syncBiz(){
@@ -954,7 +955,7 @@ function buildTabs(){
 UIM=uiNow();uiAplicar(UIM);pcAplicar();var PCN=pcOn()&&!SOP,nueva=(UIM!='clasica'||PCN)&&!SOP,conMas=true;
 var tabs=tabsFor(),mk={};
 // Barra de abajo para todos: 4 lugares + "Más" (con el resto y Apariencia). Con Inicio (la Nueva, o gastronomía siempre) quedan 3 secciones más.
-if(nueva&&!sinCaja()&&!tabs.some(function(t){return t[0]=='ini'}))tabs=[['ini','Inicio']].concat(tabs);
+if(nueva&&(!sinCaja()||MEPV)&&puede('ini')&&!tabs.some(function(t){return t[0]=='ini'}))tabs=[['ini','Inicio']].concat(tabs);
 var conIni=tabs.some(function(t){return t[0]=='ini'});
 uiTabs(tabs.filter(function(t){return t[0]!='ini'}),uiGas()?'gas':biz(),conIni?3:4).forEach(function(t){mk[t[0]]=t[2]});
 UIX=tabs.filter(function(t){return t[0]!='ini'&&!mk[t[0]]});
@@ -1080,7 +1081,8 @@ function biz(){return (CS&&CS.biz)||'productos'}
 function commOf(uid){var c=CS&&CS.comm&&CS.comm[uid];return c!=null?+c:((CS&&+CS.commDefault)||0)}
 function payPct(m){var p=(CS&&CS.pay)||{};return +p[m]||0}
 var PAYN={ef:'Efectivo',tr:'Transferencia',tj:'Tarjeta'};
-function tabsFor(){var b=biz(),t;
+function tabsFor(rolX){var ROLE0=ROLE;if(rolX)ROLE=rolX;try{return tabsFor0(!!rolX)}finally{ROLE=ROLE0}}
+function tabsFor0(crudo){var b=biz(),t;
 if(b=='almacen'&&gasNow())t=ROLE=='admin'?[['ini','Inicio'],['caja','Caja'],['stk','Stock'],['res','Resumen'],['fia','Fiado'],['cli','Clientes'],['gas','Gastos'],['team','Ajustes']]:[['ini','Inicio'],['caja','Caja'],['stk','Stock'],['fia','Fiado']];
 else if(b=='almacen')t=ROLE=='admin'?[['caja','Caja'],['fia','Fiado'],['stk','Stock'],['res','Resumen'],['cli','Clientes'],['gas','Gastos'],['team','Ajustes']]:[['caja','Caja'],['fia','Fiado'],['stk','Stock']];
 else if(ROLE=='admin'){
@@ -1089,12 +1091,21 @@ else if(b=='servicios')t=[['agd','Agenda'],['att','Atender'],['res','Resumen'],[
 else t=[['agd','Agenda'],['att','Atender'],['caja',CJL()],['add','Cargar'],['res','Resumen'],['hist','Historial'],['fia','Fiado'],['stk','Stock'],['gas','Gastos'],['team','Ajustes']]}
 else t=b=='productos'?[['caja',CJL()],['fia','Fiado'],['stk','Stock']]:b=='servicios'?[['agd','Agenda'],['att','Atender'],['fia','Fiado'],['stk','Stock']]:[['agd','Agenda'],['att','Atender'],['caja',CJL()],['fia','Fiado'],['stk','Stock']];
 if(b=='servicios'&&!(CS&&CS.caja===false)){var ip=0;t.forEach(function(x,i){if(x[0]=='att')ip=i+1});t.splice(ip,0,['caja','Caja'])}
-if(b=='almacen'&&sinCaja())t=[['stk','Stock']];
+if(crudo)return t;
+if(b=='almacen'&&sinCaja()&&!MEPV)t=[['stk','Stock']];
+// Pantallas elegidas para esta persona (Ajustes → Personas). Si no le queda ninguna pestaña (ej. solo Cocina), queda Inicio.
+if(MEPV&&!SOP){var tf=t.filter(function(x){return puede(x[0])});t=tf.length?tf:(b=='almacen'?[['ini','Inicio']]:t.slice(0,1))}
 if(SOP)t=[['stk','Stock'],['team','Ajustes']];
 if(IS_OWNER)t.push(['plat','Empresas']);return t}
+// ¿Esta persona ve esta pantalla? (ped = pedidos, coc = cocina/preparación; el resto son pestañas)
+function puede(k){return SOP||!MEPV||MEPV.indexOf(k)>=0}
+// Pantallas que se le pueden dar a alguien con ese rol, para tildar en Ajustes.
+var PVNOM={ini:'Inicio',ped:'Pedidos',coc:'Cocina / preparar pedidos'};
+function pantallasDe(rol){var l=[];if(biz()=='almacen')l.push(['ini','Inicio']);tabsFor(rol).forEach(function(t){if(t[0]!='ini'&&t[0]!='plat')l.push([t[0],t[1]])});if(funOn()){l.push(['ped','Pedidos']);l.push(['coc',PVNOM.coc])}return l}
 // Empleado del almacén sin acceso a la caja (repositor): no cobra ni ve ventas, solo Stock.
 function sinCaja(){return ROLE!='admin'&&MESC&&biz()=='almacen'}
-function show(t){if(t=='promo'&&TAB!='promo')PREVTAB=TAB;if(t!='team')EQG='';TAB=t;var bcb=document.querySelector('#banner .bncob');if(bcb)bcb.hidden=t!='ini';paintTr();Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.uimas?UIX.some(function(x){return x[0]==t}):b.dataset.t==t)});
+function show(t){if(MEPV&&!SOP&&ROLE&&['caja','fia','stk','res','cli','gas','team','add','hist','agd','att','ini'].indexOf(t)>=0&&!puede(t)&&!(t=='ini'&&tabsFor().some(function(x){return x[0]=='ini'}))){var tf=tabsFor();if(tf.length&&tf[0][0]!=t)t=tf[0][0]}
+if(t=='promo'&&TAB!='promo')PREVTAB=TAB;if(t!='team')EQG='';TAB=t;var bcb=document.querySelector('#banner .bncob');if(bcb)bcb.hidden=t!='ini';paintTr();Array.prototype.forEach.call($('tabs').children,function(b){b.classList.toggle('on',b.dataset.uimas?UIX.some(function(x){return x[0]==t}):b.dataset.t==t)});
 ['add','sell','res','hist','stk','gas','team','plat','att','svc','caja','fia','promo','agd','ini','apd','cli'].forEach(function(i){$('s-'+i).hidden=i!=t});
 if(lockState()){drawLock();return}
 if(t=='ini'&&biz()!='almacen'){iniDraw();return}
@@ -2058,11 +2069,18 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 // Si una tarjeta de Ajustes falla con los datos de una tienda, que no deje toda la pantalla en blanco: se muestra el resto y un aviso con el error.
 function SCerr(n,er){try{console.error('Ajustes/'+n,er)}catch(x){}return '<div class="card" style="background:#FFF7E6;border:1px solid #F5C26B"><b>⚠️ No se pudo mostrar una parte de Ajustes</b><div class="k" style="margin-top:4px">'+esc(n)+': '+esc(String((er&&(er.message||er.code))||er).slice(0,160))+'</div><div class="k" style="margin-top:4px">Mandale una captura de esto a soporte.</div></div>'}
 function SC(n,f){try{return f()||''}catch(er){return SCerr(n,er)}}
+// Pantallas que ve cada persona: se tildan una por una. Sin nada guardado ve todas las de su rol.
+// El dueño y uno mismo no se pueden limitar (para que nadie se quede afuera de Ajustes).
+function pvHtml(m){if(m.id==OWNER||m.id==U.uid)return '<small style="margin-top:6px">Ve todas las pantallas'+(m.id==OWNER?' (es el dueño)':'')+'.</small>';
+var L=pantallasDe(m.role=='admin'?'admin':'empleado'),pv=Array.isArray(m.pv)&&m.pv.length?m.pv:null,sc=!!m.scj&&biz()=='almacen';
+return '<div style="margin-top:8px"><b style="font-size:14px">Pantallas que ve</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">'+L.map(function(x){var on=pv?pv.indexOf(x[0])>=0:!(sc&&x[0]!='stk'&&x[0]!='ini');
+return '<label style="display:flex;gap:6px;align-items:center;margin:0;padding:7px 11px;border-radius:99px;background:var(--line);font-size:14px;font-weight:600;color:var(--ink);cursor:pointer"><input type="checkbox" data-mpv="'+esc(m.id)+'" value="'+x[0]+'" style="width:auto;margin:0"'+(on?' checked':'')+'>'+esc(x[1])+'</label>'}).join('')+'</div>'+
+'<small style="margin-top:4px">Entra directo a la primera pantalla que tenga. '+(m.role=='admin'?'Como administrador puede ver ganancias, gastos y compras si le das esas pantallas.':'Como empleado nunca ve ganancias, gastos ni compras.')+'</small></div>'}
 function drawTeam(){
 var h='';try{var h=sopCard()+'<div class="card"><b>Personas de '+esc(SNAME)+'</b>';
 MEM.filter(function(m){return !m.sop}).sort(function(a,b){return (a.name||'').localeCompare(b.name||'')}).forEach(function(m){
 h+='<div class="it"><div><b>'+esc(m.name||m.email)+'</b><small>'+(m.an?'entra con código':esc(m.email))+' · '+(m.role=='admin'?'administrador':'empleado')+(m.id==U.uid?' · vos':'')+'</small>'+
-(m.role!='admin'&&biz()=='almacen'?'<label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--ink)"><input type="checkbox" data-mscj="'+esc(m.id)+'" style="width:auto"'+(m.scj?'':' checked')+'> Puede usar la caja</label><small style="margin-top:2px">Cobra, abre y cierra la caja, ve las ventas del día y el fiado. Si lo desactivás, solo entra a Stock: no ve cuánto se vende (ideal para repositores).</small>':'')+(m.role!='admin'&&biz()=='almacen'?'<label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--ink)"><input type="checkbox" data-mcp="'+esc(m.id)+'" style="width:auto"'+(m.cp?' checked':'')+'> Puede cargar productos</label><small style="margin-top:2px">Carga y edita productos, precios y stock (carga rápida, Reponer, Excel). No ve ganancias ni gastos.</small>':'')+(funOn()?'<label style="display:block;margin:10px 0 4px;font-size:14px;font-weight:700;color:var(--ink)">Función en el local</label><select data-fun="'+esc(m.id)+'" style="margin:0">'+[['','Encargado (ve todo)'],['caja','Caja'],(CS&&CS.tipo=='carne'?['cocina','Carnicero · abre la pantalla del carnicero']:['cocina','Cocina · abre la pantalla de cocina']),['mozo','Mozo · abre el mapa de mesas']].map(function(o){return '<option value="'+o[0]+'"'+((((CS&&CS.fun)||{})[m.id]||'')==o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>':'')+(mozoOn()?'<label style="display:block;margin:10px 0 4px;font-size:14px;font-weight:700;color:var(--ink)">🍽️ Mesas que atiende</label><input data-mz="'+esc(m.id)+'" value="'+esc((((CS&&CS.mozos)||{})[m.id])||'')+'" placeholder="Ej: 4, 5, 6 o 1-8 (vacío: ninguna)" maxlength="60" autocomplete="off" style="margin:0"><small style="margin-top:2px">Le suena el celu cuando un pedido de esas mesas está listo para llevar.</small>':'')+(m.an&&m.id!=U.uid&&INV.some(function(v){return v.id==m.code&&v.code})?(function(){var c=INV.filter(function(v){return v.id==m.code})[0].code;return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="code" style="font-size:16px">'+esc(c)+'</span><button class="x" style="font-size:14px;text-decoration:underline" data-cp="'+esc(c)+'">Enviar</button></div><small style="margin-top:2px">Su código para entrar. Deja de servir cuando lo quitás.</small>'})():
+pvHtml(m)+(m.role!='admin'&&biz()=='almacen'?'<label style="display:flex;gap:8px;align-items:center;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--ink)"><input type="checkbox" data-mcp="'+esc(m.id)+'" style="width:auto"'+(m.cp?' checked':'')+'> Puede cargar productos</label><small style="margin-top:2px">Carga y edita productos, precios y stock (carga rápida, Reponer, Excel). No ve ganancias ni gastos.</small>':'')+(funOn()?'<label style="display:block;margin:10px 0 4px;font-size:14px;font-weight:700;color:var(--ink)">Al entrar se abre</label><select data-fun="'+esc(m.id)+'" style="margin:0">'+[['','Su primera pantalla'],['caja','Caja'],(CS&&CS.tipo=='carne'?['cocina','Carnicero · abre la pantalla del carnicero']:['cocina','Cocina · abre la pantalla de cocina']),['mozo','Mozo · abre el mapa de mesas']].map(function(o){return '<option value="'+o[0]+'"'+((((CS&&CS.fun)||{})[m.id]||'')==o[0]?' selected':'')+'>'+o[1]+'</option>'}).join('')+'</select>':'')+(mozoOn()?'<label style="display:block;margin:10px 0 4px;font-size:14px;font-weight:700;color:var(--ink)">🍽️ Mesas que atiende</label><input data-mz="'+esc(m.id)+'" value="'+esc((((CS&&CS.mozos)||{})[m.id])||'')+'" placeholder="Ej: 4, 5, 6 o 1-8 (vacío: ninguna)" maxlength="60" autocomplete="off" style="margin:0"><small style="margin-top:2px">Le suena el celu cuando un pedido de esas mesas está listo para llevar.</small>':'')+(m.an&&m.id!=U.uid&&INV.some(function(v){return v.id==m.code&&v.code})?(function(){var c=INV.filter(function(v){return v.id==m.code})[0].code;return '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px"><span class="code" style="font-size:16px">'+esc(c)+'</span><button class="x" style="font-size:14px;text-decoration:underline" data-cp="'+esc(c)+'">Enviar</button></div><small style="margin-top:2px">Su código para entrar. Deja de servir cuando lo quitás.</small>'})():
 m.an&&m.id!=U.uid?'<button class="x" data-reinv="'+esc(m.id)+'" style="display:block;font-size:14px;font-weight:700;text-decoration:underline;color:var(--ink);margin-top:6px">🔑 Código para que vuelva a entrar</button><small style="margin-top:2px">Si cambió de celular o salió de la app. Al entrar con el código nuevo, reemplaza a este.</small>':'')+'</div>'+(m.id!=U.uid&&m.id!=OWNER?'<button class="x" data-rm="'+esc(m.id)+'" aria-label="Quitar">×</button>':'')+'</div>'});
 h+='</div><div class="card"><b>Invitar a alguien</b><div class="k" style="margin:4px 0 0">Cada <b>empleado</b> recibe un código fijo: entra siempre con ese código, desde el celu o la compu, sin email ni contraseña. Deja de servir cuando lo quitás del equipo. Un <b>administrador</b> entra con su email.</div>'+
 '<button class="go" data-inv="empleado">Invitar empleado</button><button class="go alt" data-inv="admin">Invitar administrador</button></div>';
@@ -2145,7 +2163,7 @@ function pedCfgHtml(p){var c=p.ped||{};return '<div style="margin-top:18px;paddi
 '<div style="display:flex;gap:8px;align-items:center;margin-top:10px"><input id="ped_nm" type="number" inputmode="numeric" min="1" max="60" placeholder="Cantidad de mesas" value="'+(c.nm||'')+'" style="flex:1;min-width:0;margin:0"><button type="button" class="go alt" data-cat="pedqr" style="margin:0;width:auto;padding:12px 14px">🔳 QR de las mesas</button></div>'+
 (c.on?'<button type="button" class="go alt" data-cat="pedver" style="margin-top:10px">Ver los pedidos</button>':'')+'</div>'}
 function funOn(){var c=(PUB&&PUB.ped)||{};return biz()=='almacen'&&!!c.on}
-var FUNAB='';function funAbrir(){if(!PD.on()||SOP||!U)return;var f=((CS&&CS.fun)||{})[U.uid]||'',k=SID+':'+f;if(FUNAB==k)return;FUNAB=k;if(f=='cocina')PD.cocina();else if(f=='mozo')PD.mesas()}
+var FUNAB='';function funAbrir(){if(!PD.on()||SOP||!U)return;var f=((CS&&CS.fun)||{})[U.uid]||'';if(MEPV&&puede('coc')&&!puede('ped'))f='cocina';var k=SID+':'+f;if(FUNAB==k)return;FUNAB=k;if(f=='cocina')PD.cocina();else if(f=='mozo')PD.mesas()}
 function mozoOn(){var c=(PUB&&PUB.ped)||{};return biz()=='almacen'&&!!c.on&&!!c.mesa}
 function pedVal(){var o=$('ped_on');if(!o)return (PUB&&PUB.ped)||{on:false};var n=Math.max(0,Math.min(60,Math.round(+$('ped_nm').value||0)));return {on:o.checked,mesa:$('ped_mesa').checked,nm:n}}
 function catCard(){
@@ -2778,6 +2796,10 @@ else if(t.classList.contains('ez-q')&&ESZ[+t.dataset.i]){ESZ[+t.dataset.i].q=t.v
 document.addEventListener('change',function(e){if(RP.change(e))return;if(e.target.id=='wt_on'||e.target.id=='wt_cat'){var o={};o[e.target.id=='wt_on'?'on':'cat']=e.target.checked;wtkGuardar(o).catch(fail);return}if(IS_OWNER&&VD.change(e))return;if(e.target.id=='cjv'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{cjv:e.target.checked},{merge:true}).catch(fail);return}if(e.target.id=='cjon'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{caja:e.target.checked},{merge:true}).catch(fail);return}if(e.target.id=='cjf'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{cjf:e.target.value},{merge:true}).catch(fail);return}if(e.target.id=='cjcb'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{cjcb:Math.max(0,Math.round(+e.target.value||0))},{merge:true}).catch(fail);return}if(e.target.id=='ncj'){setDoc(doc(db,'stores',SID,'cfg','servicios'),{ncj:+e.target.value||1},{merge:true}).catch(fail);return}if(e.target.id=='bz'&&$('bzrw'))$('bzrw').hidden=['productos','ambos'].indexOf(e.target.value)<0;if(e.target.classList&&e.target.classList.contains('svi-s')&&SVD&&SVD.ins[+e.target.dataset.i])SVD.ins[+e.target.dataset.i].id=e.target.value;
 if(e.target.dataset&&e.target.dataset.fun!==undefined&&!SOP){var fo={};fo[e.target.dataset.fun]=e.target.value;setDoc(doc(db,'stores',SID,'cfg','servicios'),{fun:fo},{merge:true}).catch(fail)}
 if(e.target.dataset&&e.target.dataset.mz&&!SOP){var mo={};mo[e.target.dataset.mz]=e.target.value.trim().slice(0,60);setDoc(doc(db,'stores',SID,'cfg','servicios'),{mozos:mo},{merge:true}).catch(fail)}
+if(e.target.dataset&&e.target.dataset.mpv){var mid=e.target.dataset.mpv,bx=document.querySelectorAll('input[data-mpv="'+mid.replace(/"/g,'')+'"]'),sel=[],todas=true;Array.prototype.forEach.call(bx,function(i){if(i.checked)sel.push(i.value);else todas=false});
+if(!sel.length){e.target.checked=true;alert('Tiene que ver al menos una pantalla. Si ya no trabaja más, quitalo del equipo con la ×.');return}
+var mm=MEM.filter(function(x){return x.id==mid})[0]||{},o={pv:todas?deleteField():sel};if(mm.role!='admin'&&biz()=='almacen')o.scj=sel.indexOf('caja')<0&&sel.indexOf('fia')<0;
+setDoc(doc(db,'stores',SID,'members',mid),o,{merge:true}).catch(function(er){e.target.checked=!e.target.checked;fail(er)});return}
 if(e.target.dataset&&e.target.dataset.mscj){var ms=e.target;setDoc(doc(db,'stores',SID,'members',ms.dataset.mscj),{scj:!ms.checked},{merge:true}).catch(function(er){ms.checked=!ms.checked;fail(er)});return}if(e.target.dataset&&e.target.dataset.mcp){var mt=e.target;setDoc(doc(db,'stores',SID,'members',mt.dataset.mcp),{cp:mt.checked},{merge:true}).catch(function(er){mt.checked=!mt.checked;fail(er)})}
 if(e.target.id=='sv_dur'&&SVD)SVD.dur=+e.target.value;
 if(e.target.id=='cat_pt'){var fp=e.target.files&&e.target.files[0];if(fp)savePt(fp)}

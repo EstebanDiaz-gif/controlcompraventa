@@ -56,10 +56,18 @@ const CSS = '#s-ini{padding-bottom:8px}' +
   // El aviso flotante de pedidos ya está en el Inicio: no se repite abajo.
   'body:has(#s-ini.pcg:not([hidden])) #pedfab{display:none!important}';
 
+const TABS = ['caja', 'fia', 'stk', 'res', 'cli', 'gas', 'team', 'add', 'hist', 'agd', 'att'];
+// ¿La persona ve la pantalla a la que lleva este botón? (pantallas elegidas en Ajustes → Personas)
+function permite(X, a) {
+  if (!X.puede || !a) return true;
+  const t = a.indexOf('tab:') === 0 ? a.slice(4) : ({ pedidos: 'ped', mesas: 'ped', delivery: 'ped', cocina: 'coc', nuevo: 'caja', stkpx: 'stk' })[a] || (TABS.indexOf(a) >= 0 ? a : '');
+  return !t || X.puede(t);
+}
 export function createInicio(X) {
   const { esc, money } = X;
   let cssOk = false;
   function tile(k, bg, ic, t, sub, badge) {
+    if (!permite(X, k)) return '';
     return '<button type="button" class="inb" data-inx="' + k + '"><span class="ic" style="background:' + bg + '">' + ic + '</span><span class="tx"><b>' + esc(t) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (badge ? '<em>' + badge + '</em>' : '') + '</button>';
   }
   function draw() {
@@ -75,8 +83,8 @@ export function createInicio(X) {
     if (adm && d.apHay) k.push(['Apps a cobrar', money(d.apCobrar)]);
     else if (r) k.push(['En cocina', String(r.cocina)]);
     h += '<div class="ink">' + k.map((x) => '<div><small>' + x[0] + '</small><b>' + x[1] + '</b></div>').join('') + '</div>' +
-      '<button type="button" class="innp" data-inx="nuevo">' + IC.plus + 'Nuevo pedido</button></div></div>';
-    if (r && r.nuevos) h += '<button type="button" class="inal" data-inx="pedidos"><span class="ic">' + IC.bell + '</span><span style="min-width:0"><b>' + r.nuevos + ' pedido' + (r.nuevos === 1 ? ' nuevo' : 's nuevos') + '</b><small>' + esc(r.nuevosTxt) + '</small></span><span class="ver">Ver</span></button>';
+      (permite(X, 'nuevo') ? '<button type="button" class="innp" data-inx="nuevo">' + IC.plus + 'Nuevo pedido</button>' : '') + '</div></div>';
+    if (r && r.nuevos && permite(X, 'pedidos')) h += '<button type="button" class="inal" data-inx="pedidos"><span class="ic">' + IC.bell + '</span><span style="min-width:0"><b>' + r.nuevos + ' pedido' + (r.nuevos === 1 ? ' nuevo' : 's nuevos') + '</b><small>' + esc(r.nuevosTxt) + '</small></span><span class="ver">Ver</span></button>';
     h += '<div class="inw-g"><div class="inst">¿Qué querés hacer?</div><div class="ing">';
     if (r) {
       h += tile('pedidos', '#D92D20', IC.ped, 'Pedidos', r.total ? r.total + ' activo' + (r.total === 1 ? '' : 's') : 'Sin pedidos ahora', r.nuevos || '');
@@ -98,7 +106,7 @@ export function createInicio(X) {
       (adm ? fila('tab:team', IC.equipo, 'Ajustes') : '') + '</div></div>';
     box.innerHTML = h;
   }
-  const fila = (k, ic, t) => '<button type="button" data-inx="' + k + '"><span class="mi">' + ic + '</span>' + esc(t) + IC.flecha + '</button>';
+  const fila = (k, ic, t) => !permite(X, k) ? '' : '<button type="button" data-inx="' + k + '"><span class="mi">' + ic + '</span>' + esc(t) + IC.flecha + '</button>';
   function clic(e) {
     const b = e.target.closest && e.target.closest('[data-inx]'); if (!b) return;
     const a = b.dataset.inx;
@@ -179,10 +187,11 @@ export function createInicioCom(X) {
     if (d.envN) rows.push([d.fiado || 'fia', '#0E7490', I2.box, d.envN === 1 ? '1 envase sin devolver' : d.envN + ' envases sin devolver', '<b style="color:var(--sell)">Ver</b>']);
     if (d.pxN) rows.push(['stkpx', '#B45309', I2.alert, d.pxN === 1 ? '1 precio cambió esta semana' : d.pxN + ' precios cambiaron esta semana', '<b style="color:var(--sell)">Ver</b>']);
     if (X.cupOn && X.cupOn()) rows.push(['cupon', '#E11D48', I2.ticket, 'Canjear cupón de promo', '']);
+    for (let i = rows.length - 1; i >= 0; i--) if (!permite(X, rows[i][0])) rows.splice(i, 1);
     if (rows.length) h += '<div class="ini-t">Resumen rápido' + (adm && d.resTab ? '<button type="button" class="x" data-inc="' + d.resTab + '" style="font-size:14px;color:var(--sell);text-decoration:none;font-weight:800">Ver más ›</button>' : '') + '</div><div class="ini-r">' +
       rows.map((r) => '<button type="button" data-inc="' + r[0] + '"><i style="background:' + r[1] + '22;color:' + r[1] + '">' + r[2] + '</i>' + esc(r[3]) + r[4] + '</button>').join('') + '</div>';
     if (pc && adm) h += patriCard(d);
-    h += '<div class="ini-b"><button type="button" class="b1" data-inc="' + d.venta[0] + '">' + I2.cart + esc(d.venta[1]) + '</button>' + (d.stock ? '<button type="button" class="b2" data-inc="' + d.stock[0] + '">' + I2.box + esc(d.stock[1]) + '</button>' : '') + '</div></div>';
+    h += '<div class="ini-b">' + (permite(X, d.venta[0]) ? '<button type="button" class="b1" data-inc="' + d.venta[0] + '">' + I2.cart + esc(d.venta[1]) + '</button>' : '') + (d.stock && permite(X, d.stock[0]) ? '<button type="button" class="b2" data-inc="' + d.stock[0] + '">' + I2.box + esc(d.stock[1]) + '</button>' : '') + '</div></div>';
     if (pc) h += masCards(d);
     box.innerHTML = h;
   }
