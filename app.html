@@ -331,6 +331,7 @@ import {PAGOS_URL} from './pagos-config.js';
 import {leerArchivo,detectar,filas,CAMPOS_ROPA,CAMPOS_FIADO} from './planilla.js';
 import {openScanner,scanButton,codeVariants,beep,canScan} from './scanner.js';
 import {makePhotos,makeCover,fotoId} from './fotos.js';
+import {crearPublicador} from './catpub.js';
 import {createPromos} from './promos-ui.js';
 import {createAgenda,DURS} from './agenda.js';
 import {cargarDemoServ,DEMO_SV} from './demo.js';
@@ -338,6 +339,21 @@ import {normDur,durTxt} from './turnos.js';
 import {TEMAS,temaActivo,temaGeneral,temaEfectivo,cuentaRegresiva,fechaLarga,flor,proxima,hasta,porFecha,adornos,cssApp,faltan} from './temas.js';
 import {introTema} from './intro.js';
 import {createPedidos} from './pedidos.js';
+// Catálogo público resumido (catpub.js): public/cat + cat_d* + cat_i*, sin costos ni cantidades exactas (salvo que la tienda
+// lo elija). Lo publica cualquier dispositivo del equipo que tenga la app abierta, unos segundos después de cada cambio de
+// stock (venta, compra, devolución, ajuste, edición, borrado, importación, traspaso): quien hace el cambio es quien publica.
+// Solo escribe los bloques que cambiaron. Los almacenes siguen con su lista (public/lista_*).
+var CATP=crearPublicador({listo:function(){return !!(SID&&ROLE&&PUB&&CSOK&&biz()!='almacen'&&navigator.onLine)},
+encendido:function(){return !!(PUB&&PUB.enabled&&!PUB.susp)},stock:function(){return ST},info:function(){return PUB},opciones:function(){return {cantidades:!!(PUB&&PUB.fq)}},
+leerCabecera:function(){return getDoc(doc(db,'stores',SID,'public','cat')).then(function(s){return s.exists()?s.data():null})},
+escribir:function(docs,borrar){var sid=SID,R=function(k){return doc(db,'stores',sid,'public',k)},cab=docs.pop(),t=[],cur=[],tam=0;
+docs.forEach(function(x){var z=JSON.stringify(x[1]).length;if(cur.length&&(tam+z>7000000||cur.length>=400)){t.push(cur);cur=[];tam=0}cur.push(x);tam+=z});if(cur.length)t.push(cur);
+return t.reduce(function(pr,l){return pr.then(function(){var b=writeBatch(db);l.forEach(function(x){b.set(R(x[0]),x[1])});return b.commit()})},Promise.resolve())
+.then(function(){var b=writeBatch(db);b.set(R(cab[0]),cab[1]);borrar.forEach(function(k){b.delete(R(k))});return b.commit()})},
+alFallar:function(e){console.warn('Catálogo resumido: no se pudo publicar',e)}});
+// Si la app se cierra o se minimiza con cambios todavía sin publicar, se publican en ese momento.
+document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')CATP.ya()});
+window.addEventListener('online',function(){CATP.cambio()});
 import {createInicio,createInicioCom} from './inicio.js';
 import {createClientes,sumarPedido,telKey} from './clientes.js';
 import {createSorteo,numerosCaja} from './sorteo-ui.js';
@@ -378,7 +394,7 @@ var FSO={localCache:FSMEM?memoryLocalCache():persistentLocalCache({tabManager:pe
 var db=initializeFirestore(app,FSO);window.__pkModo=(FSLP?'compatible':'')+(FSMEM?' sin copia':'');
 var STCREADA=0,PLO={},STPAIS='',STMAIN='',CREATING=null,SDTRY=0,SDT=null,STMON='ARS',GLOB=null,PPHD='',EPHD='',PLQ='',PLF='all',OWNER_UIDS=['MgqYIhoyV2gHVluyQBtz8A3LZsw1','w2jqVcijMyOytIdFqw2lPhPxQxr1'],CS=null,SV=[],AT=[],SVD=null,PUB=null,PLL={list:null,busy:false},SOPORTE_WA='5493816031467',SOPORTE='',GA=[],GAERR=false,MAN=false,EDK=null,ESZ=[],EPH,PPH='',CLOGO=null,STQ='',SELQ='',SZ=[],SZON=false,ACC=null,IS_OWNER=false,CFG=mergeConfig(null),PL={q:'',list:null,detail:null},U=null,STORES=[],SID=null,SNAME='',OWNER='',ROLE=null,M=[],ST=[],MEM=[],INV=[],TAB='',month=today().slice(0,7),type='c',un={};
 function stop(k){if(un[k]){un[k]();delete un[k]}}
-function stopStore(){if(window.PD)PD.stop();['store','me','stock','movs','mem','inv','acc','gas','pub','cfs','svc','att','sus','costos','clif'].forEach(stop);CLIREG=[];CLIBF=false;if(ALM)ALM.stop();CJ.stop();TR.stop();RP.stop()}
+function stopStore(){if(window.PD)PD.stop();['store','me','stock','movs','mem','inv','acc','gas','pub','cfs','svc','att','sus','costos','clif'].forEach(stop);CATP.reiniciar();CLIREG=[];CLIBF=false;if(ALM)ALM.stop();CJ.stop();TR.stop();RP.stop()}
 function gate(g){if(g=='app')g='appui';['load','auth','nostore','appui','vpanel'].forEach(function(i){$(i).hidden=i!=g})}
 function nm(){return U.displayName||(U.email||'').split('@')[0]}
 var fns=getFunctions(app,'southamerica-east1');
@@ -920,15 +936,15 @@ if(ROLE=='admin'&&!un.movs)un.movs=onSnapshot(collection(db,'stores',SID,'movs')
 function sdErr(e){if(String((e&&e.code)||'').indexOf('permission')<0||SDTRY>=3||!ROLE)return;SDTRY++;clearTimeout(SDT);SDT=setTimeout(function(){if(ROLE&&SID)startData()},1500*SDTRY)}
 function startData(){
 setTimeout(function(){var d=dstate();if(vtoPronto(d))vtoAviso();else pushInvitar()},4000);
-['stock','movs','mem','inv','acc','gas','pub','cfs','svc','att','prm'].forEach(stop);ALM.stop();AG.stop();CLIE.stop();SO.stop();ATPRE=null;PRM=[];PUB=null;applyTema();CS=null;CSOK=false;SV=[];AT=[];GA=[];GAERR=false;M=[];ST=[];MEM=[];INV=[];
-costosEscuchar();un.stock=onSnapshot(collection(db,'stores',SID,'stock'),function(sn){ST=[];sn.forEach(function(d){var x=d.data();ST.push({id:d.id,n:x.n||'',s:x.s||'',s2:Array.isArray(x.s2)?x.s2.filter(function(c){return typeof c=='string'&&c}):[],z:x.z||'',q:x.q||0,pm:x.pm||0,pn:x.pn||0,img:x.img||'',mm:x.mm||0,oh:!!x.oh,c:x.c||0,cat:x.cat||'',w:!!x.w,min:x.min||0,hd:!!x.hd,d:x.d||'',pa:x.pa||0,dt:x.dt||false,ce:!!x.ce,ns:!!x.ns,op:Array.isArray(x.op)&&x.op.length?x.op:null,nx:x.nx||0,demo:!!x.demo,cb:x.cb||'',bf:!!x.bf,px:x.px||0,pxt:x.pxt||0,pxn:x.pxn||'',pxu:x.pxu||'',rt:!!x.rt})});if(biz()=='almacen')ALM.publishSoon();costosMover();redrawData()},sdErr);
+['stock','movs','mem','inv','acc','gas','pub','cfs','svc','att','prm'].forEach(stop);CATP.reiniciar();ALM.stop();AG.stop();CLIE.stop();SO.stop();ATPRE=null;PRM=[];PUB=null;applyTema();CS=null;CSOK=false;SV=[];AT=[];GA=[];GAERR=false;M=[];ST=[];MEM=[];INV=[];
+costosEscuchar();un.stock=onSnapshot(collection(db,'stores',SID,'stock'),function(sn){ST=[];sn.forEach(function(d){var x=d.data();ST.push({id:d.id,n:x.n||'',s:x.s||'',s2:Array.isArray(x.s2)?x.s2.filter(function(c){return typeof c=='string'&&c}):[],z:x.z||'',q:x.q||0,pm:x.pm||0,pn:x.pn||0,img:x.img||'',mm:x.mm||0,oh:!!x.oh,nf:!!x.nf,c:x.c||0,cat:x.cat||'',w:!!x.w,min:x.min||0,hd:!!x.hd,d:x.d||'',pa:x.pa||0,dt:x.dt||false,ce:!!x.ce,ns:!!x.ns,op:Array.isArray(x.op)&&x.op.length?x.op:null,nx:x.nx||0,demo:!!x.demo,cb:x.cb||'',bf:!!x.bf,px:x.px||0,pxt:x.pxt||0,pxn:x.pxn||'',pxu:x.pxu||'',rt:!!x.rt})});if(biz()=='almacen')ALM.publishSoon();costosMover();CATP.cambio();redrawData()},sdErr);
 un.cfs=onSnapshot(doc(db,'stores',SID,'cfg','servicios'),function(sn){var ob=biz(),oc=!(CS&&CS.caja===false),og=gasNow();var cs1=!CSOK;CS=sn.exists()?sn.data():null;CSOK=true;if(window.PD&&PD.on()&&!SOP){PD.start(SID);funAbrir()}syncBiz();if(cs1||biz()!=ob)costosEscuchar();syncCatRubro();if(CJ.enUso())CJ.listen();else CJ.stop();if(biz()!=ob||og!=gasNow()){TAB='';buildTabs()}else if(oc!=!(CS&&CS.caja===false)){buildTabs()}else redrawData()},function(e){if(!CSOK){CSOK=true;costosEscuchar()}syncBiz();sdErr(e)});
 un.svc=onSnapshot(collection(db,'stores',SID,'servicios'),function(sn){SV=[];sn.forEach(function(d){var x=d.data();x.id=d.id;SV.push(x)});redrawData()},sdErr);
 un.att=onSnapshot(ROLE=='admin'?collection(db,'stores',SID,'atenciones'):query(collection(db,'stores',SID,'atenciones'),where('by','==',U.uid)),function(sn){AT=[];sn.forEach(function(d){AT.push(d.data())});redrawData()},function(){});
 SUS=null;un.sus=onSnapshot(doc(db,'stores',SID,'billing','sus'),function(sn){SUS=sn.exists()?sn.data():null;if(TAB=='team'){var e=$('susbox');if(e)e.outerHTML=susHtml()}},function(){SUS=null});
 un.acc=onSnapshot(doc(db,'stores',SID,'billing','access'),function(sn){var w=canWrite();ACC=sn.exists()?sn.data():null;drawBanner();setTimeout(vtoAviso,2500);if(w!=canWrite()){if(TAB=='add')drawAdd();else if(TAB=='sell')drawSell()}redrawData()},function(e){ACC=null;drawBanner();sdErr(e)});
 un.prm=onSnapshot(doc(db,'stores',SID,'public','promos'),function(sn){PRM=(sn.exists()&&sn.data().list)||[];if(TAB=='promo'&&!PRO.editing())PRO.draw();else if(TAB=='team')drawTeam();else redrawData()},function(){PRM=[]});
-un.pub=onSnapshot(doc(db,'stores',SID,'public','info'),function(sn){PUB=sn.exists()?sn.data():null;pedSync();if((biz()=='almacen'||biz()=='productos')&&!SOP)SO.start(function(){if(TAB=='cli')CLIE.draw()});applyTema();autoActivateTema();syncCatRubro();if(TAB=='team')drawTeam();if(ROLE=='admin'&&biz()=='almacen')ALM.publishSoon()},function(){PUB=null;applyTema()});
+un.pub=onSnapshot(doc(db,'stores',SID,'public','info'),function(sn){PUB=sn.exists()?sn.data():null;pedSync();if((biz()=='almacen'||biz()=='productos')&&!SOP)SO.start(function(){if(TAB=='cli')CLIE.draw()});applyTema();autoActivateTema();syncCatRubro();if(TAB=='team')drawTeam();if(ROLE=='admin'&&biz()=='almacen')ALM.publishSoon();CATP.cambio()},function(){PUB=null;applyTema()});
 if(ROLE=='admin'){
 un.gas=onSnapshot(collection(db,'stores',SID,'gastos'),function(sn){GA=[];GAERR=false;sn.forEach(function(d){GA.push(d.data())});redrawData()},function(){GAERR=true;redrawData()});
 un.mem=onSnapshot(collection(db,'stores',SID,'members'),function(sn){MEM=[];sn.forEach(function(d){var x=d.data();x.id=d.id;MEM.push(x)});redrawData()},sdErr);
@@ -1753,6 +1769,7 @@ var h='<div class="card"><b>'+esc(g.n)+'</b>'+(g.s?'<small style="display:block"
 '<div id="eofs">'+ofHtml(g.pn||0,fieldOf(b,'pa')||0)+'</div>'+
 '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="edt" type="checkbox" style="width:auto"'+(baseDocs(b).some(function(d){return d.dt})?' checked':'')+'> ⭐ Destacar en el catálogo (sale arriba, en el carrusel)</label>'+
 '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="eoh" type="checkbox" style="width:auto"'+(baseDocs(b).some(function(d){return d.oh})?' checked':'')+'> No mostrar en el catálogo</label>'+
+'<label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600"><input id="enf" type="checkbox" style="width:auto"'+(baseDocs(b).some(function(d){return d.nf})?' checked':'')+'> Mostrar solo en mi catálogo (no en el marketplace de Pekeron)</label>'+
 (photoOf(b)&&!baseDocs(b).some(function(d){return d.hd})?'<div class="bn warn" style="margin:18px 0 0;font-size:13px">Esta foto se subió con la versión anterior y se ve en baja calidad. Volvé a elegirla abajo para que se vea nítida en el catálogo.</div>':'')+'<label style="margin-top:18px">Foto</label><div style="display:flex;gap:12px;align-items:center"><img id="epv" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:12px;'+(photoOf(b)?'':'display:none')+'" src="'+photoOf(b)+'"><div style="flex:1"><input id="eph" type="file" accept="image/*">'+(FOTOSOK?'<button class="x" data-edx="pxph" style="display:block;font-size:13px;font-weight:700;text-decoration:underline;margin-top:6px;color:var(--ink)">🖼️ Buscar foto publicitaria</button>':'')+'<button class="x" data-edx="rmph" style="font-size:13px;text-decoration:underline;margin-top:6px">Quitar foto</button></div></div>'+
 '<label style="margin-top:18px">Más fotos (hasta '+XMAX+')</label><div class="k" style="margin-top:2px">Otros ángulos, puesta, detalles. En el catálogo el cliente las pasa deslizando.</div><div id="xph">'+xHtml()+'</div>';
 if(st0>0){h+='<label style="margin-top:18px">Agregar talles y colores ('+st0+' unidades sin talle)</label><div class="k" style="margin:2px 0 10px">Repartí las unidades que hoy no tienen talle. No cambia tus costos ni tus ganancias.</div>';
@@ -1837,7 +1854,7 @@ else if(a=='pxph'){var en=$('en');fotoPub(en?en.value:'',function(o,hd){EPH=o;EP
 else if(a=='delprod')delProduct();
 else if(a=='save')saveEdit()}
 function saveEdit(){
-var b=EDK,pm=+$('epm').value||0,pn=+$('epn').value||0,mm=Math.max(0,Math.floor(+$('emm').value)||0),oh=$('eoh').checked,cat=$('ecat').value.trim().slice(0,30);
+var b=EDK,pm=+$('epm').value||0,pn=+$('epn').value||0,mm=Math.max(0,Math.floor(+$('emm').value)||0),oh=$('eoh').checked,nf=!!($('enf')&&$('enf').checked),cat=$('ecat').value.trim().slice(0,30);
 var ofv=$('eof')?+$('eof').value||0:0;if(ofv){if(!(pn>0)||ofv>=pn){alert('El precio de oferta tiene que ser menor que el precio de venta ('+money(pn)+').');return}$('epa').value=pn;pn=ofv}
 var dsc=$('edsc').value.trim().replace(/\s+/g,' ').slice(0,160),pa=+$('epa').value||0,dt0=fieldOf(b,'dt'),dt=$('edt').checked?(dtOk(dt0)?dt0:dtNext()):false;
 if(pm<0||pn<0||pa<0){alert('Los precios no pueden ser negativos.');return}
@@ -1848,7 +1865,7 @@ var needs=Object.keys(mg).map(function(k){return mg[k]}),tot=needs.reduce(functi
 if(needs.some(function(n){return n.z.length>50})){alert('El talle y el color juntos son demasiado largos (máximo 50 letras). Abreviá el color.');return}
 if(tot>st0){alert('Repartiste '+tot+' unidades y solo hay '+st0+' sin talle. Revisalo.');return}
 var bt=writeBatch(db),name='',sku='';
-baseDocs(b).forEach(function(d){name=d.n;sku=d.s;bt.set(doc(db,'stores',SID,'stock',d.id),{pm:pm,pn:pn,mm:mm,oh:oh,cat:cat,d:dsc,pa:pa,dt:dt},{merge:true})});
+baseDocs(b).forEach(function(d){name=d.n;sku=d.s;bt.set(doc(db,'stores',SID,'stock',d.id),{pm:pm,pn:pn,mm:mm,oh:oh,nf:nf,cat:cat,d:dsc,pa:pa,dt:dt},{merge:true})});
 if(tot>0){
 var pur=M.filter(function(x){return x.t=='c'&&pk(x)==b}).sort(function(a,c){return a.d.localeCompare(c.d)||a.id-c.id});
 var pl=splitPlan(pur,needs,Date.now());
@@ -2170,6 +2187,7 @@ function catCard(){
 var p=PUB||{};setTimeout(loadPt,0);
 var h='<div class="card"><b>Catálogo para tus clientes</b><div class="k" style="margin:4px 0 0">Una página con tus productos, fotos y talles con stock. El cliente arma el pedido y te lo manda por WhatsApp. No muestra costos ni ganancias.</div>'+
 '<label style="display:flex;gap:10px;align-items:center;margin-top:14px;font-weight:600"><input id="cat_on" type="checkbox" style="width:auto"'+(p.enabled?' checked':'')+'> Catálogo activado</label>'+
+'<label style="display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600"><input id="cat_fq" type="checkbox" style="width:auto"'+(p.fq?' checked':'')+'> Mostrar cuántas unidades quedan</label><div class="k" style="margin:2px 0 0">Apagado: el catálogo y Pekeron muestran solo si hay stock y "últimas unidades" cuando quedan 2 o menos.</div>'+
 '<label>Logo de tu negocio</label><div class="row" style="gap:12px;align-items:center"><img id="cat_lgv" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:contain;padding:3px;box-sizing:border-box;background:#fff;border:1px solid var(--line);'+(logoNow(p)?'':'display:none')+'" src="'+esc(logoNow(p))+'"><input id="cat_logo" type="file" accept="image/*" style="flex:1"></div><button class="go alt" data-cat="nologo" style="margin-top:6px">Quitar logo</button>'+
 '<label>Foto de portada (opcional)</label><div class="k" style="margin:0 0 8px">La foto grande de arriba del catálogo: tus productos, tu local o una modelo con tu ropa. Usá una foto grande y nítida (no captura de pantalla): en la compu se ve a lo ancho de toda la pantalla.</div>'+
 '<img id="cat_ptv" alt="" style="width:100%;height:170px;object-fit:cover;border-radius:16px;background:var(--line);'+(p.pt?'':'display:none')+'"'+(PTIMG.at&&PTIMG.at==p.pt?' src="'+esc(PTIMG.f)+'"':'')+'>'+
@@ -2308,7 +2326,7 @@ if($('cat_on').checked&&!was.length){alert('Escribí al menos un WhatsApp para r
 if(was.length>1&&was.some(function(x){return !x.n})){alert('Poné un nombre a cada número, así el cliente sabe a quién le escribe.');return}
 $('cat_was').innerHTML=waRows(was.length?was:[{n:'',w:''}]);
 var mode=$('cat_mode').value,mc=Math.max(0,Math.floor(+$('cat_min').value)||0);
-setDoc(doc(db,'stores',SID,'public','info'),Object.assign({alm:biz()=='almacen',biz:biz(),svs:$('cat_svs')?$('cat_svs').value:((PUB&&PUB.svs)||''),est:$('cat_est')?$('cat_est').value:((PUB&&PUB.est)||''),tp:catTp()||((PUB&&PUB.tp)||''),ped:pedVal(),enabled:$('cat_on').checked,wa:wa,was:was,mode:mode,minCart:mc,name:SNAME,logo:logoNow(PUB||{}),tag:$('cat_tag').value.trim(),alx:alxVal(),color:$('cat_col').value,addr:$('cat_adr').value.trim(),ig:$('cat_ig').value.trim()},hzGuardar()),{merge:true}).then(function(){HZE=null;alert('Guardado.')}).catch(fail);
+setDoc(doc(db,'stores',SID,'public','info'),Object.assign({alm:biz()=='almacen',biz:biz(),svs:$('cat_svs')?$('cat_svs').value:((PUB&&PUB.svs)||''),est:$('cat_est')?$('cat_est').value:((PUB&&PUB.est)||''),tp:catTp()||((PUB&&PUB.tp)||''),ped:pedVal(),enabled:$('cat_on').checked,fq:!!($('cat_fq')&&$('cat_fq').checked),wa:wa,was:was,mode:mode,minCart:mc,name:SNAME,logo:logoNow(PUB||{}),tag:$('cat_tag').value.trim(),alx:alxVal(),color:$('cat_col').value,addr:$('cat_adr').value.trim(),ig:$('cat_ig').value.trim()},hzGuardar()),{merge:true}).then(function(){HZE=null;alert('Guardado.')}).catch(fail);
 return}
 }
 function planCardCollapsible(){

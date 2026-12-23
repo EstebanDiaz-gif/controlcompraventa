@@ -92,6 +92,28 @@ test('pagar: recalcula el total (mayorista, promos, descuento por cantidad, envÃ
   assert.equal(r.status, 409);
 });
 
+test('pagar (fase 4.1): con el catÃ¡logo resumido calcula lo mismo y no lee el stock', async () => {
+  const { armar, planear } = await import('../catpub.js');
+  const stock = Object.keys(DOCS).filter((k) => k.startsWith('stores/s1/stock/')).map((k) => Object.assign({ id: k.split('/').pop() }, DOCS[k]));
+  const plan = planear(armar(stock), null, 1, { q: false });
+  const D = Object.fromEntries(Object.entries(DOCS).filter(([k]) => !k.startsWith('stores/s1/stock/')));   // stock cerrado / inexistente
+  for (const [id, d] of plan.escribir) D['stores/s1/public/' + id] = d;
+  D['stores/s1/public/cat'] = plan.cabecera;
+  const { env, kv, calls } = entorno(D);
+  kv.set('tok:s1', JSON.stringify({ at: 'AT', rt: 'RT', exp: Date.now() + 100 * 864e5 }));
+  const items = [{ k: 'r1', z: 'M', q: 2 }, { k: 'r1', z: 'L', q: 1 }, { k: 'j1', z: '40', q: 1 }, { k: 'promo:p1', promo: 'p1', q: 1 }];
+  const esperado = 45000 + 42000 + 30000 - 8700 + 2000;
+  const r = await W.fetch(req('/pagar', { sid: 's1', items, entrega: 'env', total: esperado, vuelta: 'https://pekeronapp.com/urbana' }), env);
+  assert.equal(r.status, 200); assert.equal((await r.json()).url, 'https://mp/checkout?total=' + esperado);
+  assert.ok(!calls.some((c) => c.url.includes('/stock')), 'no lee el stock');
+  // sin resumen y con la lectura del stock apagada: aviso, no cobra
+  const e2 = entorno(Object.fromEntries(Object.entries(DOCS).filter(([k]) => !k.startsWith('stores/s1/stock/'))));
+  e2.env.LEER_STOCK_PUBLICO = '0'; e2.kv.set('tok:s1', JSON.stringify({ at: 'AT', exp: Date.now() + 1e10 }));
+  const r2 = await W.fetch(req('/pagar', { sid: 's1', items, entrega: 'env', total: esperado, vuelta: 'https://pekeronapp.com/urbana' }), e2.env);
+  assert.equal(r2.status, 503);
+  assert.ok(!e2.calls.some((c) => c.url.includes('/stock')));
+});
+
 test('pagar: sin conectar o sin activar no se puede', async () => {
   const { env } = entorno(DOCS);
   let r = await W.fetch(req('/pagar', { sid: 's1', items: [{ k: 'j1', q: 1 }], total: 42000, vuelta: 'https://pekeronapp.com/u' }), env);

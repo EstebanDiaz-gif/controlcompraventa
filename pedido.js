@@ -18,6 +18,13 @@ export function gruposStock(docs) {
   });
   return Object.keys(m).map((k) => m[k]).filter((g) => !g.oh && g.q > 0 && (g.pn || g.pm));
 }
+// Catálogo resumido (public/cat_d*: { p: [{ k, n, pn, pm, mm, w, cat, ... }] }), ver catpub.js. Ya viene filtrado
+// (sin ocultos, sin stock ni precio); la cantidad exacta puede no estar: alcanza con saber que hay.
+export function gruposResumen(partes) {
+  const G = [];
+  (partes || []).forEach((p) => (p || []).forEach((x) => { if (x && x.k) G.push({ k: x.k, n: x.n || '', pm: x.pm || 0, pn: x.pn || 0, mm: x.mm || 0, oh: false, q: x.q != null ? x.q : 1, w: !!x.w, cat: x.cat || '' }); }));
+  return G.filter((g) => g.pn || g.pm);
+}
 // Almacén: lista de precios resumida (public/lista_d*: { p: [{ i, n, p, q, w, c }] }).
 export function gruposLista(partes) {
   const G = [];

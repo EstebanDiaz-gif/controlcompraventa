@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Verificar catálogos resumidos · Pekeron</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;margin:0;padding:20px;background:#f6f3ea;color:#1b2a4a}
+h1{font-size:20px;margin:0 0 6px}p{margin:6px 0 14px;color:#4a5878}
+button{font:inherit;font-weight:700;background:#1b3f8f;color:#fff;border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+button[disabled]{opacity:.5}
+table{border-collapse:collapse;width:100%;margin-top:14px;background:#fff;border-radius:12px;overflow:hidden}
+th,td{padding:8px 10px;border-bottom:1px solid #e6e0d2;text-align:left;font-size:14px;vertical-align:top}
+th{background:#ece6d6}.ok{color:#1a7f45;font-weight:700}.mal{color:#b3261e;font-weight:700}.av{color:#9a6200;font-weight:700}
+small{color:#6b7690}
+</style>
+</head>
+<body>
+<h1>Catálogos resumidos (fase 4.1)</h1>
+<p>Solo lectura y solo para el propietario de la plataforma. Revisa cada tienda con catálogo activado: si ya tiene el resumen
+(<code>public/cat</code>), si coincide con su stock y si alguna ficha pública del stock todavía tiene costo.
+Lee el stock completo de cada tienda una vez: usalo solo durante la migración.</p>
+<button id="ir" disabled>Revisar tiendas</button> <span id="est">Cargando sesión…</span>
+<table id="t" hidden><thead><tr><th>Tienda</th><th>Rubro</th><th>Resumen</th><th>Productos (stock → resumen)</th><th>Costos en stock público</th><th>Estado</th></tr></thead><tbody></tbody></table>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+import {getFirestore,collection,doc,getDoc,getDocs} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {firebaseConfig} from './firebase-config.js';
+import {armar,planear,huellaInfo} from './catpub.js';
+const app=initializeApp(firebaseConfig),db=getFirestore(app),$=(i)=>document.getElementById(i);
+const esc=(s)=>String(s==null?'':s).replace(/[&<>"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+onAuthStateChanged(getAuth(app),(u)=>{
+  if(!u){$('est').textContent='Entrá a la app como propietario de la plataforma y volvé a abrir esta página.';return}
+  $('est').textContent='Sesión: '+(u.email||u.uid);$('ir').disabled=false;
+});
+$('ir').onclick=async()=>{
+  $('ir').disabled=true;$('t').hidden=false;const tb=document.querySelector('#t tbody');tb.innerHTML='';
+  let tiendas;
+  try{tiendas=await getDocs(collection(db,'stores'))}catch(e){$('est').textContent='No pude listar las tiendas (¿sos propietario de la plataforma?): '+(e.code||e.message);return}
+  let n=0,bien=0,costos=0;
+  for(const t of tiendas.docs){
+    const sid=t.id,info=(await getDoc(doc(db,'stores',sid,'public','info')).catch(()=>null));
+    const I=info&&info.exists()?info.data():null;if(!I||!I.enabled)continue;n++;
+    const fila=document.createElement('tr');tb.appendChild(fila);
+    const nom='<b>'+esc(I.name||sid)+'</b><br><small>'+esc(I.slug||sid)+'</small>';
+    if(I.alm){fila.innerHTML='<td>'+nom+'</td><td>almacén</td><td colspan="3"><small>Usa su lista (public/lista_*): no lee el stock.</small></td><td class="ok">No aplica</td>';bien++;continue}
+    const cs=await getDoc(doc(db,'stores',sid,'public','cat')).catch(()=>null),C=cs&&cs.exists()?cs.data():null;
+    let st=[],err='';
+    try{(await getDocs(collection(db,'stores',sid,'stock'))).forEach((d)=>st.push(Object.assign({id:d.id},d.data())))}catch(e){err=e.code||e.message}
+    const conCosto=st.filter((x)=>x.c>0).length;costos+=conCosto;
+    let estado,cls;
+    if(err){estado='No pude leer el stock ('+esc(err)+')';cls='av'}
+    else if(!C){estado='Falta el resumen: abrir la app de esa tienda (o esperar a que la abran)';cls='mal'}
+    else{const p=planear(armar(st,{cantidades:!!I.fq}),C,Date.now(),{q:!!I.fq,on:!!(I.enabled&&!I.susp),ih:huellaInfo(I)});
+      if(p.cambios){estado='Resumen desactualizado';cls='av'}else{estado='Al día';cls='ok';bien++}}
+    fila.innerHTML='<td>'+nom+'</td><td>'+esc(I.biz||'')+'</td><td>'+(C?'sí ('+C.n+'+'+C.ni+' bloques)':'no')+'</td><td>'+(err?'—':armar(st).productos.length)+' → '+(C?C.count:'—')+'</td><td class="'+(conCosto?'mal':'ok')+'">'+(err?'—':conCosto?conCosto+' fichas con costo':'ninguna')+'</td><td class="'+cls+'">'+estado+'</td>';
+  }
+  $('est').textContent=n+' tiendas con catálogo · '+bien+' al día · '+(costos?costos+' fichas públicas con costo (avisar antes de seguir)':'ningún costo en stock público');
+  $('ir').disabled=false;
+};
+</script>
+</body>
+</html>

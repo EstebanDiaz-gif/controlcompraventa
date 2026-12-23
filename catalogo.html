@@ -1640,14 +1640,29 @@ onSnapshot(doc(db,'platform','tema'),function(sn){var GL2=sn.exists()?sn.data():
 if(INFO.slug&&history.replaceState){try{history.replaceState(null,'',BASE+INFO.slug)}catch(e){}}
 if(ALM){$('sq').placeholder='Buscar producto'}
 loadPromos();loadHist();loadSan();if(ALM)sorteoCatalogo({db:db,sid:sid,el:$('sorteo'),tienda:INFO.name||'',pagos:PAGOS_URL,clienteUrl:location.origin+'/cliente.html'});
-return (ALM?loadLista():Promise.resolve(false)).then(function(ok){if(ok)return;
-if(ALM){fail('El catálogo se está preparando. Probá de nuevo en unos minutos.');return}
-return getDocs(collection(db,'stores',sid,'stock')).then(function(sn){
+return (ALM?loadLista():loadCat()).then(function(ok){if(ok)return;
+if(ALM||ok===null){fail('El catálogo se está preparando. Probá de nuevo en unos minutos.');return}
+// Tiendas que todavía no tienen el resumen publicado (antes de la migración): se lee el stock como antes.
+return getDocs(collection(db,'stores',sid,'stock')).catch(function(){return null}).then(function(sn){if(!sn){fail('El catálogo se está preparando. Probá de nuevo en unos minutos.');return}
 var m={};sn.forEach(function(d){var x=d.data(),k=ALM?d.id:key(x.s||x.n);var g=m[k]||(m[k]={k:k,id:d.id,n:x.n||'',s:x.s||'',pm:0,pn:0,mm:0,img:'',oh:false,sz:[],q:0,w:!!x.w,cat:x.cat||''});
 g.n=x.n||g.n;if(x.cat)g.cat=x.cat;if(x.d)g.d=x.d;if(x.pa)g.pa=x.pa;if(x.dt)g.dt=(typeof x.dt=='number'&&x.dt>0)?Math.min(g.dt&&g.dt!==true?g.dt:999,x.dt):(g.dt||999);if(x.pm)g.pm=x.pm;if(x.pn)g.pn=x.pn;if(x.mm)g.mm=x.mm;if(x.img){g.img=x.img;g.hd=!!x.hd}if(x.nx)g.nx=Math.max(g.nx||0,x.nx);if(x.oh)g.oh=true;
 g.q+=Math.max(x.q||0,0);if(x.z&&(x.q||0)>0)g.sz.push({z:x.z,q:x.q})});
 G=Object.keys(m).map(function(k){return m[k]}).filter(function(g){return !g.oh&&g.q>0&&(g.pn||g.pm)});
 G.forEach(function(g){g.sz.sort(function(a,b){return sizeSort(a.z,b.z)})});if(CAT0&&G.some(function(g){return g.cat==CAT0}))CAT=CAT0;CAT0='';draw()})})}).catch(function(e){fail(e&&e.nf?'No encontramos ese catálogo. Revisá que el link esté bien escrito.':'No pude cargar el catálogo. Probá de nuevo.')})}
+/* Tiendas (ropa, calzado…): catálogo resumido que publica la app (public/cat + cat_d* + cat_i*, ver catpub.js).
+   Sin costos ni cantidades exactas salvo que la tienda las muestre: sin cantidad, el carrito deja hasta 99 por talle
+   (2 si quedan "últimas unidades") y el negocio confirma por WhatsApp. Si hay resumen, nunca se lee el stock.
+   Devuelve true (cargado), false (la tienda no tiene resumen) o null (tiene resumen pero no se pudo leer). */
+function loadCat(){return getDoc(doc(db,'stores',sid,'public','cat')).then(function(s){
+if(!s.exists()||!(s.data().n>0))return false;var C=s.data(),ps=[];
+for(var i=0;i<Math.min(64,C.n);i++)ps.push(getDoc(doc(db,'stores',sid,'public','cat_d'+i)));
+return Promise.all(ps).then(function(r){G=[];r.forEach(function(d){((d.exists()&&d.data().p)||[]).forEach(function(x){if(!x||!x.k)return;
+var cap=x.q!=null?x.q:(x.u?2:99),g={k:x.k,id:x.i||x.k,n:x.n||'',s:x.s||'',pm:x.pm||0,pn:x.pn||0,mm:x.mm||0,img:'',hasImg:!!x.f,hd:x.f==2,oh:false,q:cap,w:!!x.w,cat:x.cat||'',
+sz:(x.z||[]).map(function(z,j){return {z:z,q:x.zq?x.zq[j]:cap}})};if(x.d)g.d=x.d;if(x.pa)g.pa=x.pa;if(x.dt)g.dt=x.dt;if(x.nx)g.nx=x.nx;if(g.pn||g.pm)G.push(g)})});
+G.forEach(function(g){g.sz.sort(function(a,b){return sizeSort(a.z,b.z)})});if(CAT0&&G.some(function(g){return g.cat==CAT0}))CAT=CAT0;CAT0='';
+draw();loadCatImgs(C);return true})},function(){return false}).catch(function(){return null})}
+function loadCatImgs(C){var ps=[];for(var i=0;i<Math.min(64,C.ni||0);i++)ps.push(getDoc(doc(db,'stores',sid,'public','cat_i'+i)).catch(function(){return null}));
+Promise.all(ps).then(function(r){var by={};r.forEach(function(d){if(d&&d.exists())(d.data().f||[]).forEach(function(x){by[x.k]=x.f})});G.forEach(function(g){if(by[g.k])g.img=by[g.k]});draw();if(OPEN)prod(OPEN)})}
 /* Almacén: lista de precios ya resumida por la app (pocas lecturas en vez de una por producto) */
 function loadLista(){return getDoc(doc(db,'stores',sid,'public','lista')).then(function(s){
 if(!s.exists()||!s.data().n)return false;var L=s.data(),ps=[];

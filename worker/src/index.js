@@ -8,7 +8,7 @@
 // Secretos: MP_CLIENT_ID, MP_CLIENT_SECRET (conexión de cuentas), MP_ACCESS_TOKEN (cuenta de Pekeron: suscripciones),
 //   FB_SA (cuenta de servicio de Firebase: extender abonos), ML_CLIENT_ID, ML_CLIENT_SECRET (publicar en MercadoLibre: ver ml.js)
 // KV: MP  →  tok:{sid} = {at, rt, exp, mpuid, nick, conn}   st:{state} = {sid, uid, vuelta}   cfg:fee = {pct}
-import { calcularPedido, gruposStock, gruposLista } from '../../pedido.js';
+import { calcularPedido, gruposStock, gruposLista, gruposResumen } from '../../pedido.js';
 import * as MEDIA from './media.js';
 import { limpiarCfg } from '../../sanguche.js';
 import * as SUS from './suscripciones.js';
@@ -179,7 +179,18 @@ async function pagar(req, env) {
     for (let i = 0; i < n; i++) { const d = await fsGet(env, 'stores/' + b.sid + '/public/lista_d' + i); partes.push(d.data && d.data.p); }
     G = gruposLista(partes);
   } else {
-    G = gruposStock(await fsList(env, 'stores/' + b.sid + '/stock', ['n', 's', 'pm', 'pn', 'mm', 'oh', 'q', 'w', 'cat']));
+    // Catálogo resumido que publica la app (public/cat + cat_d*): pocas lecturas y sin datos privados.
+    // El stock completo solo se lee si la tienda todavía no tiene resumen y no se cerró su lectura pública
+    // (LEER_STOCK_PUBLICO = '0' lo apaga del todo al terminar la migración).
+    const C = await fsGet(env, 'stores/' + b.sid + '/public/cat', null, ['n']);
+    const nc = Math.min(64, (C.data && C.data.n) || 0);
+    if (nc) {
+      const partes = [];
+      for (let i = 0; i < nc; i++) { const d = await fsGet(env, 'stores/' + b.sid + '/public/cat_d' + i); partes.push(d.data && d.data.p); }
+      G = gruposResumen(partes);
+    } else if (env.LEER_STOCK_PUBLICO !== '0') {
+      G = gruposStock(await fsList(env, 'stores/' + b.sid + '/stock', ['n', 's', 'pm', 'pn', 'mm', 'oh', 'q', 'w', 'cat']));
+    } else return err(req, env, 'El catálogo se está actualizando. Probá de nuevo en unos minutos.', 503);
   }
   const pr = await fsGet(env, 'stores/' + b.sid + '/public/promos');
   const san = Array.isArray(b.items) && b.items.some((l) => l && l.sw) ? limpiarCfg((await fsGet(env, 'stores/' + b.sid + '/public/sanguche')).data) : null;

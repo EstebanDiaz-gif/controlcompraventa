@@ -32,6 +32,17 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/stores/$(sid)/public/info).data.get('alm', false) != true;
     }
 
+    // Catálogo resumido: public/cat (cabecera), cat_d{i} (productos) y cat_i{i} (fotos). Ver catpub.js.
+    function catResumenOk(d) {
+      let t = request.resource.data;
+      return (d == 'cat' && t.keys().hasOnly(['v', 'n', 'ni', 'hd', 'hi', 'count', 'at', 'q', 'on', 'ih'])
+          && t.v == 1 && t.n is int && t.n >= 1 && t.n <= 256 && t.ni is int && t.ni >= 0 && t.ni <= 256
+          && t.hd is list && t.hd.size() == t.n && t.hi is list && t.hi.size() == t.ni && t.count is int && t.at is int && t.q is bool
+          && t.on is bool && t.ih is string && t.ih.size() <= 16)
+        || (d.matches('^cat_d[0-9]{1,3}$') && t.keys().hasOnly(['v', 'p']) && t.v == 1 && t.p is list)
+        || (d.matches('^cat_i[0-9]{1,3}$') && t.keys().hasOnly(['v', 'f']) && t.v == 1 && t.f is list);
+    }
+
     // Turnos online: la tienda los activa desde la app (stores/{sid}/public/agenda con on = true).
     function agendaOn(sid) {
       return exists(/databases/$(database)/documents/stores/$(sid)/public/agenda)
@@ -330,6 +341,10 @@ service cloud.firestore {
       match /public/{doc} {
         allow read: if true;
         allow write: if isAdmin(sid) || (canLoad(sid) && doc.matches('^foto_.*'));
+        // Catálogo resumido (catpub.js): lo publica cualquier dispositivo del equipo después de un cambio de stock
+        // (también el de un empleado que vende). Solo estos documentos y con campos fijos: nada de costos ni datos privados.
+        allow create, update: if isMember(sid) && catResumenOk(doc);
+        allow delete: if isMember(sid) && doc.matches('^cat_[di][0-9]{1,3}$');
       }
 
       // Stock: lo ven todos los de la tienda.
