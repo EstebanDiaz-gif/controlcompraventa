@@ -165,7 +165,7 @@ async function pagar(req, env) {
   const b = await req.json().catch(() => ({}));
   if (!sidOk(b.sid)) return err(req, env, 'Tienda inválida.');
   if (!urlPermitida(b.vuelta, env)) return err(req, env, 'Dirección de vuelta no permitida.');
-  const inf = await fsGet(env, 'stores/' + b.sid + '/public/info', null, ['enabled', 'alm', 'name', 'mode', 'minCart', 'env', 'pagos', 'mon', 'susp']);
+  const inf = await fsGet(env, 'stores/' + b.sid + '/public/info', null, ['enabled', 'alm', 'name', 'mode', 'minCart', 'env', 'pagos', 'mon', 'susp', 'noc']);
   const info = inf.data;
   if (!info || !info.enabled) return err(req, env, 'Este catálogo no está disponible.', 404);
   if (info.susp) return err(req, env, 'Este catálogo no está disponible por el momento.', 403);

@@ -92,6 +92,17 @@ test('pagar: recalcula el total (mayorista, promos, descuento por cantidad, envÃ
   assert.equal(r.status, 409);
 });
 
+test('pagar: recargo nocturno visible en el catÃ¡logo, cobrado igual por el servidor', async () => {
+  const D = { ...DOCS, 'stores/s1/public/info': { ...DOCS['stores/s1/public/info'], noc: { p: 10, man: 'on', cat: true, red: 0 } } };
+  const { env, kv } = entorno(D);
+  kv.set('tok:s1', JSON.stringify({ at: 'AT', rt: 'RT', exp: Date.now() + 100 * 864e5 }));
+  const esperado = 46200;   // jean 42000 + 10 %
+  let r = await W.fetch(req('/pagar', { sid: 's1', items: [{ k: 'j1', z: '40', q: 1 }], entrega: 'ret', total: 42000, vuelta: 'https://pekeronapp.com/urbana' }), env);
+  assert.equal(r.status, 409); assert.equal((await r.json()).total, esperado);
+  r = await W.fetch(req('/pagar', { sid: 's1', items: [{ k: 'j1', z: '40', q: 1 }], entrega: 'ret', total: esperado, vuelta: 'https://pekeronapp.com/urbana' }), env);
+  assert.equal(r.status, 200); assert.equal((await r.json()).url, 'https://mp/checkout?total=' + esperado);
+});
+
 test('pagar: sin conectar o sin activar no se puede', async () => {
   const { env } = entorno(DOCS);
   let r = await W.fetch(req('/pagar', { sid: 's1', items: [{ k: 'j1', q: 1 }], total: 42000, vuelta: 'https://pekeronapp.com/u' }), env);

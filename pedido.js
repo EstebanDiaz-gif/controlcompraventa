@@ -4,6 +4,11 @@
 import { combos, descuento } from './promos.js';
 import { calcular as calcSan } from './sanguche.js';
 import { calcOps } from './opciones.js';
+import { nocActivo, conRecargo } from './almacen-calc.js';
+
+// Minuto del día en Argentina (UTC-3, sin horario de verano): el catálogo calcula el recargo nocturno con la hora
+// del comprador y el servidor tiene que cobrar lo mismo.
+export const minutoArgentina = (ms) => ((Math.floor(ms / 60000) - 180) % 1440 + 1440) % 1440;
 
 const key = (s) => String(s || '').trim().toLowerCase();
 
@@ -41,10 +46,14 @@ export function calcularPedido({ items, G, info, promos, now, pago, entrega, san
   const gOf = (k) => G.find((g) => g.k === k);
   const tot = items.reduce((a, l) => a + (l.promo || l.sw ? 0 : (+l.q || 0)), 0);
   const inCart = (k) => items.reduce((a, l) => a + (l.k === k ? (+l.q || 0) : 0), 0);
+  // Recargo nocturno (public/info.noc) con "también en el catálogo": el catálogo lo suma a los precios normal y
+  // mayorista de cada producto (no a combos, armados ni envío), así que el cobro tiene que hacer lo mismo.
+  const noc = info.noc && info.noc.cat && nocActivo(info.noc, new Date(now || Date.now()), minutoArgentina(now || Date.now())) ? info.noc : null;
+  const conNoc = (v) => (noc && v ? conRecargo(v, noc) : v);
   const price = (g) => {
     let may = false;
     if (g.pm && (g.pn || g.pm)) { if (info.mode === 'carrito') may = info.minCart > 0 && tot >= info.minCart; else may = g.mm > 0 && inCart(g.k) >= g.mm; }
-    return may ? g.pm : (g.pn || g.pm);
+    return may ? conNoc(g.pm) : conNoc(g.pn || g.pm);
   };
   const cmb = combos(promos || [], now);
   const ls = [];
@@ -79,5 +88,5 @@ export function calcularPedido({ items, G, info, promos, now, pago, entrega, san
   total += aj;
   const env = info.env && info.env.on && entrega === 'env' ? (+info.env.precio || 0) : 0;
   total += env;
-  return { ok: true, total: Math.round(total), sub, dsc, aj, env, lineas: ls.map((x) => ({ n: x.n, q: x.q, u: x.u })) };
+  return { ok: true, total: Math.round(total), sub, dsc, aj, env, recargo: noc ? +noc.p : 0, lineas: ls.map((x) => ({ n: x.n, q: x.q, u: x.u })) };
 }

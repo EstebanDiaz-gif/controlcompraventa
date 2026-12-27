@@ -207,7 +207,9 @@ export function canalPedido(p) {
 // los precios guardados. noc = { p: %, auto: bool, desde: 'HH:MM', hasta: 'HH:MM', man: ''|'on'|'off',
 // red: redondeo en pesos (0, 10, 50, 100), cat: bool (también en el catálogo) }.
 const minutos = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1] % 24) * 60 + (+m[2] % 60) : null; };
-export function nocActivo(noc, ahora) {
+// minDia (opcional): minuto del día a usar en vez del de la compu (el servidor de cobros corre en UTC y pasa la hora
+// de Argentina, UTC-3, que es la que ve el comprador en el catálogo).
+export function nocActivo(noc, ahora, minDia) {
   if (!noc || !(+noc.p > 0)) return false;
   const f = ahora || new Date();
   // El cambio a mano dura hasta la hora "hasta" (mh); después vuelve a mandar el horario.
@@ -216,7 +218,7 @@ export function nocActivo(noc, ahora) {
   if ((manual && noc.man === 'off') || !noc.auto) return false;
   const d = minutos(noc.desde), h = minutos(noc.hasta);
   if (d == null || h == null || d === h) return false;
-  const m = f.getHours() * 60 + f.getMinutes();
+  const m = minDia != null ? minDia : f.getHours() * 60 + f.getMinutes();
   return d < h ? m >= d && m < h : m >= d || m < h; // cruza la medianoche (ej. 22:00 a 06:00)
 }
 // Precio con el recargo, redondeado hacia arriba al múltiplo elegido.
