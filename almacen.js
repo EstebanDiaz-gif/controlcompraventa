@@ -20,7 +20,7 @@ import { abrirSueltos } from './sueltos.js';
 import { limpiarOps, calcOps, tocarOps, selInicial, reglaOps, MODELOS_OPS, MAX_GRUPOS, MAX_OPCIONES, selDe } from './opciones.js';
 import { PAGOS_URL } from './pagos-config.js';
 import { combos, combosAuto, descuento, tituloCant, repartir, etqCant } from './promos.js';
-import { CATS, catsFor, PAY, OTROS, r2, r3, pnum, n3, fq, lineTotal, cartTotals, newAvgCost, roundPrice, match, lastMonths, buildLista, billetes, partes, payLabel, esperado, balanza, porPlu, ranking, sinVentas, csv, limpiarApps, lunes, semanasApp, semanaTxt, apTotal, apNeto, APPS_SUG, appId, apEstilo, apNombreHtml } from './almacen-calc.js';
+import { nocActivo, conRecargo, nocVence, CATS, catsFor, PAY, OTROS, r2, r3, pnum, n3, fq, lineTotal, cartTotals, newAvgCost, roundPrice, match, lastMonths, buildLista, billetes, partes, payLabel, esperado, balanza, porPlu, ranking, sinVentas, csv, limpiarApps, lunes, semanasApp, semanaTxt, apTotal, apNeto, APPS_SUG, appId, apEstilo, apNombreHtml } from './almacen-calc.js';
 import { esGas } from './plans.js';
 import { sumarPedido } from './clientes.js';
 import { numerosCaja } from './sorteo-ui.js';
@@ -750,7 +750,16 @@ export function createAlmacen(X) {
       tit.push(tituloCant(d.mejor.p, 'productos')); dscL.push({ t: '🏷️ ' + tituloCant(d.mejor.p, 'productos'), m: d.mejor.monto }); m += d.mejor.monto;
     }
     const dsc = m > 0 ? { t: tit.join(' + '), m } : null;
-    return { lines, dsc, dscL, cerca: d.cerca };
+    // 3) Recargo nocturno (Ajustes del negocio): se suma a cada precio en su horario; los precios de Stock no cambian.
+    const noc = ((X.pub && X.pub()) || {}).noc;
+    let rec = null;
+    if (nocActivo(noc)) {
+      const antes = cartTotals(lines).tot;
+      lines.forEach((L) => { L.u = conRecargo(L.u, noc); });
+      const m = cartTotals(lines).tot - antes;
+      if (m > 0) rec = { t: '🌙 Recargo nocturno +' + noc.p + '%', m };
+    }
+    return { lines, dsc, dscL, rec, cerca: d.cerca };
   }
   // Envío a domicilio (módulo de repartos): se cobra como una línea más de la venta.
   const RPm = () => (X.rp && X.rp()) || null;
@@ -834,7 +843,7 @@ export function createAlmacen(X) {
     if (!S.cart.length) { e.innerHTML = qrHtml() + (S.last ? '<div class="card"><div class="tot" style="color:var(--sell);font-size:16px;margin:0">' + S.last + '</div>' + lastSo() +
       (S.lastTk ? '<div style="display:flex;gap:8px;margin-top:10px"><button class="go alt" data-al="tkpr" style="margin:0;flex:1">🧾 Imprimir ticket</button><button class="go alt" data-al="tkcfg" style="margin:0;width:auto;padding:0 14px" aria-label="Configurar tiketera">⚙️</button></div>' + waBtn() : '') + '</div>' : ''); return; }
     const EF = efectivo(), tot = cartTotals(EF.lines).tot + envCob();
-    let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Venta en curso</b><button class="x" data-al="clear" style="font-size:14px;text-decoration:underline">Vaciar</button></div>';
+    let h = '<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><b>Venta en curso</b><button class="x" data-al="clear" style="font-size:14px;text-decoration:underline">Vaciar</button></div>' + nocAviso();
     const pbq = (X.pub && X.pub()) || {};
     if (S.cliV) h += '<button type="button" class="x" data-al="cliv" style="display:flex;align-items:center;gap:6px;margin:6px 0 2px;font-size:14.5px;font-weight:800;color:var(--sell)">👤 ' + esc(S.cliV.n) + ' · ' + esc(S.cliV.tel) + ' <span style="font-weight:600;text-decoration:underline;color:var(--mut)">cambiar</span></button>';
     else if (pbq.cq || S.cl.length) h += '<button type="button" class="x" data-al="cliv" style="display:block;margin:6px 0 2px;font-size:14px;font-weight:700;text-decoration:underline;color:var(--mut)">👤 ¿Quién compra? (opcional)</button>';
@@ -849,6 +858,7 @@ export function createAlmacen(X) {
         (l.w ? '<button class="qb" data-al="wedit" data-i="' + i + '" aria-label="Cambiar peso">✎</button>' : '<button class="qb" data-al="dec" data-i="' + i + '" aria-label="Uno menos">−</button><button class="qb" data-al="inc" data-i="' + i + '" aria-label="Uno más">+</button>') +
         '<b style="min-width:76px;text-align:right">' + money(lineTotal(l)) + '</b><button class="x" data-al="rm" data-i="' + i + '" aria-label="Quitar">×</button></div></div>';
     });
+    if (EF.rec) h += '<div class="it" style="font-weight:800"><div>' + esc(EF.rec.t) + '</div><div>+' + money(EF.rec.m) + '</div></div>';
     if (EF.dsc) h += EF.dscL.map((x) => '<div class="it" style="color:var(--buy);font-weight:800"><div>' + esc(x.t) + '</div><div>−' + money(x.m) + '</div></div>').join('');
     else if (EF.cerca) h += '<div class="k" style="margin-top:8px">🏷️ Sumá ' + EF.cerca.faltan + ' más' + (EF.cerca.p.cat ? ' de ' + esc(EF.cerca.p.cat) : '') + ' y tiene ' + etqCant(EF.cerca.p) + '.</div>';
     if (S.env) h += '<div class="it"><div><b>🛵 Envío a domicilio</b><small>' + esc(S.env.rn || '') + (S.env.dir ? ' · ' + esc(S.env.dir) : '') + (S.env.pag ? ' · al repartidor ' + money(S.env.pag) : '') + '</small></div><div style="display:flex;align-items:center;gap:6px"><b style="min-width:76px;text-align:right">' + money(S.env.cob) + '</b><button class="x" data-al="envx" aria-label="Quitar envío">×</button></div></div>';
@@ -1036,6 +1046,7 @@ export function createAlmacen(X) {
     if (S.pay === 'mix') { const ef = Math.round(+S.mixEf); v.pp = { ef, [S.mixO]: tot - ef }; }
     if (S.caja) { v.cj = S.caja.id; if (S.caja.nc) v.nc = S.caja.nc; }
     if (EF.dsc) v.dsc = EF.dsc;
+    if (EF.rec) v.rec = EF.rec.m;
     if (ENV) v.env = ENV;
     const pp = partes(v), payInc = {}; Object.keys(pp).forEach((k) => { payInc[k] = increment(pp[k]); });
     // lo vendido por producto en el mes (para "Lo más vendido")
@@ -1076,7 +1087,7 @@ export function createAlmacen(X) {
     const pg = +S.paga;
     // Ticket de la venta (para la tiketera): con los precios de lista, el descuento aparte y el vuelto.
     S.lastTk = { tienda: X.sname(), dir: (X.pub() || {}).addr || '', fecha: new Date(), atendio: X.nm(), cliente: S.pay === 'fi' || fiMix ? cli(S.cli).n : '',
-      lineas: S.cart.map((l) => ({ n: l.n, q: l.w ? r3(l.q) : l.q, u: l.u, w: !!l.w })), dsc: EF.dsc || null, env: ENV && ENV.cob > 0 ? ENV.cob : 0,
+      lineas: S.cart.map((l) => ({ n: l.n, q: l.w ? r3(l.q) : l.q, u: l.u, w: !!l.w })), dsc: EF.dsc || null, rec: EF.rec || null, env: ENV && ENV.cob > 0 ? ENV.cob : 0,
       tot, pago: payLabel(v), paga: S.pay === 'ef' && pg >= tot && pg > 0 ? pg : 0, vuelto: S.pay === 'ef' && pg >= tot ? pg - tot : 0 };
     if (tkConfig().auto) imprimir(S.lastTk);
     if (S.ped) { updateDoc(doc(db, 'stores', sid, 'pedidos', S.ped), { cob: true, vid: id, cpay: payLabel(v) }).catch(() => {}); S.ped = null; }
@@ -1523,7 +1534,7 @@ export function createAlmacen(X) {
     }
     const bal = cfgBal() && cfgBal().on;
     const t = [['qk', 'Carga rápida', 'Cargá o sumá stock escaneando los códigos de barras uno tras otro'], ['imp', 'Importar Excel', 'Subí una planilla de Excel con tus productos y precios'], ['sueltos', 'Sueltos', 'Agregá de una lista los productos sueltos (frutos secos, cereales, semillas, golosinas…) sin escribirlos']];
-    if (adm()) t.push(['precios', 'Precios por\u00a0%', 'Subí o bajá los precios de varios productos con un porcentaje'], ['mvcat', 'Categorías', 'Pasá varios productos juntos a otra categoría'],
+    if (adm()) t.push(['precios', 'Precios por\u00a0%', 'Subí o bajá los precios de varios productos con un porcentaje'], ['noc', 'Recargo nocturno', 'Sumá un % a todos los precios de noche, sin cambiarlos'], ['mvcat', 'Categorías', 'Pasá varios productos juntos a otra categoría'],
       ['xstk', 'Descargar Excel', 'Bajá todo tu stock en una planilla de Excel'], ['baldlg', 'Balanza', 'Balanza con etiquetas de código de barras' + (bal ? ' (activa)' : '')]);
     return '<div class="hst">' + t.map((x) => '<button type="button" data-al="' + x[0] + '" data-tip="' + esc(x[2]) + '" aria-label="' + esc(x[1] + ': ' + x[2]) + '">' +
       '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICS[x[0]] + '</svg>' + esc(x[1]) +
@@ -2014,6 +2025,44 @@ export function createAlmacen(X) {
       Promise.all(lotes).then(() => { o.remove(); alert('Listo: ' + (ids.length === 1 ? '1 producto pasó' : ids.length + ' productos pasaron') + ' a "' + dst + '". En unos segundos se actualiza el catálogo.'); }).catch(failW);
     };
     if (dest && ATAJOS[dest]) q('mvdes').onclick(); else pinta();
+    return o;
+  }
+  // ---------- Recargo nocturno: un % sobre todos los precios en un horario (o a mano), sin tocar los de Stock ----------
+  const nocCfg = () => ((X.pub && X.pub()) || {}).noc || null;
+  const nocGuardar = (o) => setDoc(ref('public', 'info'), { noc: o }, { merge: true });
+  function nocAviso() {
+    const n = nocCfg(); if (!n || !(+n.p > 0)) return '';
+    const man = n.man && (!(+n.mh) || Date.now() < +n.mh), on = nocActivo(n), est = man && n.man === 'on' ? 'prendido a mano' : man && n.man === 'off' ? 'apagado a mano' : n.auto ? 'de ' + n.desde + ' a ' + n.hasta : 'apagado';
+    if (!on && !adm()) return '';
+    return '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:' + (on ? '#1D3FAF;color:#fff' : 'var(--line);color:var(--ink)') + ';font-size:14px;font-weight:700">' +
+      '<span style="flex:1;min-width:150px">🌙 Recargo nocturno +' + n.p + '% · ' + (on ? 'activo' : 'apagado') + (man || on ? ' (' + est + ')' : '') + '</span>' +
+      (adm() ? (on ? '<button class="x" data-al="nocoff" style="color:inherit;font-size:14px;text-decoration:underline">Apagar</button>' : '<button class="x" data-al="nocon" style="color:inherit;font-size:14px;text-decoration:underline">Prender ahora</button>') +
+        (man && n.auto ? '<button class="x" data-al="nocauto" style="color:inherit;font-size:14px;text-decoration:underline">Volver al horario</button>' : '') : '') + '</div>';
+  }
+  function nocManual(m) { const n = nocCfg(); if (!n) return; nocGuardar(Object.assign({}, n, { man: m, mh: m ? nocVence(n) : 0 })).then(() => setTimeout(renderCart, 150)).catch(failW); }
+  // Si el recargo se prende o se apaga (por horario o desde otro equipo), la venta en curso se recalcula.
+  let nocUlt = null;
+  setInterval(() => { const a = nocActivo(nocCfg()); if (a === nocUlt) return; const antes = nocUlt; nocUlt = a; if (antes !== null && X.tab() === 'caja' && S.cart.length && $('cjcart')) renderCart(); }, 30000);
+  function nocDlg() {
+    const n = Object.assign({ p: 15, auto: true, desde: '22:00', hasta: '06:00', man: '', red: 10, cat: false }, nocCfg() || {});
+    const o = modal('<b style="font-size:19px">🌙 Recargo nocturno</b><div class="k" style="margin-top:4px">Suma un porcentaje a todos los precios mientras está activo. Los precios de Stock no cambian: al apagarse vuelven a ser los de siempre.</div>' +
+      '<label>Porcentaje de recargo</label><input id="ncp" type="number" inputmode="decimal" min="0" max="200" step="0.5" value="' + (+n.p || '') + '" placeholder="Ej: 15">' +
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:700"><input id="nca" type="checkbox" style="width:auto"' + (n.auto ? ' checked' : '') + '> Se activa solo en un horario</label>' +
+      '<div class="row" id="nch"><div><label>Desde</label><input id="ncd" type="time" value="' + esc(n.desde) + '"></div><div><label>Hasta</label><input id="nch2" type="time" value="' + esc(n.hasta) + '"></div></div>' +
+      '<label>Redondear el precio hacia arriba</label><select id="ncr">' + [[0, 'Sin redondear'], [10, 'A los $10'], [50, 'A los $50'], [100, 'A los $100']].map((r) => '<option value="' + r[0] + '"' + (+n.red === r[0] ? ' selected' : '') + '>' + r[1] + '</option>').join('') + '</select>' +
+      '<div class="k" id="ncej" style="margin-top:4px"></div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:700"><input id="ncc" type="checkbox" style="width:auto"' + (n.cat ? ' checked' : '') + '> También en el catálogo online</label>' +
+      '<div class="k" style="margin-top:2px">Los clientes ven los precios con recargo mientras está activo.</div>' +
+      '<div class="k" style="margin-top:12px">También lo podés prender o apagar a mano desde la caja (solo administradores).</div>' +
+      '<button class="go" id="ncg">Guardar</button>' + (nocCfg() ? '<button class="go alt" id="ncx">Quitar el recargo nocturno</button>' : '') + '<button class="x" id="ncc0" style="display:block;margin:10px auto 0">Cancelar</button>');
+    const q = (id) => o.querySelector('#' + id);
+    const leer = () => ({ p: Math.max(0, Math.min(200, +q('ncp').value || 0)), auto: q('nca').checked, desde: q('ncd').value || '22:00', hasta: q('nch2').value || '06:00', man: n.man || '', red: +q('ncr').value || 0, cat: q('ncc').checked });
+    const ej = () => { const v = leer(); q('nch').style.display = v.auto ? '' : 'none'; q('ncej').textContent = v.p > 0 ? 'Ejemplo: un producto de ' + money(1120) + ' se cobra ' + money(conRecargo(1120, v)) + '.' : ''; };
+    o.addEventListener('input', ej); o.addEventListener('change', ej); ej();
+    q('ncc0').onclick = () => o.remove();
+    q('ncg').onclick = () => { const v = leer(); if (!(v.p > 0)) { alert('Poné el porcentaje de recargo (por ejemplo 15).'); return; } if (v.auto && v.desde === v.hasta) { alert('El horario "desde" y "hasta" no pueden ser iguales.'); return; }
+      nocGuardar(v).then(() => { o.remove(); setTimeout(renderCart, 150); alert(nocActivo(v) ? 'Listo: el recargo está activo ahora.' : 'Listo: el recargo quedó guardado' + (v.auto ? ' y se activa a las ' + v.desde + '.' : '. Prendelo desde la caja cuando lo necesites.')); }).catch(failW); };
+    if (q('ncx')) q('ncx').onclick = () => { if (!confirm('¿Quitar el recargo nocturno? Los precios quedan como en Stock.')) return; setDoc(ref('public', 'info'), { noc: deleteField() }, { merge: true }).then(() => { o.remove(); setTimeout(renderCart, 150); }).catch(failW); };
     return o;
   }
   function preciosDlg() {
@@ -2923,6 +2972,9 @@ export function createAlmacen(X) {
     else if (a === 'rm') { S.cart.splice(i, 1); renderCart(); }
     else if (a === 'wedit') { const l = S.cart[i], p = prod(l.id) || { n: l.n, pn: l.u }; weightDlg(Object.assign({}, p, { pn: l.u }), i); }
     else if (a === 'clear') { if (confirm('¿Vaciar la venta en curso?')) { S.cart = []; S.paga = ''; S.env = null; S.ped = null; renderCart(); } }
+    else if (a === 'nocon') nocManual('on');
+    else if (a === 'nocoff') nocManual(nocCfg() && nocCfg().auto && nocActivo(Object.assign({}, nocCfg(), { man: '' })) ? 'off' : '');
+    else if (a === 'nocauto') nocManual('');
     else if (a === 'envadd') { if (RPm()) RPm().dlg((v) => { S.env = v; renderCart(); }); }
     else if (a === 'envx') { S.env = null; renderCart(); }
     else if (a === 'aped') pedidoDlg();
@@ -3003,6 +3055,7 @@ export function createAlmacen(X) {
     else if (a === 'saver') saveRepo();
     else if (a === 'delc') delCompra(id);
     else if (a === 'precios') preciosDlg();
+    else if (a === 'noc') nocDlg();
     else if (a === 'mvcat') mvCatDlg();
     else if (a === 'catren') catRen(S.stCat);
     else if (a === 'pubre') { S.pubErr = ''; renderStock(); publish(); }

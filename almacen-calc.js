@@ -202,3 +202,33 @@ export function canalPedido(p) {
   if (!web && (p.cl || '') === 'Mostrador') return ['Mostrador', '#1D3FAF', '#FFFFFF'];
   return ['Retira' + (web ? ' · menú online' : ''), '#334155', '#FFFFFF'];
 }
+
+// Recargo nocturno (public/info.noc): un % que se suma a todos los precios en un horario o a mano, sin tocar
+// los precios guardados. noc = { p: %, auto: bool, desde: 'HH:MM', hasta: 'HH:MM', man: ''|'on'|'off',
+// red: redondeo en pesos (0, 10, 50, 100), cat: bool (también en el catálogo) }.
+const minutos = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t || '')); return m ? (+m[1] % 24) * 60 + (+m[2] % 60) : null; };
+export function nocActivo(noc, ahora) {
+  if (!noc || !(+noc.p > 0)) return false;
+  const f = ahora || new Date();
+  // El cambio a mano dura hasta la hora "hasta" (mh); después vuelve a mandar el horario.
+  const manual = noc.man && (!(+noc.mh) || f.getTime() < +noc.mh);
+  if (manual && noc.man === 'on') return true;
+  if ((manual && noc.man === 'off') || !noc.auto) return false;
+  const d = minutos(noc.desde), h = minutos(noc.hasta);
+  if (d == null || h == null || d === h) return false;
+  const m = f.getHours() * 60 + f.getMinutes();
+  return d < h ? m >= d && m < h : m >= d || m < h; // cruza la medianoche (ej. 22:00 a 06:00)
+}
+// Precio con el recargo, redondeado hacia arriba al múltiplo elegido.
+export function conRecargo(precio, noc) {
+  const v = (+precio || 0) * (1 + (+noc.p || 0) / 100), r = +noc.red || 0;
+  return r > 0 ? Math.ceil(v / r - 1e-9) * r : Math.round(v);
+}
+
+// Hasta cuándo dura un cambio a mano: la próxima vez que llega la hora "hasta" (0 = sin horario, no vence).
+export function nocVence(noc, ahora) {
+  const h = minutos(noc && noc.hasta); if (!noc || !noc.auto || h == null) return 0;
+  const f = new Date((ahora || new Date()).getTime()); const v = new Date(f.getFullYear(), f.getMonth(), f.getDate(), Math.floor(h / 60), h % 60);
+  if (v <= f) v.setDate(v.getDate() + 1);
+  return v.getTime();
+}
