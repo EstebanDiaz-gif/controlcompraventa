@@ -48,6 +48,7 @@ export function ticketHtml(t, cfg) {
   });
   h += '<hr>';
   if (t.dsc && t.dsc.m) h += fila('Descuento' + (t.dsc.t ? ' (' + esc(t.dsc.t) + ')' : ''), '-' + pesos(t.dsc.m));
+  if (t.rec && t.rec.m) h += fila(esc(String(t.rec.t || 'Recargo').replace(/^\S+\s/, '')), '+' + pesos(t.rec.m));
   if (t.env) h += fila('Envío', pesos(t.env));
   h += fila('TOTAL', pesos(t.tot), 'tot');
   if (t.pago) h += fila('Pago', esc(t.pago));

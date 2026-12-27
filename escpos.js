@@ -74,6 +74,7 @@ export function ticketEscpos(t, c) {
   });
   h.raya();
   if (t.dsc && t.dsc.m) h.lineas(fila('Descuento' + (t.dsc.t ? ' (' + t.dsc.t + ')' : ''), '-' + pesos(t.dsc.m), n));
+  if (t.rec && t.rec.m) h.lineas(fila(String(t.rec.t || 'Recargo'), '+' + pesos(t.rec.m), n));
   if (t.env) h.lineas(fila('Envío', pesos(t.env), n));
   h.negrita(1).tam('alto').lineas(fila('TOTAL', pesos(t.tot), n)).tam(0).negrita(0);
   if (t.pago) h.lineas(fila('Pago', t.pago, n));

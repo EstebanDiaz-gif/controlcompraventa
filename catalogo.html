@@ -1071,7 +1071,7 @@ html body.alm:not(.mk):not(.menu) .bnav .cartc{background:var(--ap)!important}
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getFirestore,collection,doc,getDoc,getDocs,onSnapshot,writeBatch,query,where,setDoc,updateDoc} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import {firebaseConfig} from './firebase-config.js';
-import {CATS_TIPO} from './almacen-calc.js';
+import {CATS_TIPO,nocActivo,conRecargo} from './almacen-calc.js';
 import {createCuenta} from './cuenta-cli.js';
 import {telKey,clubHash,clubCfg} from './clientes.js';
 import {PAGOS_URL} from './pagos-config.js';
@@ -1758,7 +1758,9 @@ r.addEventListener('click',function(e){if(mv){mv=false;return}var c=e.target.clo
 r.addEventListener('mouseenter',hold);
 $('rnl').onclick=function(){hold();ringGo(-1)};$('rnr').onclick=function(){hold();ringGo(1)};
 window.addEventListener('resize',ringLay)})();
-function draw(){
+// Recargo nocturno del negocio (si eligió mostrarlo en el catálogo): los precios se calculan sobre los de siempre.
+function nocAplicar(){var n=INFO&&INFO.noc,on=!!(n&&n.cat&&nocActivo(n));G.forEach(function(g){if(!g.b0)g.b0={pn:g.pn,pm:g.pm,pa:g.pa};['pn','pm','pa'].forEach(function(k){var v=g.b0[k];g[k]=on&&v?conRecargo(v,n):v})})}
+function draw(){nocAplicar();
 var t=key(Q).split(/\s+/).filter(Boolean);
 drawCats();drawPromos();drawDest();favUI();drawFoot();if(!ALM)almStories();try{mesaBar()}catch(e){}try{drawTz()}catch(e){}
 $('tools').hidden=!G.length&&!$('promos').hidden;
