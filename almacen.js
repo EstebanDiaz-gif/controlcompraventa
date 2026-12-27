@@ -2047,20 +2047,24 @@ export function createAlmacen(X) {
     const n = Object.assign({ p: 15, auto: true, desde: '22:00', hasta: '06:00', man: '', red: 10, cat: false }, nocCfg() || {});
     const o = modal('<b style="font-size:19px">🌙 Recargo nocturno</b><div class="k" style="margin-top:4px">Suma un porcentaje a todos los precios mientras está activo. Los precios de Stock no cambian: al apagarse vuelven a ser los de siempre.</div>' +
       '<label>Porcentaje de recargo</label><input id="ncp" type="number" inputmode="decimal" min="0" max="200" step="0.5" value="' + (+n.p || '') + '" placeholder="Ej: 15">' +
-      '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:700"><input id="nca" type="checkbox" style="width:auto"' + (n.auto ? ' checked' : '') + '> Se activa solo en un horario</label>' +
+      '<label style="margin-top:14px">¿Cómo se prende?</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      [[1, 'Automático', 'Se prende y se apaga solo en el horario'], [0, 'Manual', 'Lo prende y lo apaga un administrador desde la caja']].map((x) =>
+        '<label style="display:flex;flex-direction:column;gap:2px;margin:0;padding:10px 12px;border-radius:14px;border:2px solid var(--line);cursor:pointer;font-weight:800;color:var(--ink)"><span style="display:flex;gap:8px;align-items:center"><input type="radio" name="ncm" value="' + x[0] + '" style="width:auto;margin:0"' + (!!n.auto === !!x[0] ? ' checked' : '') + '>' + x[1] + '</span><small style="font-weight:500;line-height:1.3">' + x[2] + '</small></label>').join('') + '</div>' +
       '<div class="row" id="nch"><div><label>Desde</label><input id="ncd" type="time" value="' + esc(n.desde) + '"></div><div><label>Hasta</label><input id="nch2" type="time" value="' + esc(n.hasta) + '"></div></div>' +
       '<label>Redondear el precio hacia arriba</label><select id="ncr">' + [[0, 'Sin redondear'], [10, 'A los $10'], [50, 'A los $50'], [100, 'A los $100']].map((r) => '<option value="' + r[0] + '"' + (+n.red === r[0] ? ' selected' : '') + '>' + r[1] + '</option>').join('') + '</select>' +
       '<div class="k" id="ncej" style="margin-top:4px"></div>' +
       '<label style="display:flex;gap:8px;align-items:center;margin-top:14px;font-weight:700"><input id="ncc" type="checkbox" style="width:auto"' + (n.cat ? ' checked' : '') + '> También en el catálogo online</label>' +
-      '<div class="k" style="margin-top:2px">Los clientes ven los precios con recargo mientras está activo.</div>' +
-      '<div class="k" style="margin-top:12px">También lo podés prender o apagar a mano desde la caja (solo administradores).</div>' +
+      '<div class="k" style="margin-top:2px">Si lo tildás, los clientes ven los precios con recargo mientras está activo. Si no, el catálogo sigue con los precios de siempre.</div>' +
+      '<div class="k" id="ncman" style="margin-top:12px">En automático, un administrador igual puede apagarlo o prenderlo a mano desde la caja por esa noche.</div>' +
       '<button class="go" id="ncg">Guardar</button>' + (nocCfg() ? '<button class="go alt" id="ncx">Quitar el recargo nocturno</button>' : '') + '<button class="x" id="ncc0" style="display:block;margin:10px auto 0">Cancelar</button>');
     const q = (id) => o.querySelector('#' + id);
-    const leer = () => ({ p: Math.max(0, Math.min(200, +q('ncp').value || 0)), auto: q('nca').checked, desde: q('ncd').value || '22:00', hasta: q('nch2').value || '06:00', man: n.man || '', red: +q('ncr').value || 0, cat: q('ncc').checked });
-    const ej = () => { const v = leer(); q('nch').style.display = v.auto ? '' : 'none'; q('ncej').textContent = v.p > 0 ? 'Ejemplo: un producto de ' + money(1120) + ' se cobra ' + money(conRecargo(1120, v)) + '.' : ''; };
+    const autoSel = () => { const r = o.querySelector('input[name="ncm"]:checked'); return !!(r && r.value === '1'); };
+    const leer = () => ({ p: Math.max(0, Math.min(200, +q('ncp').value || 0)), auto: autoSel(), desde: q('ncd').value || '22:00', hasta: q('nch2').value || '06:00', man: n.man || '', red: +q('ncr').value || 0, cat: q('ncc').checked });
+    const ej = () => { const v = leer(); q('nch').style.display = v.auto ? '' : 'none'; q('ncman').textContent = v.auto ? 'En automático, un administrador igual puede apagarlo o prenderlo a mano desde la caja por esa noche.' : 'En manual, lo prendés y lo apagás con el botón que aparece arriba de la venta en curso, en la caja.'; o.querySelectorAll('input[name="ncm"]').forEach((r) => { r.closest('label').style.borderColor = r.checked ? '#1D3FAF' : ''; }); q('ncej').textContent = v.p > 0 ? 'Ejemplo: un producto de ' + money(1120) + ' se cobra ' + money(conRecargo(1120, v)) + '.' : ''; };
     o.addEventListener('input', ej); o.addEventListener('change', ej); ej();
     q('ncc0').onclick = () => o.remove();
     q('ncg').onclick = () => { const v = leer(); if (!(v.p > 0)) { alert('Poné el porcentaje de recargo (por ejemplo 15).'); return; } if (v.auto && v.desde === v.hasta) { alert('El horario "desde" y "hasta" no pueden ser iguales.'); return; }
+      if (!v.auto && n.auto) { v.man = ''; v.mh = 0; }
       nocGuardar(v).then(() => { o.remove(); setTimeout(renderCart, 150); alert(nocActivo(v) ? 'Listo: el recargo está activo ahora.' : 'Listo: el recargo quedó guardado' + (v.auto ? ' y se activa a las ' + v.desde + '.' : '. Prendelo desde la caja cuando lo necesites.')); }).catch(failW); };
     if (q('ncx')) q('ncx').onclick = () => { if (!confirm('¿Quitar el recargo nocturno? Los precios quedan como en Stock.')) return; setDoc(ref('public', 'info'), { noc: deleteField() }, { merge: true }).then(() => { o.remove(); setTimeout(renderCart, 150); }).catch(failW); };
     return o;
