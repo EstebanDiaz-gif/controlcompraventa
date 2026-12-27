@@ -1,0 +1,14 @@
+{
+  "name": "pruebas-reglas",
+  "private": true,
+  "type": "module",
+  "description": "Pruebas de firestore.rules en el emulador (proyecto demo-*, sin conexión a Firebase real)",
+  "scripts": {
+    "test": "node --test --test-reporter=spec reglas.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "5.0.2",
+    "firebase": "12.19.0",
+    "firebase-tools": "16.0.1"
+  }
+}

@@ -143,16 +143,22 @@ export function huellaInfo(info) {
 //   deps.stock() -> fichas        deps.info() -> public/info       deps.opciones() -> { cantidades }
 //   deps.leerCabecera() -> Promise<cabecera|null>   (1 lectura; solo cuando hay algo para publicar)
 //   deps.escribir(lista de [id, datos] con la cabecera al final, borrar: [id]) -> Promise
+//
+// Varios dispositivos: todos reciben cada cambio de stock, pero publica enseguida (5 s) solo el que lo hizo
+// (cambio(true): la foto del listener trae escrituras propias pendientes). Los demás (cambio(false)) solo
+// revisan a los 60-120 s por si ese dispositivo no llegó a publicar (se cerró, se quedó sin batería): leen la
+// cabecera y, si ya está al día, no escriben. Así las escrituras no se multiplican por la cantidad de equipos.
 export function crearPublicador(deps) {
-  let t = null, ocupado = false, otra = false, ultima = null, ultimaAt = 0, error = '';
+  let t = null, tAt = 0, ocupado = false, otra = false, ultima = null, ultimaAt = 0, error = '';
   const espera = deps.espera || 5000, VIGENCIA = deps.vigencia || 120000;
+  const ajena = deps.esperaAjena || (() => 60000 + Math.floor(Math.random() * 60000));
   function plan(cab) {
     const on = !!deps.encendido(), op = deps.opciones() || {};
     const res = on ? armar(deps.stock(), op) : { productos: [], fotos: {} };
     return planear(res, cab, Date.now(), { q: !!op.cantidades, on, ih: huellaInfo(deps.info()) });
   }
   function correr() {
-    t = null;
+    t = null; tAt = 0;
     if (!deps.listo()) return Promise.resolve(false);
     if (ocupado) { otra = true; return Promise.resolve(false); }
     // Sin cambios respecto de lo último que esta app leyó o publicó (hace menos de 2 minutos): ni lee ni escribe.
@@ -165,13 +171,19 @@ export function crearPublicador(deps) {
       if (!p.cambios) return false;
       return deps.escribir(p.escribir.concat([['cat', p.cabecera]]), p.borrar).then(() => { ultima = p.cabecera; ultimaAt = Date.now(); error = ''; return true; });
     }).catch((e) => { error = String((e && (e.code || e.message)) || e); ultima = null; if (deps.alFallar) deps.alFallar(e); return false; })
-      .finally(() => { ocupado = false; if (otra) { otra = false; pronto(); } });
+      .finally(() => { ocupado = false; if (otra) { otra = false; programar(espera); } });
   }
-  function pronto() { if (t) clearTimeout(t); t = setTimeout(correr, espera); }
+  // Programa una corrida; si ya hay una antes, se queda con la más próxima.
+  function programar(ms) {
+    const at = Date.now() + ms;
+    if (t && tAt <= at) return;
+    if (t) clearTimeout(t);
+    t = setTimeout(correr, ms); tAt = at;
+  }
   return {
-    cambio: pronto,                                  // lo llaman el listener del stock y el de public/info
-    ya() { if (t) { clearTimeout(t); return correr(); } return Promise.resolve(false); },
-    reiniciar() { if (t) clearTimeout(t); t = null; ultima = null; ultimaAt = 0; otra = false; error = ''; },
+    cambio(propio = true) { programar(propio ? espera : ajena()); },
+    ya() { if (t) { clearTimeout(t); t = null; tAt = 0; return correr(); } return Promise.resolve(false); },
+    reiniciar() { if (t) clearTimeout(t); t = null; tAt = 0; ultima = null; ultimaAt = 0; otra = false; error = ''; },
     error: () => error,
   };
 }

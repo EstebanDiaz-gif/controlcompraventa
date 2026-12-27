@@ -1,0 +1,42 @@
+# Pruebas de seguridad de firestore.rules en el emulador oficial de Firestore.
+# Proyecto "demo-pekeron-reglas": el emulador no se conecta con Firebase real y no publica nada.
+# Corre solo en ramas de desarrollo (nunca en main) o a mano.
+name: Reglas de Firestore (emulador)
+on:
+  push:
+    branches: ['fase-*']
+    paths: ['firestore.rules', 'pruebas-reglas/**', 'catpub.js', 'catpub.test.js', 'pedido.js', 'worker/**', '.github/workflows/reglas.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reglas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Pruebas unitarias (catálogo resumido y cobro)
+        run: node --test --test-reporter=spec catpub.test.js worker/index.test.js 2>&1 | tee unit.txt
+      - name: Instalar emulador
+        working-directory: pruebas-reglas
+        run: npm install --no-audit --no-fund && npx firebase setup:emulators:firestore
+      - name: Reglas paso A (las de esta rama)
+        working-directory: pruebas-reglas
+        run: npx firebase emulators:exec --only firestore --project demo-pekeron-reglas "PASO=A REGLAS=../firestore.rules npm test" 2>&1 | tee ../paso-a.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: Reglas paso B (stock cerrado)
+        working-directory: pruebas-reglas
+        run: ./paso-b.sh ../firestore.rules firestore.paso-b.rules && npx firebase emulators:exec --only firestore --project demo-pekeron-reglas "PASO=B REGLAS=firestore.paso-b.rules npm test" 2>&1 | tee ../paso-b.txt; test ${PIPESTATUS[0]} -eq 0
+      - name: Resumen
+        if: always()
+        run: |
+          for f in unit paso-a paso-b; do
+            [ -f $f.txt ] || continue
+            echo "### $f" >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+            grep -E "✔|✖|ℹ (tests|pass|fail)|not ok|Error" $f.txt | head -80 >> $GITHUB_STEP_SUMMARY
+            echo '```' >> $GITHUB_STEP_SUMMARY
+          done

@@ -50,5 +50,11 @@ with sync_playwright() as pw:
     t = pg.inner_text('body')
     ok('se está preparando' in t, 'D: sin resumen y con el stock cerrado muestra "se está preparando"')
     b.close()
+    # E: recargo nocturno de main (noc.cat) sobre precios del resumen: 32.000 + 10 % = 35.200
+    db = dict(con); db['stores/t1/public/info'] = dict(db['stores/t1/public/info'], noc={'p': 10, 'man': 'on', 'cat': True})
+    b, pg = abrir(pw, db, ['stores/t1/stock'])
+    t = pg.inner_text('body')
+    ok('35.200' in t and '32.000' not in t, 'E: recargo nocturno aplicado a los precios del resumen')
+    b.close()
 print('\n%d/%d' % (sum(1 for c, _ in res if c), len(res)))
 sys.exit(0 if all(c for c, _ in res) else 1)
