@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - name: Pruebas unitarias (catálogo resumido y cobro)
         run: node --test --test-reporter=spec catpub.test.js worker/index.test.js 2>&1 | tee unit.txt
       - name: Instalar emulador
