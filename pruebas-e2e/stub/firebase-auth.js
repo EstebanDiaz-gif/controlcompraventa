@@ -1,4 +1,4 @@
-export const getAuth = () => ({ currentUser: null });
+export const getAuth = () => ({ get currentUser() { const u = window.__USER; return u ? Object.assign({ getIdToken: async () => 'token-' + u.uid }, u) : null; } });
 export const onAuthStateChanged = (a, cb) => { setTimeout(() => cb(window.__USER || null), 0); return () => {}; };
 export const signOut = async () => {}; export const signInWithPopup = async () => { throw new Error('stub'); };
 export class GoogleAuthProvider {} export const signInAnonymously = async () => ({ user: null });

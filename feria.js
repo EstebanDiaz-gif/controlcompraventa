@@ -3,8 +3,12 @@
 // cualquiera en pekeronapp.com/<tienda>); no ve costos, ganancias ni ventas, y no escribe nada en Gestión.
 // Se guarda en feria/{sid} = { slug, prov, loc, cat, at } (las reglas dejan que lo cambie solo un administrador).
 import { doc, getDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 export const FERIA_URL = 'https://feria.pekeronapp.com';
+// Servidor del marketplace para conectar cuentas (fase 4.2). Dirección propia del proyecto de Cloudflare Pages
+// (no cambia ningún dominio). Lo que confirma el administrador lo verifica ese servidor con su token de Gestión.
+export const VINCULO_API = 'https://feria-pekeron.pages.dev/api/vinculo/';
 
 const PROVINCIAS = ['Buenos Aires', 'Ciudad de Buenos Aires', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba', 'Corrientes',
   'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa', 'La Rioja', 'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 'Salta',
@@ -27,6 +31,44 @@ function catSugerida(biz) {
 }
 
 const estado = {}; // sid → { cargado, d } (lo que hay guardado en feria/{sid})
+const vinc = {};   // sid → { paso: '' | 'codigo' | 'revisar', info, error, ocupado }
+const FIJOS = ['fu', 'fg', 'fa']; // autorización de la cuenta del marketplace (se conserva al guardar zona/categoría)
+
+async function llamar(accion, cuerpo) {
+  const u = getAuth().currentUser;
+  if (!u) throw new Error('Volvé a ingresar a Pekeron.');
+  let r;
+  try {
+    r = await fetch(VINCULO_API + accion, { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (await u.getIdToken()) }, body: JSON.stringify(cuerpo) });
+  } catch { throw new Error('Sin conexión. Probá de nuevo.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'No se pudo completar. Probá de nuevo.');
+  return d;
+}
+function vincHtml(sid, d) {
+  const v = vinc[sid] || (vinc[sid] = { paso: '' });
+  const err = v.error ? '<div class="k" role="alert" style="margin-top:8px;color:#B42318;font-weight:700">' + esc(v.error) + '</div>' : '';
+  let h = '<div style="margin-top:16px;padding:14px;border-radius:14px;background:var(--line)"><b>🔗 Cuenta del marketplace</b>';
+  if (d && d.fu) {
+    return h + '<div class="k" style="margin:4px 0 10px">✅ Tu tienda está conectada con una cuenta de vendedor del marketplace. Si ya no la usan, desconectala.</div>' +
+      '<button class="go alt" data-feria="vdesc">Desconectar cuenta</button>' + err + '</div>';
+  }
+  if (v.paso === 'revisar' && v.info) {
+    return h + '<div class="k" style="margin:4px 0 10px">Vas a conectar tu tienda con esta cuenta:</div>' +
+      '<div style="background:var(--card,#fff);border-radius:12px;padding:12px 14px;margin-bottom:10px"><b style="font-size:17px">' + esc(v.info.vendedor.nombre) + '</b><div class="k" style="margin:2px 0 0">' + esc(v.info.vendedor.email) + '</div></div>' +
+      '<div class="k" style="margin:0 0 10px">Confirmá solo si es tuya o de alguien de tu negocio.</div>' +
+      '<button class="go" data-feria="vconf"' + (v.ocupado ? ' disabled' : '') + '>' + (v.ocupado ? 'Conectando…' : 'Sí, conectar') + '</button>' +
+      '<button class="go alt" data-feria="vcancel" style="margin-top:8px">Cancelar</button>' + err + '</div>';
+  }
+  if (v.paso === 'codigo') {
+    return h + '<div class="k" style="margin:4px 0 10px">Escribí el código que te muestra el marketplace en <b>Mi negocio → Conectar mi tienda</b>.</div>' +
+      '<input id="fer_cod" maxlength="9" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH" style="font-size:22px;letter-spacing:.12em;text-align:center;text-transform:uppercase">' +
+      '<button class="go" data-feria="vver" style="margin-top:8px"' + (v.ocupado ? ' disabled' : '') + '>' + (v.ocupado ? 'Revisando…' : 'Continuar') + '</button>' +
+      '<button class="go alt" data-feria="vcancel" style="margin-top:8px">Cancelar</button>' + err + '</div>';
+  }
+  return h + '<div class="k" style="margin:4px 0 10px">¿Vendés también con una cuenta en el marketplace? Conectala para que tu tienda y tu cuenta queden unidas. Lo puede hacer solo un administrador.</div>' +
+    '<button class="go alt" data-feria="vini">Conectar cuenta</button>' + err + '</div>';
+}
 
 function leer(db, sid, alListo) {
   const e = estado[sid] || (estado[sid] = { cargado: false, d: null, pidiendo: false });
@@ -70,6 +112,7 @@ export function feriaCard(ctx) {
     h += '<div class="k" style="margin-top:10px">✅ Tu tienda está en la Feria. Los cambios de precios y stock se ven ahí en unos 10 minutos.</div>' +
       '<a class="go alt" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' +
       FERIA_URL + '/#tienda-' + encodeURIComponent(d.slug || p.slug) + '">Ver mi tienda en la Feria</a>';
+    h += vincHtml(ctx.sid, d);
   }
   return h + '</div>';
 }
@@ -78,6 +121,8 @@ export function feriaWire(el, ctx) {
   if (!el || el._feria) return;
   el._feria = 1;
   el.addEventListener('click', (ev) => {
+    const bv = ev.target.closest && ev.target.closest('[data-feria^="v"]');
+    if (bv) { vincClick(bv, ctx()); return; }
     const b = ev.target.closest && ev.target.closest('[data-feria="save"]');
     if (!b) return;
     const c = ctx();
@@ -93,6 +138,7 @@ export function feriaWire(el, ctx) {
       const loc = document.getElementById('fer_loc').value.trim();
       if (!loc) { b.disabled = false; alert('Escribí tu localidad, así te encuentran los que buscan cerca.'); return; }
       const d = { slug: String(p.slug || ''), prov: document.getElementById('fer_prov').value, loc: loc.slice(0, 60), cat: document.getElementById('fer_cat').value, at: Date.now() };
+      for (const k of FIJOS) if (e.d && e.d[k] != null) d[k] = e.d[k];   // no desconectar la cuenta al guardar
       tarea = setDoc(ref, d).then(() => { e.d = d; return 'Listo. Tus productos aparecen en la Feria en unos 10 minutos.'; });
     }
     tarea.then((msg) => { b.disabled = false; c.redibujar(); alert(msg); }).catch((er) => {
@@ -101,4 +147,48 @@ export function feriaWire(el, ctx) {
       else c.fail(er);
     });
   });
+}
+
+// Conectar / desconectar la cuenta del marketplace (fase 4.2). El servidor verifica el token de este
+// administrador, su rol actual en ESTA tienda y el código; recién después de guardar acá la autorización
+// (fu/fg, que solo un administrador puede escribir) confirma el vínculo.
+async function vincClick(b, c) {
+  const sid = c.sid, e = estado[sid] || {}, v = vinc[sid] || (vinc[sid] = { paso: '' }), ref = doc(c.db, 'feria', sid);
+  const acc = b.dataset.feria;
+  const listo = () => c.redibujar();
+  v.error = '';
+  if (acc === 'vini') { v.paso = 'codigo'; listo(); setTimeout(() => { const i = document.getElementById('fer_cod'); if (i) i.focus(); }, 50); return; }
+  if (acc === 'vcancel') { vinc[sid] = { paso: '' }; listo(); return; }
+  if (acc === 'vver') {
+    const codigo = (document.getElementById('fer_cod') || {}).value || '';
+    if (codigo.replace(/[\s-]/g, '').length !== 8) { v.error = 'El código tiene 8 letras y números.'; listo(); return; }
+    v.ocupado = true; v.codigo = codigo; listo();
+    try { v.info = await llamar('ver', { codigo }); if (v.info.sid !== sid) throw new Error('Ese código es para otra tienda.'); v.paso = 'revisar'; }
+    catch (er) { v.error = er.message; }
+    v.ocupado = false; listo(); return;
+  }
+  if (acc === 'vconf' && v.info) {
+    v.ocupado = true; listo();
+    const sin = Object.assign({}, e.d); for (const k of FIJOS) delete sin[k];
+    const con = Object.assign({}, sin, { fu: v.info.uid, fg: v.info.fg, fa: Date.now() });
+    try {
+      await setDoc(ref, con); e.d = con;
+      await llamar('confirmar', { codigo: v.codigo });
+      vinc[sid] = { paso: '' }; listo(); alert('Listo. La cuenta quedó conectada con tu tienda.'); return;
+    } catch (er) {
+      // Si el servidor no confirmó, se quita la autorización recién guardada.
+      try { await setDoc(ref, sin); e.d = sin; } catch { /* queda sin efecto: el servidor no creó el vínculo */ }
+      v.error = /permission/.test(String(er && (er.code || er.message))) ? 'Solo un administrador puede conectar la cuenta.' : er.message;
+    }
+    v.ocupado = false; listo(); return;
+  }
+  if (acc === 'vdesc') {
+    if (!confirm('¿Desconectar la cuenta del marketplace? Para volver a conectarla hace falta un código nuevo.')) return;
+    const sin = Object.assign({}, e.d); for (const k of FIJOS) delete sin[k];
+    try {
+      await setDoc(ref, sin); e.d = sin;
+      llamar('desvincular-gestion', { sid }).catch(() => { /* igual se corta en el próximo refresco del marketplace */ });
+      listo(); alert('Listo. La cuenta quedó desconectada.');
+    } catch (er) { v.error = er.message; listo(); }
+  }
 }

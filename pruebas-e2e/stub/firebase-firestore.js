@@ -19,7 +19,10 @@ export async function getDocs(q) {
   return { docs, size: docs.length, empty: !docs.length, forEach: (fn) => docs.forEach(fn) };
 }
 export function onSnapshot(r, cb, err) { (r.t === 'doc' ? getDoc(r) : getDocs(r)).then(cb, err || (() => {})); return () => {}; }
-export async function setDoc() {} export async function updateDoc() {} export async function deleteDoc() {}
+export async function setDoc(r, d, o) { const W = window.__DENEGAR_ESCRITURA || []; if (W.some((p) => r.ruta.startsWith(p))) throw Object.assign(new Error('denegado'), { code: 'permission-denied' });
+  DB()[r.ruta] = o && o.merge ? Object.assign({}, DB()[r.ruta], d) : JSON.parse(JSON.stringify(d)); (window.__ESCRITURAS || (window.__ESCRITURAS = [])).push(r.ruta); }
+export async function updateDoc(r, d) { DB()[r.ruta] = Object.assign({}, DB()[r.ruta], d); }
+export async function deleteDoc(r) { delete DB()[r.ruta]; }
 export const writeBatch = () => ({ set() {}, update() {}, delete() {}, commit: async () => {} });
 export const increment = (n) => n; export const deleteField = () => null; export const serverTimestamp = () => Date.now();
 export const arrayUnion = (...a) => a; export const runTransaction = async (db, fn) => fn({ get: getDoc, set() {}, update() {} });
