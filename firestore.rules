@@ -217,7 +217,12 @@ service cloud.firestore {
     match /feria/{sid} {
       allow read: if true;
       allow create, update: if isAdmin(sid)
-        && request.resource.data.keys().hasOnly(['slug', 'prov', 'loc', 'cat', 'at'])
+        && request.resource.data.keys().hasOnly(['slug', 'prov', 'loc', 'cat', 'at', 'fu', 'fg', 'fa'])
+        // Fase 4.2: autorización de la cuenta del marketplace (fu = su uid, fg = id del pedido confirmado, fa = fecha).
+        // La escribe solo un administrador; borrarla desconecta la cuenta.
+        && (!('fu' in request.resource.data) || (request.resource.data.fu is string && request.resource.data.fu.size() > 0 && request.resource.data.fu.size() <= 128))
+        && (!('fg' in request.resource.data) || (request.resource.data.fg is string && request.resource.data.fg.size() <= 40))
+        && (!('fa' in request.resource.data) || request.resource.data.fa is int)
         && request.resource.data.slug is string && request.resource.data.slug.size() <= 40
         && request.resource.data.prov is string && request.resource.data.prov.size() <= 40
         && request.resource.data.loc is string && request.resource.data.loc.size() <= 60

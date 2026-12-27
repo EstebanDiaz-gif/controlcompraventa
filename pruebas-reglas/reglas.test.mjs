@@ -115,3 +115,30 @@ if (PASO === 'A') {
     await assertSucceeds(getDoc(doc(anon(), `stores/${S}/public/cat_d0`)));
   });
 }
+
+// ---------- Fase 4.2: autorización de la cuenta del marketplace en feria/{sid} ----------
+const feriaDoc = (o = {}) => Object.assign({ slug: 'tienda', prov: 'Tucumán', loc: 'Yerba Buena', cat: 'ropa', at: 1766000000000 }, o);
+test('vínculo: solo un administrador guarda o borra la autorización (fu/fg/fa)', async () => {
+  await assertSucceeds(setDoc(doc(como('admin1'), `feria/${S}`), feriaDoc()));
+  await assertSucceeds(setDoc(doc(como('admin1'), `feria/${S}`), feriaDoc({ fu: 'uidMarketplace123', fg: 'ABCDEFGHJKLMNPQR', fa: 1766000000001 })));
+  await assertFails(setDoc(doc(como('emp1'), `feria/${S}`), feriaDoc({ fu: 'uidIntruso', fg: 'X', fa: 1 })));
+  await assertFails(setDoc(doc(como('intruso'), `feria/${S}`), feriaDoc({ fu: 'uidIntruso', fg: 'X', fa: 1 })));
+  await assertFails(setDoc(doc(anon(), `feria/${S}`), feriaDoc({ fu: 'uidIntruso' })));
+  await assertSucceeds(setDoc(doc(como('admin1'), `feria/${S}`), feriaDoc()));          // desconectar: sin fu/fg
+});
+test('vínculo: tipos y tamaños de la autorización', async () => {
+  const db = como('admin1');
+  await assertFails(setDoc(doc(db, `feria/${S}`), feriaDoc({ fu: '' })));
+  await assertFails(setDoc(doc(db, `feria/${S}`), feriaDoc({ fu: 'x'.repeat(129) })));
+  await assertFails(setDoc(doc(db, `feria/${S}`), feriaDoc({ fg: 'x'.repeat(41) })));
+  await assertFails(setDoc(doc(db, `feria/${S}`), feriaDoc({ fa: 'hoy' })));
+  await assertFails(setDoc(doc(db, `feria/${S}`), feriaDoc({ otro: 1 })));
+});
+test('vínculo: el servidor verifica el rol leyendo el miembro con el token del propio usuario', async () => {
+  await assertSucceeds(getDoc(doc(como('admin1'), `stores/${S}/members/admin1`)));
+  await assertSucceeds(getDoc(doc(como('emp1'), `stores/${S}/members/emp1`)));        // ve que es empleado: el servidor lo rechaza
+  await assertFails(getDoc(doc(como('emp1'), `stores/${S}/members/admin1`)));
+  await assertFails(getDoc(doc(como('intruso'), `stores/${S}/members/admin1`)));
+  await assertFails(getDoc(doc(anon(), `stores/${S}/members/admin1`)));
+  await assertSucceeds(getDoc(doc(anon(), `feria/${S}`)));                              // la autorización es pública (solo un uid)
+});
