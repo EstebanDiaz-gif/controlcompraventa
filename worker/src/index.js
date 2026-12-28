@@ -60,6 +60,19 @@ async function fsGet(env, path, token, mask) {
   if (!r.ok) return { status: r.status, data: null };
   const d = await r.json(); return { status: 200, data: fieldsToObj(d.fields || {}) };
 }
+// Fase 4.4: varios documentos en UNA subsolicitud (documents:batchGet). El plan gratis de Workers permite 50
+// subsolicitudes por pedido: una lista de precios grande ya no se acerca al límite. Devuelve datos en el mismo orden.
+async function fsVarios(env, paths) {
+  const base = fsBase(env), nombre = (p) => base.replace(/^https?:\/\/[^/]+\/v1\//, '') + p;
+  const out = new Map();
+  for (let i = 0; i < paths.length; i += 100) {
+    const parte = paths.slice(i, i + 100);
+    const r = await fetch(base.replace(/\/$/, '') + ':batchGet?key=' + env.FB_API_KEY, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ documents: parte.map(nombre) }) });
+    if (!r.ok) throw new Error('fs ' + r.status);
+    for (const x of await r.json()) if (x.found) out.set(x.found.name.split('/documents/')[1], fieldsToObj(x.found.fields || {}));
+  }
+  return paths.map((p) => out.get(p) || null);
+}
 async function fsList(env, path, mask) {
   const out = []; let tok = '';
   for (let i = 0; i < 20; i++) {
@@ -175,8 +188,8 @@ async function pagar(req, env) {
   let G;
   if (info.alm) {
     const L = await fsGet(env, 'stores/' + b.sid + '/public/lista', null, ['n']);
-    const n = Math.min(50, (L.data && L.data.n) || 0), partes = [];
-    for (let i = 0; i < n; i++) { const d = await fsGet(env, 'stores/' + b.sid + '/public/lista_d' + i); partes.push(d.data && d.data.p); }
+    const n = Math.min(50, (L.data && L.data.n) || 0);
+    const partes = n ? (await fsVarios(env, Array.from({ length: n }, (_, i) => 'stores/' + b.sid + '/public/lista_d' + i))).map((d) => d && d.p) : [];
     G = gruposLista(partes);
   } else {
     // Catálogo resumido que publica la app (public/cat + cat_d*): pocas lecturas y sin datos privados.

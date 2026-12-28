@@ -137,7 +137,7 @@ export function feriaWire(el, ctx) {
     } else {
       const loc = document.getElementById('fer_loc').value.trim();
       if (!loc) { b.disabled = false; alert('Escribí tu localidad, así te encuentran los que buscan cerca.'); return; }
-      const d = { slug: String(p.slug || ''), prov: document.getElementById('fer_prov').value, loc: loc.slice(0, 60), cat: document.getElementById('fer_cat').value, at: Date.now() };
+      const d = { slug: String(p.slug || ''), prov: document.getElementById('fer_prov').value, loc: loc.slice(0, 60), cat: document.getElementById('fer_cat').value, at: Date.now(), ca: Date.now() };
       for (const k of FIJOS) if (e.d && e.d[k] != null) d[k] = e.d[k];   // no desconectar la cuenta al guardar
       tarea = setDoc(ref, d).then(() => { e.d = d; return 'Listo. Tus productos aparecen en la Feria en unos 10 minutos.'; });
     }
@@ -170,7 +170,7 @@ async function vincClick(b, c) {
   if (acc === 'vconf' && v.info) {
     v.ocupado = true; listo();
     const sin = Object.assign({}, e.d); for (const k of FIJOS) delete sin[k];
-    const con = Object.assign({}, sin, { fu: v.info.uid, fg: v.info.fg, fa: Date.now() });
+    const con = Object.assign({}, sin, { fu: v.info.uid, fg: v.info.fg, fa: Date.now(), ca: Date.now() });
     try {
       await setDoc(ref, con); e.d = con;
       await llamar('confirmar', { codigo: v.codigo });
@@ -184,7 +184,7 @@ async function vincClick(b, c) {
   }
   if (acc === 'vdesc') {
     if (!confirm('¿Desconectar la cuenta del marketplace? Para volver a conectarla hace falta un código nuevo.')) return;
-    const sin = Object.assign({}, e.d); for (const k of FIJOS) delete sin[k];
+    const sin = Object.assign({}, e.d, { ca: Date.now() }); for (const k of FIJOS) delete sin[k];
     try {
       await setDoc(ref, sin); e.d = sin;
       llamar('desvincular-gestion', { sid }).catch(() => { /* igual se corta en el próximo refresco del marketplace */ });

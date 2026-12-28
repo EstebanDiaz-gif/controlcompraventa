@@ -25,6 +25,7 @@ function entorno(docs) {
   };
   globalThis.fetch = async (url, o = {}) => {
     url = String(url); calls.push({ url, o });
+    if (url.includes(':batchGet')) return Response.json(JSON.parse(o.body).documents.map((n) => { const p = n.split('/documents/')[1]; return p in docs ? { found: { name: n, fields: toFs(docs[p]).mapValue.fields } } : { missing: n }; }));
     const fs = url.match(/documents\/([^?]+)/);
     if (fs) {
       const path = decodeURIComponent(fs[1]), auth = (o.headers || {}).Authorization || '';
@@ -159,4 +160,13 @@ test('fotos de la base pública: solo de Open Food Facts', async () => {
   assert.equal(r.status, 200); assert.equal(r.headers.get('Access-Control-Allow-Origin'), '*'); assert.equal((await r.arrayBuffer()).byteLength, 2000);
   r = await W.fetch(new Request('https://pagos.test/img?u=' + encodeURIComponent('https://malo.com/x.jpg')), env);
   assert.equal(r.status, 400);
+});
+
+test('fase 4.4: una lista de precios de 40 bloques se lee en una sola subsolicitud (límite de 50 del plan gratis)', async () => {
+  const D = { 'stores/s3/public/info': { enabled: true, alm: true, name: 'Almacén grande', pagos: { mpa: { on: true, p: 0 } } }, 'stores/s3/public/lista': { n: 40 } };
+  for (let i = 0; i < 40; i++) D['stores/s3/public/lista_d' + i] = { p: [{ i: 'x' + i, n: 'Producto ' + i, p: 1000 + i, q: 5 }] };
+  const { env, kv, calls } = entorno(D); kv.set('tok:s3', JSON.stringify({ at: 'AT', exp: Date.now() + 1e10 }));
+  const r = await W.fetch(req('/pagar', { sid: 's3', items: [{ k: 'x39', q: 1 }], total: 1039, vuelta: 'https://pekeronapp.com/alm' }), env);
+  assert.equal(r.status, 200);
+  assert.ok(calls.length <= 8, 'subsolicitudes: ' + calls.length);
 });

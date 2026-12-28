@@ -196,7 +196,7 @@ export function createAlmacen(X) {
       .then(() => (imgChanged ? subir(tandasDe(L.imgs.map((c, k) => ['lista_i' + k, { f: c }])))
         .then(() => setDoc(R('lista'), { h: L.h, n: L.data.length, count: L.count, hi: L.hi, ni: L.imgs.length, at: Date.now() }))
         .then(() => borrar(sobranI)) : null))
-      .then(() => { if (S.pubErr) { S.pubErr = ''; if (X.tab() === 'stk') renderStock(); } })
+      .then(() => { if ((dataChanged || imgChanged) && X.feriaCa) X.feriaCa(); if (S.pubErr) { S.pubErr = ''; if (X.tab() === 'stk') renderStock(); } })
       .catch((e) => {
         console.error('Catálogo: no se pudo publicar', e);
         S.pubErr = deny(e) ? 'Firebase no dejó guardar el catálogo (faltan permisos o reglas).' : /size|payload|too large|exceeds/i.test(String(e && (e.message || e.code))) ? 'Hay una foto demasiado pesada.' : 'Falló la conexión con Firebase (' + String((e && (e.code || e.message)) || e).slice(0, 80) + ').';

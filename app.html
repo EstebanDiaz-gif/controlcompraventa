@@ -349,8 +349,11 @@ leerCabecera:function(){return getDoc(doc(db,'stores',SID,'public','cat')).then(
 escribir:function(docs,borrar){var sid=SID,R=function(k){return doc(db,'stores',sid,'public',k)},cab=docs.pop(),t=[],cur=[],tam=0;
 docs.forEach(function(x){var z=JSON.stringify(x[1]).length;if(cur.length&&(tam+z>7000000||cur.length>=400)){t.push(cur);cur=[];tam=0}cur.push(x);tam+=z});if(cur.length)t.push(cur);
 return t.reduce(function(pr,l){return pr.then(function(){var b=writeBatch(db);l.forEach(function(x){b.set(R(x[0]),x[1])});return b.commit()})},Promise.resolve())
-.then(function(){var b=writeBatch(db);b.set(R(cab[0]),cab[1]);borrar.forEach(function(k){b.delete(R(k))});return b.commit()})},
+.then(function(){var b=writeBatch(db);b.set(R(cab[0]),cab[1]);borrar.forEach(function(k){b.delete(R(k))});return b.commit()}).then(function(){feriaCa()})},
 alFallar:function(e){console.warn('Catálogo resumido: no se pudo publicar',e)}});
+// Fase 4.4: avisa al marketplace que el catálogo cambió (feria/{sid}.ca). Así el marketplace solo relee las tiendas
+// que cambiaron. Si la tienda no está en el marketplace (no hay feria/{sid}), las reglas lo rechazan y no se reintenta por 6 h.
+var FCA={no:0};function feriaCa(){var sid=SID;if(!sid||Date.now()<FCA.no)return;setDoc(doc(db,'feria',sid),{ca:Date.now()},{merge:true}).catch(function(){FCA.no=Date.now()+6*3600000})}
 // Si la app se cierra o se minimiza con cambios todavía sin publicar, se publican en ese momento.
 document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden')CATP.ya()});
 window.addEventListener('online',function(){CATP.cambio()});
@@ -532,7 +535,7 @@ var srv=biz()=='servicios',low=null;try{low=stkRows().filter(function(g){return 
 return {ganMes:sell-cost+envc+(sv?sv.net:0)-gTotal(m),ventasMes:sell,ventasPrev:ROLE=='admin'?vp:null,ventasHoy:vh,nHoy:nh,unidHoy:uh,deudores:deudores,deuda:deuda,cajaEf:null,
 stockBajo:srv?null:low,stkTab:'stk',venta:srv?['att','Atender a un cliente']:['caja','Nueva venta'],stock:srv?(isAgBiz()?['agd','Ver la agenda']:null):['stk','Gestionar stock'],fiado:'fia',resTab:ROLE=='admin'?'res':''}}
 function pedSync(){var p=PUB||{};if(SID&&ROLE&&!SOP&&biz()=='almacen'&&p.enabled&&p.ped&&p.ped.on&&(puede('ped')||puede('coc'))){PD.start(SID);funAbrir()}else PD.stop()}
-var ALM=createAlmacen({catLink:function(){return catLink()},sorteo:SO,pc:function(){return pcOn()},show:function(t){show(t);window.scrollTo(0,0)},cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
+var ALM=createAlmacen({feriaCa:function(){feriaCa()},catLink:function(){return catLink()},sorteo:SO,pc:function(){return pcOn()},show:function(t){show(t);window.scrollTo(0,0)},cupon:cupon,ini:function(){iniDraw()},inicioTab:function(){return gasNow()?'ini':'res'},fotosDemo:PAGOS_URL?{buscar:function(q){return pushFetch('/fotos/buscar',{q:q,p:1})},proxy:PAGOS_URL+'/img'}:null,volver:function(a){if(a=='mesas')PD.mesas()},pedOn:function(){return PD.on()},guardarPedido:function(d){return PD.guardarMostrador(d)},db:db,$:$,esc:esc,money:money,today:today,rnd:rnd,mlabel:mlabel,hist:function(id){if(ROLE=='admin')openHist({k:'p',id:id})},isAdm:function(){return ROLE=='admin'},
 fail:function(e){fail(e)},canWrite:function(){return canWrite()},blockedCard:function(){return blockedCard()},nm:function(){return nm()},
 readPhoto:function(f,cb){readPhoto(f,cb)},gTotal:function(m){return gTotal(m)},
 sid:function(){return SID},pub:function(){return PUB},role:function(){return ROLE},user:function(){return U},st:function(){return ST},sname:function(){return SNAME},tab:function(){return TAB},

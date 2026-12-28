@@ -142,3 +142,15 @@ test('vínculo: el servidor verifica el rol leyendo el miembro con el token del 
   await assertFails(getDoc(doc(anon(), `stores/${S}/members/admin1`)));
   await assertSucceeds(getDoc(doc(anon(), `feria/${S}`)));                              // la autorización es pública (solo un uid)
 });
+test('fase 4.4: cualquier miembro marca el cambio de catálogo (ca) y nada más', async () => {
+  await assertSucceeds(setDoc(doc(como('admin1'), `feria/${S}`), feriaDoc({ fu: 'uidMarketplace123', fg: 'ABCDEFGHJKLMNPQR', fa: 1, ca: 1 })));
+  await assertSucceeds(setDoc(doc(como('emp1'), `feria/${S}`), { ca: Date.now() }, { merge: true }));   // el empleado que publicó
+  await assertFails(setDoc(doc(como('emp1'), `feria/${S}`), { ca: Date.now(), fu: 'uidIntruso' }, { merge: true }));
+  await assertFails(setDoc(doc(como('emp1'), `feria/${S}`), { ca: 'ahora' }, { merge: true }));
+  await assertFails(setDoc(doc(como('emp1'), `feria/${S}`), { ca: Date.now(), loc: 'Otra' }, { merge: true }));
+  await assertFails(setDoc(doc(como('intruso'), `feria/${S}`), { ca: Date.now() }, { merge: true }));
+  await assertFails(setDoc(doc(anon(), `feria/${S}`), { ca: Date.now() }, { merge: true }));
+  // si la tienda no está en el marketplace, marcar ca no la agrega
+  await assertFails(setDoc(doc(como('emp1'), 'feria/otraTienda'), { ca: Date.now() }, { merge: true }));
+  await assertFails(setDoc(doc(como('admin1'), `feria/${S}`), feriaDoc({ ca: 'x' })));
+});

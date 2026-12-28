@@ -216,8 +216,13 @@ service cloud.firestore {
     // Cualquiera lo lee (la Feria lista las tiendas). Solo un administrador de esa tienda lo prende, cambia o apaga.
     match /feria/{sid} {
       allow read: if true;
+      // Fase 4.4: ca = momento del último cambio del catálogo público (lo marca cualquier dispositivo del equipo al
+      // publicar). El marketplace consulta solo las tiendas con ca nuevo en vez de releer todas las cabeceras.
+      allow update: if isMember(sid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ca'])
+        && request.resource.data.ca is int;
       allow create, update: if isAdmin(sid)
-        && request.resource.data.keys().hasOnly(['slug', 'prov', 'loc', 'cat', 'at', 'fu', 'fg', 'fa'])
+        && request.resource.data.keys().hasOnly(['slug', 'prov', 'loc', 'cat', 'at', 'fu', 'fg', 'fa', 'ca'])
+        && (!('ca' in request.resource.data) || request.resource.data.ca is int)
         // Fase 4.2: autorización de la cuenta del marketplace (fu = su uid, fg = id del pedido confirmado, fa = fecha).
         // La escribe solo un administrador; borrarla desconecta la cuenta.
         && (!('fu' in request.resource.data) || (request.resource.data.fu is string && request.resource.data.fu.size() > 0 && request.resource.data.fu.size() <= 128))
