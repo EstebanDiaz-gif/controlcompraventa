@@ -8,7 +8,9 @@ import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-aut
 export const FERIA_URL = 'https://feria.pekeronapp.com';
 // Servidor del marketplace para conectar cuentas (fase 4.2). Dirección propia del proyecto de Cloudflare Pages
 // (no cambia ningún dominio). Lo que confirma el administrador lo verifica ese servidor con su token de Gestión.
-export const VINCULO_API = 'https://feria-pekeron.pages.dev/api/vinculo/';
+import { entornoPruebas } from './firebase-config.js';
+// Fase 4.4: el entorno de pruebas de Gestión habla con el entorno de pruebas del marketplace (nunca con el real).
+export const VINCULO_API = entornoPruebas ? 'https://pekeron-mkt-pruebas.pages.dev/api/vinculo/' : 'https://feria-pekeron.pages.dev/api/vinculo/';
 
 const PROVINCIAS = ['Buenos Aires', 'Ciudad de Buenos Aires', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba', 'Corrientes',
   'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa', 'La Rioja', 'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 'Salta',
