@@ -5,7 +5,10 @@
 import { doc, getDoc, setDoc, deleteDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { getAuth } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
+// Dirección pública del marketplace: el ÚNICO lugar de Gestión donde se cambia al pasar al dominio definitivo.
+// (VINCULO_API usa la dirección propia de Cloudflare Pages, que no cambia con el dominio.)
 export const FERIA_URL = 'https://feria.pekeronapp.com';
+const FERIA_HOST = FERIA_URL.replace(/^https:\/\//, '');
 // Servidor del marketplace para conectar cuentas (fase 4.2). Dirección propia del proyecto de Cloudflare Pages
 // (no cambia ningún dominio). Lo que confirma el administrador lo verifica ese servidor con su token de Gestión.
 import { entornoPruebas } from './firebase-config.js';
@@ -93,7 +96,7 @@ export function feriaCard(ctx) {
   const d = (e && e.d) || null;
   const on = !!d;
   const cab = '<div class="card" id="feria-card"><b>🛍️ Feria Pekerón</b><div class="k" style="margin:4px 0 0">Mostrá tus productos también en ' +
-    '<b>feria.pekeronapp.com</b>, el marketplace gratis de Tucumán: te encuentran por categoría y zona, y te escriben a tu WhatsApp. ' +
+    '<b>' + FERIA_HOST + '</b>, el marketplace gratis de Tucumán: te encuentran por categoría y zona, y te escriben a tu WhatsApp. ' +
     'Sin comisiones. Solo se ve lo mismo que tu catálogo (nunca costos ni ventas) y lo podés apagar cuando quieras.</div>';
   if (!e || !e.cargado) return cab + '<div class="k" style="margin-top:10px">Cargando…</div></div>';
   if (!p.enabled || !p.slug) {
