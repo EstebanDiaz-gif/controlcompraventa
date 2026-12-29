@@ -2087,7 +2087,7 @@ if(b.dataset.sopx){sopSalir();return}
 if(b.dataset.sopm){setDoc(doc(db,'stores',SID,'members',U.uid),{sop:true,name:'Soporte Pekeron'},{merge:true}).catch(fail);return}
 if(confirm('¿Quitarle el acceso al soporte de Pekeron?'))deleteDoc(doc(db,'stores',SID,'members',b.dataset.sopq)).catch(fail)});
 // Feria Pekerón: ver feria.js
-function feriaCtx(){return {db:db,sid:SID,admin:ROLE=='admin'&&!SOP,pub:PUB,biz:biz(),fail:fail,redibujar:function(){if($('s-team'))drawTeam()}}}
+function feriaCtx(){return {db:db,sid:SID,admin:ROLE=='admin'&&!SOP,pub:PUB,biz:biz(),fail:fail,catalogo:{forzar:function(){return CATP.forzar()},estado:function(){return CATP.estado()},stock:function(){return ST.length}},redibujar:function(){if($('s-team'))drawTeam()}}}
 // Ajustes (antes "Equipo"): primero el link del catálogo y 4 grupos; tocás uno y ves solo lo suyo.
 var EQG='';
 var EQGR=[['cat','🛍️','Mi catálogo','Link, logo, WhatsApp, horario, portada, destacados, historias y medios de pago'],

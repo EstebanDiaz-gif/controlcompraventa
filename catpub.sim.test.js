@@ -32,7 +32,9 @@ function nube(inicial) {
     await dormir(2);
     for (const [id, x] of cambios) (x == null ? N.stock.delete(id) : N.stock.set(id, copia(x)));
     for (const d of N.devs) if (d !== origen && d.online) {                      // listener de los demás
-      setTimeout(() => { for (const [id, x] of cambios) (x == null ? d.st.delete(id) : d.st.set(id, copia(x))); d.P.cambio(false); }, 4);
+      // Como Firestore: el listener entrega el estado VIGENTE del documento en la nube (no el valor viejo que viajaba
+      // con el cambio). Antes la simulación podía pisar un valor nuevo con uno anterior y fallar de forma aleatoria.
+      setTimeout(() => { for (const [id] of cambios) (N.stock.has(id) ? d.st.set(id, copia(N.stock.get(id))) : d.st.delete(id)); d.P.cambio(false); }, 4);
     }
   };
   // Una operación de la app: escribe en su copia local (como Firestore con caché) y la sube si hay conexión.
@@ -153,7 +155,7 @@ test('publicaciones simultáneas de dos dispositivos terminan en el resumen corr
       N.hacer([b, c, a][i % 3], [['zr1|39', { ...base['zr1|39'], q: i % 2 ? 0 : 3 }]]),
     ]);
   }
-  await N.calma(); await N.calma();
+  await N.calma(); await N.calma(); await N.calma(); await N.calma();
   igual(N, 'tras la ráfaga');
 });
 

@@ -114,9 +114,55 @@ export function feriaCard(ctx) {
     h += '<div class="k" style="margin-top:10px">✅ Tu tienda está en la Feria. Los cambios de precios y stock se ven ahí en unos 10 minutos.</div>' +
       '<a class="go alt" style="display:block;box-sizing:border-box;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="' +
       FERIA_URL + '/#tienda-' + encodeURIComponent(d.slug || p.slug) + '">Ver mi tienda en la Feria</a>';
+    h += diagHtml(ctx);
     h += vincHtml(ctx.sid, d);
   }
   return h + '</div>';
+}
+
+// ---------- Diagnóstico del catálogo en la Feria (fase 4.5) ----------
+// Lee solo la cabecera pública (stores/{sid}/public/cat: cantidad de productos y fecha) una vez por apertura de Ajustes.
+// "Publicar ahora" vuelve a armar el resumen con el stock que la app ya tiene en memoria y escribe únicamente
+// public/cat*; nunca toca el stock, las ventas ni los costos.
+const diag = {}; // sid → { leido, cab, leyendo, msg, ocupado }
+function fechaCorta(ms) {
+  if (!ms) return '';
+  const m = Math.round((Date.now() - ms) / 60000);
+  if (m < 1) return 'recién';
+  if (m < 60) return 'hace ' + m + ' min';
+  if (m < 1440) return 'hace ' + Math.round(m / 60) + ' h';
+  return 'hace ' + Math.round(m / 1440) + ' días';
+}
+function diagHtml(ctx) {
+  const g = diag[ctx.sid] || (diag[ctx.sid] = {});
+  if (!g.leido && !g.leyendo) {
+    g.leyendo = true;
+    getDoc(doc(ctx.db, 'stores', ctx.sid, 'public', 'cat')).then((s) => { g.cab = s.exists() ? s.data() : null; })
+      .catch(() => { g.cab = undefined; }).finally(() => { g.leido = true; g.leyendo = false; ctx.redibujar(); });
+  }
+  const st = ctx.catalogo ? ctx.catalogo.estado() : null;
+  const cab = (st && st.cabecera && st.publicadoAt) ? st.cabecera : g.cab;
+  let txt;
+  if (!g.leido) txt = 'Revisando tu catálogo en la Feria…';
+  else if (cab === undefined) txt = '⚠️ No se pudo revisar ahora (¿sin conexión?).';
+  else if (!cab || !cab.count) txt = '⚠️ Tu catálogo todavía no está publicado en la Feria. Tocá <b>Publicar ahora</b>.';
+  else if (cab.on === false) txt = '⚠️ Tu catálogo está apagado. Activá el <b>Catálogo para tus clientes</b>.';
+  else txt = '✅ ' + cab.count + ' producto' + (cab.count === 1 ? '' : 's') + ' publicado' + (cab.count === 1 ? '' : 's') + ' en la Feria · actualizado ' + fechaCorta(cab.at);
+  if (st && st.error) txt += '<br>⚠️ Último intento con error: ' + esc(st.error);
+  if (g.msg) txt += '<br>' + esc(g.msg);
+  return '<div class="k" id="fer_diag" style="margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--line)">' + txt +
+    '<button class="go alt" data-feria="pub" style="margin-top:8px"' + (g.ocupado ? ' disabled' : '') + '>' + (g.ocupado ? 'Publicando…' : 'Publicar ahora') + '</button></div>';
+}
+function publicarAhora(c) {
+  const g = diag[c.sid] || (diag[c.sid] = {});
+  if (!c.catalogo || g.ocupado) return;
+  g.ocupado = true; g.msg = ''; c.redibujar();
+  c.catalogo.forzar().then((escribio) => {
+    const st = c.catalogo.estado();
+    g.msg = escribio === 'espera' ? 'La app todavía está cargando tus productos (o estás sin conexión). Probá en unos segundos.' : st.error ? '' : (escribio ? 'Listo: catálogo publicado. La Feria lo muestra en unos minutos.' : 'Ya estaba al día: no hizo falta publicar nada.');
+    if (st.cabecera) g.cab = st.cabecera;
+  }).catch(() => { g.msg = 'No se pudo publicar. Probá de nuevo con conexión.'; })
+    .finally(() => { g.ocupado = false; c.redibujar(); });
 }
 
 export function feriaWire(el, ctx) {
@@ -125,6 +171,7 @@ export function feriaWire(el, ctx) {
   el.addEventListener('click', (ev) => {
     const bv = ev.target.closest && ev.target.closest('[data-feria^="v"]');
     if (bv) { vincClick(bv, ctx()); return; }
+    if (ev.target.closest && ev.target.closest('[data-feria="pub"]')) { publicarAhora(ctx()); return; }
     const b = ev.target.closest && ev.target.closest('[data-feria="save"]');
     if (!b) return;
     const c = ctx();
@@ -141,7 +188,8 @@ export function feriaWire(el, ctx) {
       if (!loc) { b.disabled = false; alert('Escribí tu localidad, así te encuentran los que buscan cerca.'); return; }
       const d = { slug: String(p.slug || ''), prov: document.getElementById('fer_prov').value, loc: loc.slice(0, 60), cat: document.getElementById('fer_cat').value, at: Date.now(), ca: Date.now() };
       for (const k of FIJOS) if (e.d && e.d[k] != null) d[k] = e.d[k];   // no desconectar la cuenta al guardar
-      tarea = setDoc(ref, d).then(() => { e.d = d; return 'Listo. Tus productos aparecen en la Feria en unos 10 minutos.'; });
+      // Fase 4.5: al sumarse, el catálogo resumido se publica en el momento (si no, la Feria lo mostraría como pendiente).
+      tarea = setDoc(ref, d).then(() => { e.d = d; if (c.catalogo) c.catalogo.forzar().catch(() => {}); return 'Listo. Tus productos aparecen en la Feria en unos 10 minutos.'; });
     }
     tarea.then((msg) => { b.disabled = false; c.redibujar(); alert(msg); }).catch((er) => {
       b.disabled = false;

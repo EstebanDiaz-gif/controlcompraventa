@@ -114,3 +114,35 @@ test('el cobro con Mercado Pago calcula igual con el resumen que con el stock', 
   const b = calcularPedido({ items, G: G1, info: {}, promos: [], now: 1 });
   assert.equal(a.ok, true); assert.equal(b.total, a.total);
 });
+
+// ---------- Fase 4.5: primera revisión inmediata, publicar ahora y estado ----------
+test('fase 4.5: la primera revisión después de abrir la tienda es inmediata (no 1-2 min) y las siguientes ajenas esperan', async () => {
+  const llamadas = [];
+  const P = crearPublicador({ listo: () => true, encendido: () => true, stock: () => [{ id: 'a', n: 'Remera', pn: 100, q: 2 }], info: () => ({ name: 'X' }),
+    opciones: () => ({}), leerCabecera: async () => { llamadas.push('leer'); return null; }, escribir: async () => { llamadas.push('escribir'); },
+    espera: 5, esperaAjena: () => 100000 });
+  P.cambio(false);                       // primera: aunque no sea un cambio propio, revisa enseguida
+  await new Promise((r) => setTimeout(r, 40));
+  assert.deepEqual(llamadas, ['leer', 'escribir']);
+  P.cambio(false);                       // siguientes ajenas: esperan (100 s en esta prueba)
+  await new Promise((r) => setTimeout(r, 40));
+  assert.equal(llamadas.length, 2);
+  assert.equal(P.estado().pendiente, true);
+  P.reiniciar();
+  assert.equal(P.estado().pendiente, false);
+});
+
+test('fase 4.5: forzar() publica ahora, informa el estado y no hace nada si la app no está lista', async () => {
+  let listo = false, escritos = 0;
+  const P = crearPublicador({ listo: () => listo, encendido: () => true, stock: () => [{ id: 'a', n: 'Remera', pn: 100, q: 2 }], info: () => ({ name: 'X' }),
+    opciones: () => ({}), leerCabecera: async () => null, escribir: async () => { escritos++; } });
+  assert.equal(await P.forzar(), 'espera');
+  assert.equal(escritos, 0);
+  listo = true;
+  assert.equal(await P.forzar(), true);
+  assert.equal(escritos, 1);
+  const e = P.estado();
+  assert.equal(e.error, '');
+  assert.ok(e.publicadoAt > 0);
+  assert.equal(e.cabecera.count, 1);
+});

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeEnv } from './fakedb.js';
-import * as H from '../lib/handlers.js';
+import * as H from './handlers.js';
+import { DEFAULT_CONFIG } from './plans.js';
 
 const OWNER = 'uOwner';
 const rejects = (p, code) => assert.rejects(p, (e) => e instanceof H.AppError && (!code || e.code === code));
@@ -11,14 +12,14 @@ async function inviteAndJoin(env, sid, adminUid, role, uid) {
   return H.joinStore(env.deps, { uid, email: uid + '@x.com', code });
 }
 
-test('crear tienda: prueba de 14 días, el creador queda como administrador', async () => {
+test('crear tienda: prueba gratuita (días de plans.js), el creador queda como administrador', async () => {
   const env = makeEnv();
   const r = await newStoreFor(env, 'u1', '  Pekeron  ');
   assert.equal(r.name, 'Pekeron'); assert.equal(r.trial, true);
   assert.equal(env.data.get(`stores/${r.sid}/members/u1`).role, 'admin');
   const a = env.data.get(`stores/${r.sid}/billing/access`);
   assert.equal(a.state, 'trial'); assert.equal(a.trialStartMs, env.clock.t);
-  assert.ok(a.activeUntil && a.activeUntilMs === env.clock.t + 14 * 86400000);
+  assert.ok(a.activeUntil && a.activeUntilMs === env.clock.t + DEFAULT_CONFIG.trialDays * 86400000);
 });
 test('el nombre de la tienda es obligatorio', async () => {
   await rejects(newStoreFor(makeEnv(), 'u1', '   '), 'invalid-argument');

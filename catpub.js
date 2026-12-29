@@ -149,7 +149,7 @@ export function huellaInfo(info) {
 // revisan a los 60-120 s por si ese dispositivo no llegó a publicar (se cerró, se quedó sin batería): leen la
 // cabecera y, si ya está al día, no escriben. Así las escrituras no se multiplican por la cantidad de equipos.
 export function crearPublicador(deps) {
-  let t = null, tAt = 0, ocupado = false, otra = false, ultima = null, ultimaAt = 0, error = '';
+  let t = null, tAt = 0, ocupado = false, otra = false, ultima = null, ultimaAt = 0, error = '', primera = true, publicadoAt = 0;
   const espera = deps.espera || 5000, VIGENCIA = deps.vigencia || 120000;
   const ajena = deps.esperaAjena || (() => 60000 + Math.floor(Math.random() * 60000));
   function plan(cab) {
@@ -169,7 +169,7 @@ export function crearPublicador(deps) {
       if (!cab && !deps.encendido()) return false;          // nunca tuvo catálogo: no hay nada que publicar ni apagar
       const p = plan(cab);
       if (!p.cambios) return false;
-      return deps.escribir(p.escribir.concat([['cat', p.cabecera]]), p.borrar).then(() => { ultima = p.cabecera; ultimaAt = Date.now(); error = ''; return true; });
+      return deps.escribir(p.escribir.concat([['cat', p.cabecera]]), p.borrar).then(() => { ultima = p.cabecera; ultimaAt = Date.now(); publicadoAt = ultimaAt; error = ''; return true; });
     }).catch((e) => { error = String((e && (e.code || e.message)) || e); ultima = null; if (deps.alFallar) deps.alFallar(e); return false; })
       .finally(() => { ocupado = false; if (otra) { otra = false; programar(espera); } });
   }
@@ -181,9 +181,16 @@ export function crearPublicador(deps) {
     t = setTimeout(correr, ms); tAt = at;
   }
   return {
-    cambio(propio = true) { programar(propio ? espera : ajena()); },
+    // Fase 4.5: la primera vez después de abrir la tienda se revisa enseguida (1 lectura de la cabecera): así una tienda que
+    // nunca publicó su resumen (o que tenía la app vieja) lo publica aunque la app se cierre al minuto. Las siguientes
+    // revisiones por cambios de otro dispositivo siguen esperando 1 o 2 minutos para no publicar todos a la vez.
+    cambio(propio = true) { const ahora = primera; primera = false; programar(propio || ahora ? espera : ajena()); },
     ya() { if (t) { clearTimeout(t); t = null; tAt = 0; return correr(); } return Promise.resolve(false); },
-    reiniciar() { if (t) clearTimeout(t); t = null; tAt = 0; ultima = null; ultimaAt = 0; otra = false; error = ''; },
+    // Publicar ahora (botón "Publicar ahora" de Ajustes → Feria): relee la cabecera y escribe lo que haga falta.
+    // Solo toca public/cat*; nunca el stock, ventas ni costos.
+    forzar() { if (!deps.listo()) return Promise.resolve('espera'); if (t) clearTimeout(t); t = null; tAt = 0; ultima = null; ultimaAt = 0; return correr(); },
+    reiniciar() { if (t) clearTimeout(t); t = null; tAt = 0; ultima = null; ultimaAt = 0; otra = false; error = ''; primera = true; publicadoAt = 0; },
     error: () => error,
+    estado: () => ({ error, ocupado, pendiente: !!t, publicadoAt, cabecera: ultima ? { count: ultima.count || 0, at: ultima.at || 0, on: !!ultima.on } : null }),
   };
 }
