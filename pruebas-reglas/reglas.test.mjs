@@ -154,3 +154,73 @@ test('fase 4.4: cualquier miembro marca el cambio de catálogo (ca) y nada más'
   await assertFails(setDoc(doc(como('emp1'), 'feria/otraTienda'), { ca: Date.now() }, { merge: true }));
   await assertFails(setDoc(doc(como('admin1'), `feria/${S}`), feriaDoc({ ca: 'x' })));
 });
+
+// ---------- Finanzas 360 (agregado opcional, fase 5) ----------
+import { serverTimestamp, updateDoc } from 'firebase/firestore';
+const finPrep = async (on = true) => env.withSecurityRulesDisabled(async (c) => {
+  const db = c.firestore();
+  if (on !== null) await setDoc(doc(db, `stores/${S}/billing/fin`), { on });
+  await setDoc(doc(db, `stores/${S}/fincta/caja`), { id: 'caja', n: 'Caja', tipo: 'caja', act: true });
+  await setDoc(doc(db, `stores/${S}/fincta/banco`), { id: 'banco', n: 'Banco', tipo: 'banco', act: true });
+});
+const mov = (o = {}) => Object.assign({ id: 'm1', t: 'egr', c: 150000, cta: 'caja', f: '2026-12-29', m: '2026-12', det: 'Luz', por: 'admin1', pn: 'Admin', at: serverTimestamp() }, o);
+const ponerMov = (uid, m) => setDoc(doc(como(uid), `stores/${S}/finmov/${m.id}`), m);
+
+test('finanzas: sin habilitar por Pekeron, el administrador no puede guardar nada', async () => {
+  await finPrep(null);
+  await assertFails(ponerMov('admin1', mov()));
+  await assertFails(setDoc(doc(como('admin1'), `stores/${S}/fin/cfg`), { on: true }));
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), `stores/${S}/billing/fin`), { on: false }));
+  await assertFails(ponerMov('admin1', mov()));
+});
+test('finanzas: el dueño de la tienda no puede habilitarse solo (billing/fin)', async () => {
+  await assertFails(setDoc(doc(como('admin1'), `stores/${S}/billing/fin`), { on: true }));
+  await assertFails(setDoc(doc(como('admin1'), `stores/${S}/billing/fin`), { on: true, paidPlan: null, paidUntilMs: null, unlimited: false, activeUntil: new Date(), chosenPlan: 'inicial' }));
+});
+test('finanzas: habilitado, el administrador guarda movimientos válidos y un empleado no', async () => {
+  await finPrep();
+  await assertSucceeds(ponerMov('admin1', mov()));
+  await assertSucceeds(ponerMov('admin1', mov({ id: 'a1', t: 'aj', c: -5000 })));
+  await assertSucceeds(ponerMov('admin1', mov({ id: 't1', t: 'trf', cta2: 'banco' })));
+  await assertSucceeds(getDoc(doc(como('admin1'), `stores/${S}/finmov/m1`)));
+  await assertFails(ponerMov('emp1', mov({ id: 'e1', por: 'emp1' })));
+  await assertFails(getDoc(doc(como('emp1'), `stores/${S}/finmov/m1`)));
+  await assertFails(getDoc(doc(como('emp1'), `stores/${S}/fincta/caja`)));
+});
+test('finanzas: movimientos mal formados se rechazan', async () => {
+  await finPrep();
+  for (const m of [mov({ c: 1500.5 }), mov({ c: -10 }), mov({ t: 'aj', c: 0 }), mov({ t: 'xx' }), mov({ cta: 'noexiste' }), mov({ por: 'otro' }), mov({ at: new Date(2020, 0, 1) }),
+    mov({ m: '2026-11' }), mov({ f: '29/12/2026' }), mov({ t: 'trf', cta2: 'caja' }), mov({ t: 'trf' }), mov({ cta2: 'banco' }), mov({ extra: 1 }), mov({ id: 'otro' })]) {
+    await assertFails(ponerMov('admin1', m));
+  }
+});
+test('finanzas: los movimientos no se editan ni se borran; se anulan una sola vez', async () => {
+  await finPrep();
+  await assertSucceeds(ponerMov('admin1', mov()));
+  const r = doc(como('admin1'), `stores/${S}/finmov/m1`);
+  await assertFails(updateDoc(r, { c: 1 }));
+  await assertFails(deleteDoc(r));
+  await assertFails(ponerMov('admin1', mov())); // pisarlo con el mismo id
+  await assertFails(ponerMov('admin1', mov({ id: 'rev-nada', t: 'rev', rev: 'nada' })));
+  await assertFails(ponerMov('admin1', mov({ id: 'rev-x', t: 'rev', rev: 'm1' })));
+  await assertSucceeds(ponerMov('admin1', mov({ id: 'rev-m1', t: 'rev', rev: 'm1' })));
+  await assertFails(ponerMov('admin1', mov({ id: 'rev-m1', t: 'rev', rev: 'm1' })));
+  await assertFails(ponerMov('admin1', mov({ id: 'rev-rev-m1', t: 'rev', rev: 'rev-m1' })));
+});
+test('finanzas: cuentas y configuración solo del administrador; las cuentas no se borran', async () => {
+  await finPrep();
+  const a = como('admin1');
+  await assertSucceeds(setDoc(doc(a, `stores/${S}/fincta/mp`), { id: 'mp', n: 'Mercado Pago', tipo: 'mp', act: true, orden: 2, por: 'admin1', at: serverTimestamp() }));
+  await assertSucceeds(updateDoc(doc(a, `stores/${S}/fincta/mp`), { act: false }));
+  await assertFails(updateDoc(doc(a, `stores/${S}/fincta/mp`), { id: 'otro' }));
+  await assertFails(deleteDoc(doc(a, `stores/${S}/fincta/mp`)));
+  await assertFails(setDoc(doc(a, `stores/${S}/fincta/x`), { id: 'y', n: 'X' }));
+  await assertFails(setDoc(doc(como('emp1'), `stores/${S}/fincta/z`), { id: 'z', n: 'Z' }));
+  await assertSucceeds(setDoc(doc(a, `stores/${S}/fin/cfg`), { on: true, ini: '2026-12-29', map: { ef: 'caja' } }));
+  await assertFails(getDoc(doc(como('emp1'), `stores/${S}/fin/cfg`)));
+  await assertFails(setDoc(doc(como('emp1'), `stores/${S}/fin/cfg`), { on: false }));
+});
+test('finanzas: el propietario de Pekeron sigue pudiendo crear la prueba gratis del negocio (access)', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'stores/nueva'), { owner: 'dueno9' }));
+  await assertSucceeds(setDoc(doc(como('dueno9'), 'stores/nueva/billing/access'), { paidPlan: null, paidUntilMs: null, unlimited: false, activeUntil: new Date(Date.now() + 86400000), chosenPlan: 'inicial' }));
+});

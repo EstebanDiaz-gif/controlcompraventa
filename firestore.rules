@@ -107,6 +107,26 @@ service cloud.firestore {
         && ((getAfter(trPath(sid, tr)).data.st == 'recibido' && getAfter(trPath(sid, tr)).data.to == sid)
           || (getAfter(trPath(sid, tr)).data.st == 'cancelado' && getAfter(trPath(sid, tr)).data.from == sid));
     }
+    // Finanzas 360: lo habilita a mano el propietario de Pekeron, por negocio.
+    function finOn(sid) {
+      return exists(/databases/$(database)/documents/stores/$(sid)/billing/fin)
+        && get(/databases/$(database)/documents/stores/$(sid)/billing/fin).data.get('on', false) == true;
+    }
+    function ctaOk(sid, c) { return c is string && exists(/databases/$(database)/documents/stores/$(sid)/fincta/$(c)); }
+    function finMovOk(sid, id, d) {
+      return d.keys().hasOnly(['id', 't', 'c', 'cta', 'cta2', 'f', 'm', 'cat', 'det', 'ref', 'rev', 'por', 'pn', 'at'])
+        && d.id == id && d.por == request.auth.uid && d.at == request.time
+        && d.t in ['ing', 'egr', 'trf', 'aj', 'rev'] && d.c is int
+        && d.f is string && d.f.size() == 10 && d.m is string && d.m == d.f[0:7]
+        && (!('det' in d) || (d.det is string && d.det.size() <= 120))
+        && (d.t == 'aj' ? d.c != 0 : d.c > 0)
+        && (d.t == 'trf' ? (ctaOk(sid, d.cta) && ctaOk(sid, d.get('cta2', '')) && d.cta2 != d.cta) : !('cta2' in d))
+        && (d.t == 'rev'
+          ? (d.get('rev', '') is string && id == 'rev-' + d.get('rev', '')
+            && exists(/databases/$(database)/documents/stores/$(sid)/finmov/$(d.get('rev', '')))
+            && get(/databases/$(database)/documents/stores/$(sid)/finmov/$(d.get('rev', ''))).data.t != 'rev')
+          : (!('rev' in d) && ctaOk(sid, d.cta)));
+    }
     function accessOk(sid) {
       return !exists(accessPath(sid))
         || get(accessPath(sid)).data.unlimited == true
@@ -278,7 +298,7 @@ service cloud.firestore {
         allow read: if isMember(sid) || isPlatformOwner()
           || (doc == 'access' && isVendOf(get(/databases/$(database)/documents/stores/$(sid)).data.get('vend', '')));
         // Al crear la tienda, quien la crea puede iniciar SU prueba gratuita (máximo 15 días, sin pago registrado).
-        allow create: if isPlatformOwner() || (signedIn()
+        allow create: if isPlatformOwner() || (doc == 'access' && signedIn()
           && getAfter(/databases/$(database)/documents/stores/$(sid)).data.owner == request.auth.uid
           && request.resource.data.paidPlan == null
           && request.resource.data.paidUntilMs == null
@@ -332,6 +352,27 @@ service cloud.firestore {
       match /gastos/{id} {
         allow read: if isAdmin(sid);
         allow write: if isAdmin(sid) && accessOk(sid);
+      }
+      // ---- Finanzas 360 (agregado opcional) ----
+      // Solo funciona si el propietario de Pekeron lo habilitó (billing/fin.on) y solo para administradores.
+      // fin/{doc}: configuración (fin/cfg). fincta: cuentas de dinero (no se borran, se desactivan).
+      // finmov: movimientos de dinero. No se editan ni se borran: un error se corrige con una anulación ('rev').
+      match /fin/{d} {
+        allow read: if isAdmin(sid);
+        allow write: if isAdmin(sid) && finOn(sid) && accessOk(sid);
+      }
+      match /fincta/{id} {
+        allow read: if isAdmin(sid);
+        allow create: if isAdmin(sid) && finOn(sid) && accessOk(sid) && request.resource.data.id == id
+          && request.resource.data.keys().hasOnly(['id', 'n', 'tipo', 'act', 'orden', 'por', 'at'])
+          && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 40;
+        allow update: if isAdmin(sid) && finOn(sid) && accessOk(sid)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n', 'tipo', 'act', 'orden'])
+          && request.resource.data.n is string && request.resource.data.n.size() > 0 && request.resource.data.n.size() <= 40;
+      }
+      match /finmov/{id} {
+        allow read: if isAdmin(sid);
+        allow create: if isAdmin(sid) && finOn(sid) && accessOk(sid) && finMovOk(sid, id, request.resource.data);
       }
       // Apps de delivery (PedidosYa, Uber Eats…): saldo a cobrar por app y por semana. Cada venta por app lo suma
       // (cualquier miembro, solo con increment del saldo); los depósitos los registra y los ve el administrador.
