@@ -190,9 +190,10 @@ test('finanzas: habilitado, el administrador guarda movimientos válidos y un em
 test('finanzas: movimientos mal formados se rechazan', async () => {
   await finPrep();
   for (const m of [mov({ c: 1500.5 }), mov({ c: -10 }), mov({ t: 'aj', c: 0 }), mov({ t: 'xx' }), mov({ cta: 'noexiste' }), mov({ por: 'otro' }), mov({ at: new Date(2020, 0, 1) }),
-    mov({ m: '2026-11' }), mov({ f: '29/12/2026' }), mov({ t: 'trf', cta2: 'caja' }), mov({ t: 'trf' }), mov({ cta2: 'banco' }), mov({ extra: 1 }), mov({ id: 'otro' })]) {
+    mov({ m: '2026-11' }), mov({ f: '29/12/2026' }), mov({ t: 'trf', cta2: 'caja' }), mov({ t: 'trf' }), mov({ cta2: 'banco' }), mov({ extra: 1 })]) {
     await assertFails(ponerMov('admin1', m));
   }
+  await assertFails(setDoc(doc(como('admin1'), `stores/${S}/finmov/m1`), mov({ id: 'otro' }))); // el id adentro no coincide con el documento
 });
 test('finanzas: los movimientos no se editan ni se borran; se anulan una sola vez', async () => {
   await finPrep();
