@@ -3128,6 +3128,7 @@ export function createAlmacen(X) {
   return {
     start, stop, redraw, publishSoon, drawCaja, drawFiado, drawStock, drawRes, drawApps, iniDatos, iniCom, cargarPedido, ventaPedido, apps, balLine, prePedido: (p) => { S.pedPre = p || null; if (p && p.mesa && canales().some((c) => c[0] === 'mesa')) S.canal = 'mesa'; renderCanal(); renderCart(); },
     fiados: () => S.cl,
+    nocDlg: () => nocDlg(),
     verPx() { S.stPx = true; S.stCat = ''; S.stLow = false; S.stEst = false; S.stNoCod = false; S.stQ = ''; const aq = $('aq'); if (aq) aq.value = ''; X.show('stk'); },
     resetView() { if (S.imp && S.imp.step === 'run') return; qkStop(); S.edit = null; S.repo = null; S.imp = null; S.qk = null; $('s-stk').innerHTML = ''; }
   };
